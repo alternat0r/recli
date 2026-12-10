@@ -59,6 +59,7 @@ func Default() Settings {
 			"close":      "Ctrl+Shift+W",
 			"fullscreen": "F11",
 			"history":    "Ctrl+Shift+H",
+			"popout":     "Ctrl+Shift+O",
 		},
 	}
 }

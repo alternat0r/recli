@@ -58,24 +58,26 @@ export function revealButton(input: HTMLInputElement) {
     return element;
 }
 
-let toastTimer = 0;
+const toastTimers = new WeakMap<Element, number>();
 
 // toast says something for a moment at the bottom of the window, in the colours
 // of the element it is about. It does not take the keyboard or the mouse.
 export function toast(message: string, about: HTMLElement) {
-    let element = document.getElementById('toast');
+    const page = about.ownerDocument; // a pane may be in a window of its own
+    let element = page.getElementById('toast');
     if (!element) {
         element = make('div');
         element.id = 'toast';
         element.setAttribute('role', 'status');
-        document.body.append(element);
+        page.body.append(element);
     }
     const colours = getComputedStyle(about);
     for (const name of ['--screen', '--phosphor']) element.style.setProperty(name, colours.getPropertyValue(name));
     element.textContent = message;
     element.classList.add('shown');
-    clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => element.classList.remove('shown'), 1500);
+    clearTimeout(toastTimers.get(element));
+    const shown = element;
+    toastTimers.set(shown, window.setTimeout(() => shown.classList.remove('shown'), 1500));
 }
 
 let open: {close(refocus?: boolean): void} | undefined;
@@ -91,12 +93,14 @@ function popover(anchor: HTMLElement, content: HTMLElement, closed?: () => void)
     // It lives on the page body, so it copies the colours of where it was opened.
     const colours = getComputedStyle(anchor);
     for (const name of ['--screen', '--phosphor']) box.style.setProperty(name, colours.getPropertyValue(name));
-    document.body.append(box);
+    const page = anchor.ownerDocument;
+    const view = page.defaultView!;
+    page.body.append(box);
 
     const at = anchor.getBoundingClientRect();
     const below = at.bottom + 3;
-    const top = below + box.offsetHeight > innerHeight ? Math.max(4, at.top - box.offsetHeight - 3) : below;
-    box.style.left = `${Math.max(4, Math.min(at.left, innerWidth - box.offsetWidth - 4))}px`;
+    const top = below + box.offsetHeight > view.innerHeight ? Math.max(4, at.top - box.offsetHeight - 3) : below;
+    box.style.left = `${Math.max(4, Math.min(at.left, view.innerWidth - box.offsetWidth - 4))}px`;
     box.style.top = `${top}px`;
     anchor.setAttribute('aria-expanded', 'true');
 
@@ -108,8 +112,8 @@ function popover(anchor: HTMLElement, content: HTMLElement, closed?: () => void)
     const close = (refocus = false) => {
         if (open !== handle) return;
         open = undefined;
-        window.removeEventListener('pointerdown', outside, true);
-        window.removeEventListener('resize', resized);
+        view.removeEventListener('pointerdown', outside, true);
+        view.removeEventListener('resize', resized);
         box.remove();
         anchor.setAttribute('aria-expanded', 'false');
         if (refocus) anchor.focus();
@@ -121,8 +125,8 @@ function popover(anchor: HTMLElement, content: HTMLElement, closed?: () => void)
         event.stopPropagation();
         close(true);
     });
-    window.addEventListener('pointerdown', outside, true);
-    window.addEventListener('resize', resized);
+    view.addEventListener('pointerdown', outside, true);
+    view.addEventListener('resize', resized);
     const handle = {close};
     open = handle;
     return handle;
@@ -163,7 +167,7 @@ export function menu(trigger: HTMLButtonElement, choices: () => Choice[], choose
         });
         const handle = popover(trigger, list);
         list.addEventListener('keydown', event => {
-            const at = items.indexOf(document.activeElement as HTMLButtonElement);
+            const at = items.indexOf(list.ownerDocument.activeElement as HTMLButtonElement);
             const next = {ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1}[event.key];
             if (next === undefined) return;
             event.preventDefault();

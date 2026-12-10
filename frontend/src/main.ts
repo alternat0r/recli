@@ -15,7 +15,9 @@ import {settingsDialog} from './settingsDialog';
 import {applyColour} from './theme';
 import {historyDialog} from './historyDialog';
 import {ask, confirmQuit} from './password';
+import {popOut, type Popout} from './popout';
 import * as session from './session';
+import {toast} from './ui';
 import {titleBar} from './titlebar';
 import {closePopover} from './ui';
 import type {settings as models} from '../wailsjs/go/models';
@@ -26,6 +28,7 @@ const MIN_HEIGHT = 100;
 const workspace = document.getElementById('workspace')!;
 const panes = new Map<number, Pane>();
 const dividers = new Map<Split, HTMLElement>();
+const popped = new Map<number, Popout>(); // panes in windows of their own, not in the layout
 let root: Node;
 let focused = 0;
 let zoomed = 0; // pane filling the window, or 0
@@ -104,6 +107,7 @@ function render() {
     rects = layout.rects;
 
     for (const [id, pane] of panes) {
+        if (popped.has(id)) continue; // it fills its own window
         pane.element.hidden = zoomed !== 0 && zoomed !== id;
         pane.element.classList.toggle('focused', id === focused);
         position(pane.element, zoomed === id ? area : rects.get(id)!);
@@ -148,7 +152,7 @@ function createDivider(node: Split): HTMLElement {
 }
 
 function setFocus(id: number) {
-    if (id === focused || !panes.has(id)) return;
+    if (id === focused || !panes.has(id) || popped.has(id)) return;
     focused = id;
     render();
 }
@@ -172,6 +176,84 @@ function splitPane(id: number, direction: 'row' | 'column') {
     render();
     pane.open();
     pane.focus();
+}
+
+// sendOut moves a pane to a window of its own. Its shell carries on untouched.
+function sendOut(id: number) {
+    const pane = panes.get(id)!;
+    if (panes.size - popped.size === 1) {
+        toast('The only pane here cannot move out', pane.element);
+        return;
+    }
+    zoomed = 0;
+    render();
+    const rect = rects.get(id)!;
+    const next = id === focused ? heir(root, id)! : focused;
+    Object.assign(pane.element.style, {left: '0', top: '0', width: '100%', height: '100%'});
+    pane.hold();
+    const popout = popOut(pane.element, {
+        title: `Recli: ${pane.title()}`,
+        width: Math.max(rect.width, 640),
+        height: Math.max(rect.height, 400),
+        keydown: event => popoutShortcut(id, event),
+        resized: () => pane.refit(),
+        returned: () => bringBack(id),
+    });
+    if (!popout) {
+        pane.attach();
+        render();
+        report('A new window could not be opened');
+        return;
+    }
+    popped.set(id, popout);
+    root = remove(root, id)!;
+    focused = next;
+    render();
+    pane.element.classList.add('focused');
+    pane.setPopped(true);
+    // The terminal measures its characters, so the font must be in first.
+    popout.window.document.fonts.load(`${settings.fontSize}px "${settings.font}"`)
+        .catch(console.error)
+        .then(() => popout.laidOut)
+        .then(() => {
+            if (popped.get(id) !== popout) return;
+            pane.attach();
+            pane.focus();
+        });
+}
+
+// bringBack merges a pane into the layout again, beside the focused one.
+function bringBack(id: number) {
+    const popout = popped.get(id);
+    const pane = panes.get(id);
+    if (!popout || !pane) return;
+    popped.delete(id);
+    closePopover();
+    pane.setPopped(false);
+    workspace.append(pane.element);
+    popout.close();
+    zoomed = 0;
+    const beside = rects.get(focused)!; // from before this pane rejoins
+    root = split(root, focused, beside.width / 2 >= MIN_WIDTH ? 'row' : 'column', id);
+    focused = id;
+    render();
+    pane.attach();
+    pane.focus();
+}
+
+// In a window of its own a pane has only these keys.
+function popoutShortcut(id: number, event: KeyboardEvent) {
+    const target = event.target as Element;
+    if (target.closest('.popover, .panel, input[type="text"], input:not([type])')) return;
+    const action = (['close', 'rename', 'popout'] as const).find(name => {
+        const chord = parse(settings.keys[name] ?? '');
+        return chord && matches(chord, event);
+    });
+    if (!action) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (action === 'rename') panes.get(id)?.rename();
+    else run(action, id);
 }
 
 // closePane asks first when that would end a running shell.
@@ -209,6 +291,16 @@ async function shellExited(pane: Pane) {
 
 // removePane returns false if the pane stays, because the window may not close.
 async function removePane(id: number): Promise<boolean> {
+    const popout = popped.get(id);
+    if (popout) {
+        popped.delete(id);
+        panes.get(id)!.dispose();
+        panes.delete(id);
+        popout.close();
+        return true;
+    }
+    // The main window keeps a pane for as long as there is one anywhere.
+    if (panes.size - popped.size === 1 && popped.size > 0) bringBack(popped.keys().next().value!);
     // Closing the last pane closes the window.
     if (panes.size === 1 && panes.has(id)) return confirmQuit();
     const pane = panes.get(id);
@@ -228,13 +320,18 @@ async function removePane(id: number): Promise<boolean> {
 function run(action: Action, id: number) {
     switch (action) {
         case 'splitRight':
-            splitPane(id, 'row');
+            if (!popped.has(id)) splitPane(id, 'row');
             break;
         case 'splitDown':
-            splitPane(id, 'column');
+            if (!popped.has(id)) splitPane(id, 'column');
+            break;
+        case 'popout':
+            if (popped.has(id)) bringBack(id);
+            else sendOut(id);
             break;
         case 'zoom':
-            zoomed = zoomed === id || panes.size === 1 ? 0 : id;
+            if (popped.has(id)) break;
+            zoomed = zoomed === id || panes.size - popped.size === 1 ? 0 : id;
             focused = id;
             render();
             panes.get(id)!.focus();
@@ -319,7 +416,12 @@ let lastSession = '';
 
 function saveSession() {
     if (!keeping || !settings.restoreSession || admin) return;
-    const text = JSON.stringify(session.save(root, id => panes.get(id)!.state()));
+    let layout = session.save(root, id => panes.get(id)!.state());
+    // Panes in other windows are restored into the main one.
+    for (const id of popped.keys()) {
+        layout = {direction: 'row', ratio: 0.5, first: layout, second: {pane: panes.get(id)!.state()}};
+    }
+    const text = JSON.stringify(layout);
     if (text === lastSession) return;
     lastSession = text;
     SaveSession(text).catch(console.error);
@@ -343,6 +445,7 @@ const commands: Record<string, () => void> = {
     focusDown: () => move('down'),
     rename: () => panes.get(focused)?.rename(),
     zoom: () => run('zoom', focused),
+    popout: () => run('popout', focused),
     close: () => run('close', focused),
     fullscreen: () => toggleFullscreen().catch(report),
     history: openHistory,

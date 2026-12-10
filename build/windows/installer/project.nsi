@@ -113,6 +113,10 @@ Section "uninstall"
 
     RMDir /r $INSTDIR
 
+    # "Start with Windows", if it was turned on.
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Recli"
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "Recli"
+
     Delete "$SMPROGRAMS\${INFO_PRODUCTNAME}.lnk"
     Delete "$DESKTOP\${INFO_PRODUCTNAME}.lnk"
 

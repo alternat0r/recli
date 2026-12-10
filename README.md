@@ -2,7 +2,7 @@
 
 Reincarnate Command Line Interface: a Windows terminal. See [DRAFT.md](DRAFT.md) for the plan.
 
-Version 0.14.1: split panes, each with its own shell, label and colour, in a retro look.
+Version 0.15.0: split panes, each with its own shell, label and colour, in a retro look.
 
 ## Use
 
@@ -108,4 +108,15 @@ network (not the public one). Turn it off under **Settings → Banner in new ter
 A pane can have up to three labels of 40 characters each, left, centre and right. Double-click the
 title bar to add one, double-click a label to rename it, and right-click it, or choose **Label…** in the
 round icon's list, to set its text, place and style.
+
+## Start with Windows
+
+Turn on **Settings → Start with Windows** to open Recli when you sign in. It runs as a normal user.
+
+## A pane in its own window
+
+Press **⧉** in a pane's title bar, or **Ctrl+Shift+O**, to move it to a new window; its shell keeps
+running. Press **↩** there, or just close that window, to merge it back. Closing the main Recli window
+ends every shell, wherever it is. The new window has the title and address strip that Windows' web
+component gives it, which Recli cannot remove.
 

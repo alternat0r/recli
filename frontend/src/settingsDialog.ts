@@ -4,7 +4,7 @@ import {format} from './keys';
 import {editPassword} from './password';
 import {presets, swatch} from './theme';
 import {button, closePopover, colorField, make, selectField} from './ui';
-import {HasClosePassword} from '../wailsjs/go/main/App';
+import {AutoStart, HasClosePassword, SetAutoStart} from '../wailsjs/go/main/App';
 import type {settings} from '../wailsjs/go/models';
 
 type Settings = settings.Settings;
@@ -20,6 +20,7 @@ const actions: [string, string][] = [
     ['focusDown', 'Focus down'],
     ['rename', 'Rename label'],
     ['zoom', 'Zoom pane'],
+    ['popout', 'Move to new window / merge'],
     ['close', 'Close pane'],
     ['fullscreen', 'Full screen'],
     ['history', 'History'],
@@ -33,6 +34,9 @@ export function settingsDialog(options: {
     closed(): void;
 }) {
     let draft: Settings = structuredClone(options.current);
+    // Starting with Windows is kept by Windows, not in the settings file.
+    let startAtSignIn = false;
+    let startedAtSignIn = false;
 
     const overlay = make('div', 'settings');
     overlay.setAttribute('role', 'dialog');
@@ -158,6 +162,12 @@ export function settingsDialog(options: {
         row('Shell at start', selectField(
             [{value: 'powershell', label: 'PowerShell'}, {value: 'cmd', label: 'Command Prompt'}],
             draft.shell, value => draft.shell = value).element);
+        const start = make('input');
+        start.type = 'checkbox';
+        start.checked = startAtSignIn;
+        start.setAttribute('aria-label', 'Start with Windows');
+        start.addEventListener('change', () => startAtSignIn = start.checked);
+        row('Start with Windows', start);
         toggle('Ask before closing', 'confirmClose');
         passwordRow();
         toggle('Copy highlighted text', 'copyOnSelect');
@@ -212,6 +222,7 @@ export function settingsDialog(options: {
     save.addEventListener('click', async () => {
         try {
             await options.save(draft);
+            if (startAtSignIn !== startedAtSignIn) await SetAutoStart(startAtSignIn);
             close();
         } catch (error) {
             message.textContent = `Not saved: ${error}`;
@@ -233,4 +244,8 @@ export function settingsDialog(options: {
     render();
     document.body.append(overlay);
     save.focus();
+    AutoStart().then(on => {
+        startAtSignIn = startedAtSignIn = on;
+        render();
+    }).catch(error => message.textContent = String(error));
 }

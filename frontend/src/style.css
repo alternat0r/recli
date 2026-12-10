@@ -1219,3 +1219,14 @@ header {
     border-color: var(--phosphor);
     color: var(--screen);
 }
+
+/* A pane in a window of its own fills it, and has nothing to split or zoom. */
+body.popout {
+    margin: 0;
+}
+
+.pane.popped header .tool[title^="Split"],
+.pane.popped header .tool[title^="Zoom"] {
+    display: none;
+}
+

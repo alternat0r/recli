@@ -4,6 +4,8 @@ import {settings} from '../models';
 import {history} from '../models';
 import {main} from '../models';
 
+export function AutoStart():Promise<boolean>;
+
 export function ClearHistory():Promise<void>;
 
 export function Close(arg1:number):Promise<void>;
@@ -41,6 +43,8 @@ export function Resize(arg1:number,arg2:number,arg3:number):Promise<void>;
 export function SaveSession(arg1:string):Promise<void>;
 
 export function SaveSettings(arg1:settings.Settings):Promise<void>;
+
+export function SetAutoStart(arg1:boolean):Promise<void>;
 
 export function SetClosePassword(arg1:string,arg2:string):Promise<void>;
 

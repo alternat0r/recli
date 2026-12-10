@@ -17,12 +17,13 @@ export type Shell = 'powershell' | 'cmd';
 export const host = {admin: false};
 const shellNames: Record<Shell, string> = {powershell: 'PowerShell', cmd: 'Command Prompt'};
 export type {Position};
-export type Action = 'splitRight' | 'splitDown' | 'zoom' | 'close';
+export type Action = 'splitRight' | 'splitDown' | 'zoom' | 'popout' | 'close';
 
 const buttons: [Action, string, string][] = [
     ['splitRight', '◫', 'Split right'],
     ['splitDown', '⊟', 'Split down'],
     ['zoom', '⛶', 'Zoom'],
+    ['popout', '⧉', 'Move to a new window'],
     ['close', '✕', 'Close pane'],
 ];
 
@@ -86,6 +87,8 @@ export class Pane {
     // Titles set by programs in the terminal are deliberately not used.
     private labels: ReturnType<typeof emptyLabels>;
     private editing = false; // a label's text box is open
+    popped = false; // whether the pane is in a window of its own
+    private held = false; // moving to a window that has no size yet
     private readonly slots = new Map<Position, HTMLElement>();
     private folder = ''; // where the shell is, as it last said
     private token = ''; // what this shell's reports of commands must carry
@@ -169,7 +172,8 @@ export class Pane {
             {value: 'label', label: 'Label…', separated: true},
             {value: 'effect', label: 'Retro effect', checked: this.effect},
             {value: 'crt', label: 'CRT screen', checked: document.body.classList.contains('crt')},
-            {value: 'settings', label: 'Settings…', separated: true},
+            // Settings open in the main window, so are offered only there.
+            ...(this.popped ? [] : [{value: 'settings', label: 'Settings…', separated: true}]),
         ], value => {
             if (value === 'label') {
                 this.editLabel();
@@ -280,7 +284,7 @@ export class Pane {
             overlay.append(box);
 
             const finish = (answer: string | null) => {
-                const hadFocus = overlay.contains(document.activeElement);
+                const hadFocus = overlay.contains(this.element.ownerDocument.activeElement);
                 this.prompt = undefined;
                 overlay.remove();
                 if (hadFocus) this.terminal.focus();
@@ -297,7 +301,7 @@ export class Pane {
                 const step = {ArrowLeft: -1, ArrowRight: 1, Tab: event.shiftKey ? -1 : 1}[event.key];
                 if (event.key === 'Escape') finish(null);
                 else if (step) {
-                    const at = choices.indexOf(document.activeElement as HTMLButtonElement);
+                    const at = choices.indexOf(this.element.ownerDocument.activeElement as HTMLButtonElement);
                     choices[(at + step + choices.length) % choices.length].focus();
                 } else return;
                 event.preventDefault();
@@ -356,6 +360,32 @@ export class Pane {
         this.terminal.options.theme = theme(colour);
         applyColour(this.element, colour);
         this.showLook();
+    }
+
+    // setPopped changes the title bar to suit a window of its own, where there
+    // is nothing to split or zoom.
+    setPopped(popped: boolean) {
+        this.popped = popped;
+        this.element.classList.toggle('popped', popped);
+        const [tool] = this.tools.get('popout')!;
+        tool.textContent = popped ? '↩' : '⧉';
+        this.tools.set('popout', [tool, popped ? 'Merge back into the main window' : 'Move to a new window']);
+        this.showHints();
+    }
+
+    // hold keeps the terminal's size while it moves. A window still opening is
+    // tiny, and shrinking to fit it would throw away what is on the screen.
+    hold() {
+        this.held = true;
+    }
+
+    // attach tells the terminal which window it is now in, so that it draws and
+    // listens there.
+    attach() {
+        this.terminal.open(this.body);
+        this.held = false;
+        this.refit();
+        this.terminal.refresh(0, this.terminal.rows - 1);
     }
 
     // setEffect keeps the menu's tick right. The effect covers the whole window.
@@ -534,6 +564,11 @@ export class Pane {
         this.picker.setAttribute('aria-label', this.picker.title);
     }
 
+    // title names the pane's window.
+    title() {
+        return this.labelText() || shellNames[this.shell];
+    }
+
     private labelText() {
         return this.labels.map(label => label.text).filter(Boolean).join(' · ');
     }
@@ -586,7 +621,7 @@ export class Pane {
 
     refit() {
         // A pane hidden by zoom has no size to fit.
-        if (this.body.offsetParent) this.fit.fit();
+        if (this.body.offsetParent && !this.held) this.fit.fit();
     }
 
     private setUpCopy() {
@@ -607,7 +642,7 @@ export class Pane {
         // the pane, and then for the terminal to finish the selection.
         this.body.addEventListener('mousedown', event => {
             if (!this.settings.copyOnSelect || event.button !== 0) return;
-            window.addEventListener('mouseup', () => setTimeout(() => {
+            this.element.ownerDocument.defaultView!.addEventListener('mouseup', () => setTimeout(() => {
                 // The highlight stays, to show what was copied.
                 const text = this.terminal.getSelection();
                 if (!text) return;
