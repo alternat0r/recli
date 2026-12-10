@@ -8,7 +8,7 @@ import {ClipboardSetText} from '../wailsjs/runtime/runtime';
 import {labelPanel, type Position} from './labelPanel';
 import {plainLabel, textOn} from './labelStyle';
 import {applyColour, presets, swatch, theme} from './theme';
-import {button, closePopover, colorField, make, menu} from './ui';
+import {button, closePopover, colorField, counter, make, menu, textField} from './ui';
 
 export type Shell = 'powershell' | 'cmd';
 const shellNames: Record<Shell, string> = {powershell: 'PowerShell', cmd: 'Command Prompt'};
@@ -343,7 +343,9 @@ export class Pane {
         input.placeholder = 'Label';
         input.maxLength = 40;
         input.spellcheck = false;
-        this.label.replaceWith(input);
+        input.setAttribute('aria-label', 'Label');
+        const field = textField(input, 'tag', counter(input).element);
+        this.label.replaceWith(field);
         this.labelBar.hidden = false;
         input.select();
 
@@ -352,7 +354,7 @@ export class Pane {
             if (done) return;
             done = true;
             if (keep) this.name = input.value.trim();
-            input.replaceWith(this.label);
+            field.replaceWith(this.label);
             this.showLabel();
         };
         input.addEventListener('keydown', event => {

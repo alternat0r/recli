@@ -2,7 +2,7 @@
 // when setting, changing or removing it.
 
 import {HasClosePassword, Quit, SetClosePassword} from '../wailsjs/go/main/App';
-import {button, closePopover, make} from './ui';
+import {button, closePopover, make, revealButton, textField} from './ui';
 
 // A question over everything else. submit runs when the first button or Enter is
 // used; it returns what is wrong, to keep the box open, or '' to close it.
@@ -33,7 +33,8 @@ function ask(options: {
     const footer = make('div', 'footer');
     footer.append(accept, cancel);
     const box = make('div', 'box');
-    box.append(make('h1', '', options.title), make('p', '', options.text), ...inputs, message, footer);
+    const fields = inputs.map(input => textField(input, 'lock', revealButton(input)));
+    box.append(make('h1', '', options.title), make('p', '', options.text), ...fields, message, footer);
     overlay.append(box);
 
     return new Promise(resolve => {

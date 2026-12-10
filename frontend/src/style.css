@@ -78,8 +78,7 @@ header {
     justify-content: flex-end;
 }
 
-.label,
-.label-bar input {
+.label {
     padding: 0 8px;
     border: 1px solid color-mix(in srgb, var(--phosphor) 60%, transparent);
 }
@@ -89,15 +88,6 @@ header {
     white-space: nowrap;
     text-overflow: ellipsis;
     user-select: none;
-}
-
-.label-bar input {
-    width: 20em;
-    min-width: 0;
-    background: var(--screen);
-    color: inherit;
-    font: inherit;
-    outline: none;
 }
 
 .retro .label {
@@ -428,20 +418,6 @@ header input[type="color"] {
     margin-top: 4px;
 }
 
-.panel input[type="text"],
-.settings input[type="text"],
-.popover input[type="text"] {
-    flex: 1;
-    min-width: 0;
-    height: 24px;
-    padding: 0 8px;
-    background: var(--screen);
-    border: 1px solid var(--line);
-    border-radius: 3px;
-    color: var(--phosphor);
-    font: inherit;
-}
-
 /* A check box drawn as a switch. */
 input[type="checkbox"] {
     appearance: none;
@@ -573,11 +549,6 @@ input:disabled {
 
 .picker .l {
     --track: linear-gradient(to right, black, hsl(var(--hue) 100% 50%), white);
-}
-
-.picker .hex {
-    flex: none;
-    border-left: 20px solid var(--picked);
 }
 
 /* The label panel, over one pane. */
@@ -725,22 +696,147 @@ input:disabled {
     justify-content: center;
 }
 
-/* The questions that ask for a password. */
-.settings input[type="password"] {
-    box-sizing: border-box;
-    width: 100%;
-    margin: 4px 0;
-    padding: 6px 8px;
-    background: var(--screen);
-    color: var(--phosphor);
-    border: 1px solid var(--line);
-    border-radius: 3px;
-}
-
 .settings.quit .message {
     min-height: 1.4em;
 }
 
 .settings .row button.plain {
     padding: 4px 10px;
+}
+
+/* Text boxes: a frame that lights up, with a picture of what goes in it. */
+.field {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    min-width: 0;
+    height: 30px;
+    padding: 0 9px;
+    background: color-mix(in srgb, var(--phosphor) 8%, var(--screen));
+    border: 1px solid color-mix(in srgb, var(--phosphor) 45%, var(--screen));
+    border-radius: 6px;
+    color: var(--phosphor);
+    cursor: text;
+    transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+.field:hover {
+    border-color: color-mix(in srgb, var(--phosphor) 70%, var(--screen));
+}
+
+.field:focus-within {
+    border-color: var(--phosphor);
+    box-shadow:
+        0 0 0 2px color-mix(in srgb, var(--phosphor) 22%, transparent),
+        0 0 12px color-mix(in srgb, var(--phosphor) 40%, transparent);
+}
+
+.field input {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--phosphor);
+    caret-color: var(--phosphor);
+    font: inherit;
+}
+
+.field input:focus,
+.field input:focus-visible {
+    outline: none;
+}
+
+.field input::placeholder {
+    color: color-mix(in srgb, var(--phosphor) 50%, transparent);
+}
+
+.field input::selection {
+    background: var(--phosphor);
+    color: var(--screen);
+}
+
+/* Recli has its own button for showing a password. */
+.field input::-ms-reveal {
+    display: none;
+}
+
+.field .mark,
+.field .reveal::before {
+    width: 14px;
+    height: 14px;
+    flex: none;
+    background: currentColor;
+    mask: center / contain no-repeat;
+}
+
+.field .mark {
+    opacity: 0.65;
+}
+
+.field:focus-within .mark {
+    opacity: 1;
+}
+
+.mark.tag {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M2 2.5h5.5l6.5 6-5.5 5.5-6.5-6z'/%3E%3Ccircle cx='5' cy='5.5' r='1'/%3E%3C/svg%3E");
+}
+
+.mark.lock {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='10' height='7' rx='1.5'/%3E%3Cpath d='M5 7V5a3 3 0 0 1 6 0v2'/%3E%3C/svg%3E");
+}
+
+.field .mark.colour {
+    border-radius: 3px;
+    background: var(--picked);
+    mask: none;
+    opacity: 1;
+}
+
+.field .count {
+    flex: none;
+    font-size: 0.8em;
+    opacity: 0.55;
+}
+
+.field .reveal {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    background: none;
+    border: 0;
+    opacity: 0.55;
+}
+
+.field .reveal::before {
+    content: "";
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M1 8c2-3.5 4.5-5 7-5s5 1.5 7 5c-2 3.5-4.5 5-7 5s-5-1.5-7-5z'/%3E%3Ccircle cx='8' cy='8' r='2'/%3E%3C/svg%3E");
+}
+
+.field .reveal:hover,
+.field .reveal.on {
+    background: none;
+    opacity: 1;
+}
+
+.label-bar .field {
+    flex: 0 1 22em;
+    height: 26px;
+}
+
+.picker .field {
+    flex: none;
+}
+
+.settings.quit .field {
+    flex: none;
+    margin: 6px 0;
+    text-align: left;
 }

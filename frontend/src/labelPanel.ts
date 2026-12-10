@@ -1,7 +1,7 @@
 // The panel for editing one pane's label. Every change shows at once.
 
 import {fonts, MAX_SPEED, MIN_SPEED, plainLabel, type LabelStyle} from './labelStyle';
-import {button, colorField, make, selectField} from './ui';
+import {button, colorField, counter, make, selectField, textField} from './ui';
 
 export type Position = 'left' | 'center' | 'right';
 
@@ -50,6 +50,7 @@ export function labelPanel(
     const text = input('text', 'Text');
     Object.assign(text, {maxLength: 40, spellcheck: false, placeholder: 'No label'});
     text.addEventListener('input', () => change({text: text.value.trim()}));
+    const used = counter(text);
     const position = selectField(
         [{value: 'left', label: 'Top left'}, {value: 'center', label: 'Top centre'}, {value: 'right', label: 'Top right'}],
         values.position, value => change({position: value as Position}));
@@ -70,7 +71,7 @@ export function labelPanel(
     blink.addEventListener('change', () => change({blink: blink.checked}));
     speed.addEventListener('input', () => change({speed: Number(speed.value)}));
 
-    row('Text', text);
+    row('Text', textField(text, 'tag', used.element));
     row('Position', position.element);
     row('Font', font.element);
     row('Background', filled, background.element);
@@ -79,6 +80,7 @@ export function labelPanel(
 
     const show = () => {
         text.value = values.text;
+        used.show();
         position.set(values.position);
         font.set(values.font);
         filled.checked = values.background !== '';

@@ -16,6 +16,48 @@ export function button(className = '', text = '') {
     return element;
 }
 
+// textField frames a text box, with a picture of what goes in it and anything
+// that belongs at the other end.
+export function textField(input: HTMLInputElement, mark: 'tag' | 'lock' | 'colour', ...after: HTMLElement[]) {
+    const field = make('div', 'field');
+    field.append(make('span', `mark ${mark}`), input, ...after);
+    // A click anywhere in the frame is a click on the box, and does not leave it.
+    field.addEventListener('mousedown', event => {
+        if (event.target === input) return;
+        event.preventDefault();
+        input.focus();
+    });
+    return field;
+}
+
+// counter shows how much of a box's limit is used. Call show after setting the
+// value from code.
+export function counter(input: HTMLInputElement) {
+    const element = make('span', 'count');
+    const show = () => element.textContent = `${input.value.length}/${input.maxLength}`;
+    input.addEventListener('input', show);
+    show();
+    return {element, show};
+}
+
+// revealButton shows and hides what is typed in a password box.
+export function revealButton(input: HTMLInputElement) {
+    const element = button('reveal');
+    element.tabIndex = -1; // Tab goes from box to box
+    const show = () => {
+        const hidden = input.type === 'password';
+        element.title = hidden ? 'Show password' : 'Hide password';
+        element.setAttribute('aria-label', element.title);
+        element.classList.toggle('on', !hidden);
+    };
+    element.addEventListener('click', () => {
+        input.type = input.type === 'password' ? 'text' : 'password';
+        show();
+    });
+    show();
+    return element;
+}
+
 let open: {close(refocus?: boolean): void} | undefined;
 
 export const closePopover = () => open?.close();
@@ -214,7 +256,7 @@ export function colorField(initial: string, preview: (colour: string) => void, c
                 handle.close(true);
             }
         });
-        content.append(hex);
+        content.append(textField(hex, 'colour'));
         use(value);
         const handle = popover(element, content, () => {
             if (value !== before) commit(value);
