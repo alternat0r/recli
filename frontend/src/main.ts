@@ -3,7 +3,7 @@
 import '@xterm/xterm/css/xterm.css';
 import './style.css';
 
-import {EnablePopouts, CheckForUpdate, InstallUpdate, UpdatesAvailable, Version,
+import {EnablePopouts, CheckForUpdate, History, InstallUpdate, UpdatesAvailable, Version,
     CloseAsked, DefaultSettings, HasClosePassword, LoadSession, Preferences, RememberColour, RememberCRT, RememberEffect, RememberLabelPosition, RememberShell,
     SaveSession, SaveSettings, StartAsAdministrator,
 } from '../wailsjs/go/main/App';
@@ -18,6 +18,7 @@ import {ask, confirmQuit} from './password';
 import {popOut, type Popout} from './popout';
 import * as session from './session';
 import {watchTips} from './tooltip';
+import {remember} from './suggest';
 import {toast} from './ui';
 import {titleBar} from './titlebar';
 import {closePopover} from './ui';
@@ -570,6 +571,15 @@ const lookQuietly = async () => {
 };
 lookQuietly().catch(console.warn);
 setInterval(() => lookQuietly().catch(console.warn), 24 * 60 * 60 * 1000);
+
+// Commands from before, for the suggestions; the oldest go in first.
+if (settings.history) {
+    History().then(records => {
+        for (const record of records.reverse()) {
+            if (record.kind === 'command') remember(record.shell, record.command ?? '');
+        }
+    }).catch(console.warn);
+}
 
 if (problem) report(problem);
 else if (unusable.length) report(`Key bindings not understood in the settings file: ${unusable.join(', ')}`);

@@ -238,6 +238,7 @@ export function settingsDialog(options: {
             toggle('Ask before closing', 'confirmClose');
             passwordRow();
             toggle('Keep command history', 'history');
+            toggle('Suggest from history', 'suggestions');
         },
         Appearance() {
             choose('Colour scheme', 'scheme', [['phosphor', 'Phosphor (pane colour)'],

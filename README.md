@@ -2,7 +2,7 @@
 
 Reincarnate Command Line Interface: a Windows terminal. See [DRAFT.md](DRAFT.md) for the plan.
 
-Version 0.21.0: split panes, each with its own shell, label and colour, in a retro look.
+Version 0.22.0: split panes, each with its own shell, label and colour, in a retro look.
 
 ## Use
 
@@ -137,6 +137,13 @@ Tabs, custom shell profiles, search, see-through windows and background pictures
 Turn on **Settings → Startup → Minimise to tray**. Minimising then hides the window and puts Recli's
 icon by the clock, perhaps behind the **^** arrow. A note above the clock says so for a few seconds. Click it to bring the window back, or right-click for
 **Show Recli** and **Quit Recli**. Shells keep running while the window is hidden.
+
+## Command suggestions
+
+As you type at a prompt, the rest of the newest matching command from your history appears faded after
+the cursor. **Tab** completes it, as do **Right** and **End**. With nothing offered, Tab does the shell's
+own completion as before. Commands you typed after a space are never offered. A prompt you have restyled
+is not recognised. Turn this off under **Settings → Interaction → Suggest from history**.
 
 ## Multi-colour output
 

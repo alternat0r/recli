@@ -1,6 +1,7 @@
 // The history screen: what ran, where and when.
 
 import {tip} from './tooltip';
+import {forget} from './suggest';
 import {ClearHistory, History} from '../wailsjs/go/main/App';
 import {ClipboardSetText} from '../wailsjs/runtime/runtime';
 import {button, closePopover, make, textField, toast} from './ui';
@@ -113,6 +114,7 @@ export function historyDialog(options: {recording: boolean; closed(): void}) {
         }
         try {
             await ClearHistory();
+            forget(); // nor is anything suggested from it
             records = [];
             show();
         } catch (error) {

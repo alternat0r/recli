@@ -36,6 +36,8 @@ type Settings struct {
 	// ColorOutput colours folders, kinds of file and errors, and shows the
 	// colours programs send even on a one-colour screen.
 	ColorOutput bool `json:"colorOutput"`
+	// Suggestions offers the rest of a command from the history; Tab takes it.
+	Suggestions bool `json:"suggestions"`
 	// OutputEffect animates what commands print: "off", "typing" or "decode".
 	OutputEffect string `json:"outputEffect"`
 
@@ -83,6 +85,7 @@ func Default() Settings {
 		Banner:         true,
 		OutputEffect:   "off",
 		CheckUpdates:   true,
+		Suggestions:    true,
 
 		LaunchMode: "windowed",
 		WindowSize: "normal",

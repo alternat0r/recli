@@ -4,6 +4,7 @@ import {tip} from './tooltip';
 import {Terminal} from '@xterm/xterm';
 import {Animator, type Mode} from './animate';
 import {Colorizer} from './colorize';
+import {remember, rest, typedOn} from './suggest';
 import {FitAddon} from '@xterm/addon-fit';
 
 import {Close, Describe, RecordCommand, Resize, Start, Write} from '../wailsjs/go/main/App';
@@ -106,6 +107,10 @@ export class Pane {
     private held = false; // moving to a window that has no size yet
     private readonly animator: Animator;
     private readonly colorizer: Colorizer;
+    // The faded rest of a command, and the text it would add.
+    private readonly ghost = make('div', 'ghost');
+    private offered = '';
+    private unseen = false; // keys were sent that the screen does not show yet
     private zoom = 0; // added to this pane's font size, until it closes
     private readonly unzoom = button('unzoom'); // shown while zoom is not 0
     private readonly slots = new Map<Position, HTMLElement>();
@@ -149,6 +154,8 @@ export class Pane {
         }, () => this.outputEffect());
         this.colorizer = new Colorizer(this.terminal, () => this.settings.colorOutput);
         this.terminal.onRender(() => this.colorizer.update());
+        this.ghost.hidden = true;
+        this.terminal.onRender(() => this.offer());
         this.element.className = 'pane';
         this.body.className = 'terminal';
 
@@ -265,6 +272,7 @@ export class Pane {
         this.terminal.parser.registerOscHandler(7777, data => this.commandReport(data));
         this.terminal.onData(data => {
             this.animator.typed(data);
+            this.unseen = true;
             if (data === '\r' && this.shell === 'cmd' && this.running) this.noteEntered();
             const session = this.session;
             this.send(() => Write(session, data));
@@ -585,6 +593,7 @@ export class Pane {
             const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
             const report = JSON.parse(new TextDecoder().decode(bytes));
             const session = this.session;
+            remember('powershell', report.command);
             this.send(() => RecordCommand(session, {...report, folder: this.folder}));
         } catch (error) {
             console.error(error);
@@ -606,6 +615,7 @@ export class Pane {
         const command = line.trimEnd().slice(prompt.length);
         if (!this.folder || !line.startsWith(prompt) || !command.trim()) return;
         this.entered = {command, at: Date.now()};
+        remember(this.shell, command);
     }
 
     // finishEntered records the Command Prompt line, once the prompt is back or
@@ -620,6 +630,42 @@ export class Pane {
             seconds: (Date.now() - entered.at) / 1000, failed: false, exitCode: 0,
         };
         this.send(() => RecordCommand(session, record));
+    }
+
+    // offer shows the rest of a command after the cursor, if the history has one.
+    private offer() {
+        this.unseen = false;
+        const buffer = this.terminal.buffer.active;
+        const screen = this.terminal.element?.querySelector<HTMLElement>('.xterm-screen');
+        const row = buffer.baseY + buffer.cursorY - buffer.viewportY;
+        this.offered = this.settings.suggestions && this.running && screen && row < this.terminal.rows
+            ? rest(this.shell, typedOn(this.shell, buffer)) : '';
+        this.ghost.hidden = !this.offered;
+        if (!this.offered || !screen) return;
+
+        if (this.ghost.parentElement !== screen) screen.append(this.ghost);
+        const width = screen.clientWidth / this.terminal.cols;
+        const height = screen.clientHeight / this.terminal.rows;
+        const style = this.ghost.style;
+        style.left = `${buffer.cursorX * width}px`;
+        style.top = `${row * height}px`;
+        style.height = style.lineHeight = `${height}px`;
+        style.fontFamily = this.terminal.options.fontFamily!;
+        style.fontSize = `${this.terminal.options.fontSize}px`;
+        // One box a character, so each sits in a cell as the terminal's text does.
+        this.ghost.replaceChildren(...Array.from(this.offered).slice(0, this.terminal.cols - buffer.cursorX).map(c => {
+            const cell = make('span', '', c);
+            cell.style.width = `${width}px`;
+            return cell;
+        }));
+    }
+
+    // takes is true for a key that accepts what is offered: Tab, or Right or End,
+    // which have nothing else to do at the end of a line. The shell has Tab the
+    // rest of the time.
+    private takes(event: KeyboardEvent): boolean {
+        const plain = !event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey;
+        return plain && !this.unseen && this.offered !== '' && ['Tab', 'ArrowRight', 'End'].includes(event.key);
     }
 
     // rename puts a text box where a label goes. Enter or clicking away keeps
@@ -772,6 +818,11 @@ export class Pane {
         // Ctrl+C copies when text is selected, and otherwise interrupts as usual.
         // Ctrl+Shift+C only copies.
         this.terminal.attachCustomKeyEventHandler(event => {
+            if (this.takes(event)) {
+                event.preventDefault();
+                if (event.type === 'keydown') this.terminal.input(this.offered);
+                return false;
+            }
             // Left to the browser, Ctrl+V pastes here, where it can be checked.
             // Sent to the shell, the shell would read the clipboard for itself.
             if (event.ctrlKey && !event.altKey && event.key.toLowerCase() === 'v') return false;

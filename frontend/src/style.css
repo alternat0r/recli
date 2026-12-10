@@ -1378,3 +1378,22 @@ body.popout {
     overflow: auto;
 }
 
+/* The rest of a command, offered faded after the cursor. */
+.ghost {
+    position: absolute;
+    z-index: 8;
+    display: flex;
+    pointer-events: none;
+    white-space: pre;
+    color: var(--phosphor);
+}
+
+.ghost[hidden] {
+    display: none;
+}
+
+.ghost span {
+    flex: none;
+    opacity: 0.42;
+}
+
