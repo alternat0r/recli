@@ -1322,3 +1322,31 @@ body.popout {
         animation: none;
     }
 }
+
+/* The way back from bigger or smaller text, clear of the scrollbar. */
+.unzoom {
+    position: absolute;
+    right: 20px;
+    bottom: 8px;
+    z-index: 22;
+    padding: 1px 8px;
+    background: var(--screen);
+    border: 1px solid color-mix(in srgb, var(--phosphor) 60%, var(--screen));
+    border-radius: 3px;
+    color: var(--phosphor);
+    font: 15px/18px VT323, "Cascadia Mono", monospace;
+    cursor: pointer;
+    opacity: 0.8;
+}
+
+.unzoom[hidden] {
+    display: none;
+}
+
+.unzoom:hover,
+.unzoom:focus-visible {
+    background: var(--phosphor);
+    color: var(--screen);
+    opacity: 1;
+}
+

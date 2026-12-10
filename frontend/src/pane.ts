@@ -103,6 +103,7 @@ export class Pane {
     popped = false; // whether the pane is in a window of its own
     private held = false; // moving to a window that has no size yet
     private zoom = 0; // added to this pane's font size, until it closes
+    private readonly unzoom = button('unzoom'); // shown while zoom is not 0
     private readonly slots = new Map<Position, HTMLElement>();
     private folder = ''; // where the shell is, as it last said
     private token = ''; // what this shell's reports of commands must carry
@@ -232,7 +233,12 @@ export class Pane {
         }
         this.showLabels();
 
-        this.element.append(header, this.labelBar, this.body);
+        this.unzoom.addEventListener('click', () => {
+            this.zoomText(0);
+            this.focus();
+        });
+        this.showZoom();
+        this.element.append(header, this.labelBar, this.body, this.unzoom);
         this.setColour(this.colour);
     }
 
@@ -423,6 +429,7 @@ export class Pane {
     applySettings() {
         Object.assign(this.terminal.options, this.terminalOptions());
         this.setColour(this.colour);
+        this.showZoom();
         this.showHints();
         this.refit();
     }
@@ -452,7 +459,15 @@ export class Pane {
     zoomText(step: number) {
         this.zoom = step === 0 ? 0 : this.terminalOptions().fontSize + step - this.settings.fontSize;
         this.terminal.options.fontSize = this.terminalOptions().fontSize;
+        this.showZoom();
         this.refit();
+    }
+
+    // showZoom offers the way back while the text is bigger or smaller than set.
+    private showZoom() {
+        this.unzoom.hidden = this.zoom === 0;
+        const percent = Math.round(100 * (this.settings.fontSize + this.zoom) / this.settings.fontSize);
+        this.unzoom.textContent = `${percent}% ↺`;
     }
 
     private setUpLinks() {
@@ -511,6 +526,7 @@ export class Pane {
         const {keys} = this.settings;
         tip(this.header, 'Double-click to label this pane', keys.rename);
         for (const [action, [tool, title]] of this.tools) tip(tool, title, keys[action]);
+        tip(this.unzoom, 'Reset text size', keys.fontReset);
     }
 
     // state is what is kept about the pane for the next start.

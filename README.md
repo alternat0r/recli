@@ -2,7 +2,7 @@
 
 Reincarnate Command Line Interface: a Windows terminal. See [DRAFT.md](DRAFT.md) for the plan.
 
-Version 0.16.3: split panes, each with its own shell, label and colour, in a retro look.
+Version 0.16.4: split panes, each with its own shell, label and colour, in a retro look.
 
 ## Use
 
@@ -127,6 +127,7 @@ and always on top. **Interaction** covers copying, right-click paste, warnings b
 lines or a lot of text, word separators, focus following the mouse and Ctrl+click links.
 **Appearance** has the Campbell, One Half Dark, Solarized Dark, Tango Dark and Vintage colour schemes,
 font, spacing and padding. **Terminal** has the cursor, scrollback, scrollbar, bell and what happens when
-a shell ends. **Ctrl+Plus**, **Ctrl+Minus**, **Ctrl+0** or Ctrl+wheel size one pane's text.
+a shell ends. **Ctrl+Plus**, **Ctrl+Minus**, **Ctrl+0** or Ctrl+wheel size one pane's text; a small button
+in its corner shows the size and puts it back.
 Tabs, custom shell profiles, search, see-through windows and background pictures are not there.
 
