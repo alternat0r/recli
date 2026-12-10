@@ -8,7 +8,7 @@ import {ClipboardSetText} from '../wailsjs/runtime/runtime';
 import {labelPanel, type Position} from './labelPanel';
 import {plainLabel, textOn} from './labelStyle';
 import {applyColour, presets, swatch, theme} from './theme';
-import {button, closePopover, colorField, counter, make, menu, textField} from './ui';
+import {button, closePopover, colorField, counter, make, menu, textField, toast} from './ui';
 
 export type Shell = 'powershell' | 'cmd';
 
@@ -489,7 +489,10 @@ export class Pane {
             window.addEventListener('mouseup', () => setTimeout(() => {
                 // The highlight stays, to show what was copied.
                 const text = this.terminal.getSelection();
-                if (text) ClipboardSetText(text).catch(console.error);
+                if (!text) return;
+                ClipboardSetText(text).then(copied => {
+                    if (copied) toast('Copied to clipboard', this.element);
+                }).catch(console.error);
             }), {once: true, capture: true});
         });
         // Right-click on a selection copies it.

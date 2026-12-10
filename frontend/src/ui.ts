@@ -58,6 +58,26 @@ export function revealButton(input: HTMLInputElement) {
     return element;
 }
 
+let toastTimer = 0;
+
+// toast says something for a moment at the bottom of the window, in the colours
+// of the element it is about. It does not take the keyboard or the mouse.
+export function toast(message: string, about: HTMLElement) {
+    let element = document.getElementById('toast');
+    if (!element) {
+        element = make('div');
+        element.id = 'toast';
+        element.setAttribute('role', 'status');
+        document.body.append(element);
+    }
+    const colours = getComputedStyle(about);
+    for (const name of ['--screen', '--phosphor']) element.style.setProperty(name, colours.getPropertyValue(name));
+    element.textContent = message;
+    element.classList.add('shown');
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => element.classList.remove('shown'), 1500);
+}
+
 let open: {close(refocus?: boolean): void} | undefined;
 
 export const closePopover = () => open?.close();
