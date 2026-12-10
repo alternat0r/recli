@@ -1,4 +1,4 @@
-// The settings screen. Nothing changes until Save.
+// The settings screen. Nothing changes until Apply or Save.
 
 import {format} from './keys';
 import {editPassword} from './password';
@@ -71,8 +71,9 @@ export function settingsDialog(options: {
     const footer = make('div', 'footer');
     const reset = button('plain', 'Reset to defaults');
     const cancel = button('plain', 'Cancel');
+    const applyNow = button('plain', 'Apply');
     const save = button('primary', 'Save');
-    footer.append(reset, cancel, save);
+    footer.append(reset, cancel, applyNow, save);
     box.append(make('h1', '', 'Settings'), tabs, content, message, footer);
     overlay.append(box);
 
@@ -118,7 +119,7 @@ export function settingsDialog(options: {
         row(name, textField(input, 'tag', ...after));
     };
 
-    // The password is saved as soon as it is entered, not by Save.
+    // The password is saved as soon as it is entered, without Apply or Save.
     const passwordRow = () => {
         const set = button('plain', 'Set password…');
         const remove = button('plain', 'Remove…');
@@ -318,19 +319,39 @@ export function settingsDialog(options: {
 
     reset.addEventListener('click', async () => {
         draft = await options.defaults();
-        message.textContent = 'Defaults shown. Save to keep them.';
+        message.textContent = 'Defaults shown. Apply or Save to keep them.';
         render();
     });
     cancel.addEventListener('click', close);
-    save.addEventListener('click', async () => {
+    // store saves what is on the screen and puts it to work.
+    const store = async () => {
+        applyNow.disabled = save.disabled = true;
         try {
-            await options.save(draft);
-            if (startAtSignIn !== startedAtSignIn) await SetAutoStart(startAtSignIn);
-            if (inExplorer !== wasInExplorer) await SetInExplorer(inExplorer);
-            close();
+            // A copy, so that later changes here wait to be applied too.
+            await options.save(structuredClone(draft));
+            if (startAtSignIn !== startedAtSignIn) {
+                await SetAutoStart(startAtSignIn);
+                startedAtSignIn = startAtSignIn;
+            }
+            if (inExplorer !== wasInExplorer) {
+                await SetInExplorer(inExplorer);
+                wasInExplorer = inExplorer;
+            }
+            return true;
         } catch (error) {
             message.textContent = `Not saved: ${error}`;
+            return false;
+        } finally {
+            applyNow.disabled = save.disabled = false;
         }
+    };
+    applyNow.addEventListener('click', async () => {
+        if (!await store()) return;
+        message.textContent = 'Applied.';
+        applyNow.focus(); // disabling it let the keyboard go
+    });
+    save.addEventListener('click', async () => {
+        if (await store()) close();
     });
     overlay.addEventListener('keydown', event => {
         if (event.key === 'Escape') {
