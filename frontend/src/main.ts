@@ -4,7 +4,7 @@ import '@xterm/xterm/css/xterm.css';
 import './style.css';
 
 import {
-    CloseAsked, DefaultSettings, Preferences, Quit, RememberColour, RememberEffect, RememberLabelPosition, RememberShell,
+    CloseAsked, DefaultSettings, HasClosePassword, Preferences, RememberColour, RememberEffect, RememberLabelPosition, RememberShell,
     SaveSettings,
 } from '../wailsjs/go/main/App';
 import {EventsOn} from '../wailsjs/runtime/runtime';
@@ -13,7 +13,7 @@ import {matches, parse, type Chord} from './keys';
 import {Pane, type Action, type PaneLook, type Position, type Shell} from './pane';
 import {settingsDialog} from './settingsDialog';
 import {applyColour} from './theme';
-import {confirmQuit} from './quitDialog';
+import {confirmQuit} from './password';
 import {closePopover} from './ui';
 import type {settings as models} from '../wailsjs/go/models';
 
@@ -158,7 +158,9 @@ function splitPane(id: number, direction: 'row' | 'column') {
 async function closePane(id: number) {
     const pane = panes.get(id);
     if (!pane) return;
-    if (settings.confirmClose && pane.running) {
+    // Closing the last pane closes the window; its password question is enough.
+    const locked = panes.size === 1 && await HasClosePassword();
+    if (settings.confirmClose && pane.running && !locked) {
         const answer = await pane.ask('Close this pane? What is running in it will end.', ['Close pane', 'Cancel'], 1);
         if (answer !== 'Close pane') return;
     }
@@ -167,8 +169,12 @@ async function closePane(id: number) {
 
 async function shellExited(pane: Pane) {
     pane.running = false;
+    // If the window may not be closed after all, the pane gets a new shell.
+    const closeOrRestart = async () => {
+        if (!await removePane(pane.id)) pane.start();
+    };
     if (!settings.confirmClose) {
-        removePane(pane.id);
+        await closeOrRestart();
         return;
     }
     // The question must be visible.
@@ -177,27 +183,26 @@ async function shellExited(pane: Pane) {
         render();
     }
     const answer = await pane.ask('The shell has ended.', ['Close pane', 'Restart shell'], 0);
-    if (answer === 'Close pane') removePane(pane.id);
+    if (answer === 'Close pane') await closeOrRestart();
     else if (answer === 'Restart shell') pane.start();
 }
 
-function removePane(id: number) {
+// removePane returns false if the pane stays, because the window may not close.
+async function removePane(id: number): Promise<boolean> {
+    // Closing the last pane closes the window.
+    if (panes.size === 1 && panes.has(id)) return confirmQuit();
     const pane = panes.get(id);
-    if (!pane) return;
+    if (!pane) return true;
     const next = id === focused ? heir(root, id) : focused;
     const rest = remove(root, id);
     pane.dispose();
     panes.delete(id);
-    // Closing the last pane closes the window.
-    if (!rest) {
-        Quit();
-        return;
-    }
-    root = rest;
+    root = rest!;
     if (zoomed === id) zoomed = 0;
     focused = next!;
     render();
     panes.get(focused)!.focus();
+    return true;
 }
 
 function run(action: Action, id: number) {
@@ -326,7 +331,7 @@ EventsOn('exit', (session: number) => {
 // The window's X was pressed.
 EventsOn('close-requested', () => {
     CloseAsked().catch(console.error);
-    confirmQuit(() => Quit());
+    confirmQuit().catch(report);
 });
 
 if (problem) report(problem);

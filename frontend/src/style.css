@@ -724,3 +724,23 @@ input:disabled {
 .settings.quit .footer {
     justify-content: center;
 }
+
+/* The questions that ask for a password. */
+.settings input[type="password"] {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 4px 0;
+    padding: 6px 8px;
+    background: var(--screen);
+    color: var(--phosphor);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+}
+
+.settings.quit .message {
+    min-height: 1.4em;
+}
+
+.settings .row button.plain {
+    padding: 4px 10px;
+}

@@ -9,9 +9,11 @@ export function CloseAsked():Promise<void>;
 
 export function DefaultSettings():Promise<settings.Settings>;
 
+export function HasClosePassword():Promise<boolean>;
+
 export function Preferences():Promise<main.Preferences>;
 
-export function Quit():Promise<void>;
+export function Quit(arg1:string):Promise<boolean>;
 
 export function RememberColour(arg1:string):Promise<void>;
 
@@ -24,6 +26,8 @@ export function RememberShell(arg1:string):Promise<void>;
 export function Resize(arg1:number,arg2:number,arg3:number):Promise<void>;
 
 export function SaveSettings(arg1:settings.Settings):Promise<void>;
+
+export function SetClosePassword(arg1:string,arg2:string):Promise<void>;
 
 export function Start(arg1:number,arg2:string,arg3:number,arg4:number):Promise<void>;
 

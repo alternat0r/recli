@@ -1,0 +1,127 @@
+// The small boxes that ask for the close password: on closing the window, and
+// when setting, changing or removing it.
+
+import {HasClosePassword, Quit, SetClosePassword} from '../wailsjs/go/main/App';
+import {button, closePopover, make} from './ui';
+
+// A question over everything else. submit runs when the first button or Enter is
+// used; it returns what is wrong, to keep the box open, or '' to close it.
+// The result is false if the question was cancelled.
+function ask(options: {
+    title: string;
+    text: string;
+    action: string;
+    fields: string[]; // one password box for each
+    submit(values: string[]): Promise<string>;
+}): Promise<boolean> {
+    closePopover();
+    const before = document.activeElement as HTMLElement | null;
+
+    const overlay = make('div', 'settings quit');
+    overlay.setAttribute('role', 'alertdialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', options.title);
+    const inputs = options.fields.map(name => {
+        const input = make('input');
+        Object.assign(input, {type: 'password', placeholder: name, ariaLabel: name, autocomplete: 'off'});
+        return input;
+    });
+    const message = make('p', 'message');
+    message.setAttribute('role', 'status');
+    const accept = button('primary', options.action);
+    const cancel = button('plain', 'Cancel');
+    const footer = make('div', 'footer');
+    footer.append(accept, cancel);
+    const box = make('div', 'box');
+    box.append(make('h1', '', options.title), make('p', '', options.text), ...inputs, message, footer);
+    overlay.append(box);
+
+    return new Promise(resolve => {
+        const finish = (done: boolean) => {
+            overlay.remove();
+            before?.focus();
+            resolve(done);
+        };
+        let busy = false;
+        const submit = async () => {
+            if (busy) return;
+            busy = true;
+            let problem: string;
+            try {
+                problem = await options.submit(inputs.map(input => input.value));
+            } catch (error) {
+                problem = String(error);
+            }
+            busy = false;
+            if (!problem) {
+                finish(true);
+                return;
+            }
+            message.textContent = problem;
+            for (const input of inputs) input.value = '';
+            inputs[0]?.focus();
+        };
+        accept.addEventListener('click', submit);
+        cancel.addEventListener('click', () => finish(false));
+        overlay.addEventListener('keydown', event => {
+            const stops: HTMLElement[] = [...inputs, accept, cancel];
+            const at = stops.indexOf(document.activeElement as HTMLElement);
+            const typing = document.activeElement instanceof HTMLInputElement;
+            if (event.key === 'Escape') finish(false);
+            else if (event.key === 'Enter' && typing) submit();
+            else if (event.key === 'Tab' || (!typing && (event.key === 'ArrowLeft' || event.key === 'ArrowRight'))) {
+                const step = event.shiftKey || event.key === 'ArrowLeft' ? -1 : 1;
+                stops[(at + step + stops.length) % stops.length].focus();
+            } else return;
+            event.preventDefault();
+        });
+        // A click on the shade must not move the keyboard out of the question.
+        overlay.addEventListener('mousedown', event => {
+            if (!(event.target as Element).closest('button, input')) event.preventDefault();
+        });
+
+        document.body.append(overlay);
+        (inputs[0] ?? cancel).focus();
+    });
+}
+
+let quitting: Promise<boolean> | undefined;
+
+// confirmQuit closes the window if the user agrees and, where there is a
+// password, knows it. The result is false if the window stays open.
+export function confirmQuit(): Promise<boolean> {
+    quitting ??= HasClosePassword().then(locked => ask({
+        title: 'Close Recli?',
+        text: 'Everything running in its panes will end.',
+        action: 'Close Recli',
+        fields: locked ? ['Password'] : [],
+        submit: async ([password = '']) => await Quit(password) ? '' : 'Wrong password.',
+    })).finally(() => quitting = undefined);
+    return quitting;
+}
+
+// editPassword sets, changes or removes the password. It returns what was done,
+// or '' if nothing was.
+export async function editPassword(removing: boolean): Promise<string> {
+    const has = await HasClosePassword();
+    const done = removing ? 'Password removed.' : has ? 'Password changed.' : 'Password set.';
+    const fields = [
+        ...(has ? ['Current password'] : []),
+        ...(removing ? [] : ['New password', 'New password again']),
+    ];
+    const saved = await ask({
+        title: removing ? 'Remove password' : has ? 'Change password' : 'Set password',
+        text: removing ? 'Anyone will be able to close Recli.' : 'It will be needed to close Recli.',
+        action: removing ? 'Remove' : 'Save password',
+        fields,
+        submit: async values => {
+            const current = has ? values.shift()! : '';
+            const [next = '', again = ''] = values;
+            if (!removing && !next) return 'Enter a new password.';
+            if (next !== again) return 'The new passwords differ.';
+            await SetClosePassword(current, next);
+            return '';
+        },
+    });
+    return saved ? done : '';
+}

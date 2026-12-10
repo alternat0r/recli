@@ -14,12 +14,16 @@ export function DefaultSettings() {
   return window['go']['main']['App']['DefaultSettings']();
 }
 
+export function HasClosePassword() {
+  return window['go']['main']['App']['HasClosePassword']();
+}
+
 export function Preferences() {
   return window['go']['main']['App']['Preferences']();
 }
 
-export function Quit() {
-  return window['go']['main']['App']['Quit']();
+export function Quit(arg1) {
+  return window['go']['main']['App']['Quit'](arg1);
 }
 
 export function RememberColour(arg1) {
@@ -44,6 +48,10 @@ export function Resize(arg1, arg2, arg3) {
 
 export function SaveSettings(arg1) {
   return window['go']['main']['App']['SaveSettings'](arg1);
+}
+
+export function SetClosePassword(arg1, arg2) {
+  return window['go']['main']['App']['SetClosePassword'](arg1, arg2);
 }
 
 export function Start(arg1, arg2, arg3, arg4) {

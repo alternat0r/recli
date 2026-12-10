@@ -131,6 +131,20 @@ func Save(path string, s Settings) error {
 	return write(path, fields)
 }
 
+// Text returns a text value from the file, or "" if there is none to read.
+func Text(path, name string) string {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	fields := map[string]any{}
+	if json.Unmarshal(trimBOM(data), &fields) != nil {
+		return ""
+	}
+	value, _ := fields[name].(string)
+	return value
+}
+
 // Set changes one value in the file and leaves the rest as the user wrote it.
 // A file that cannot be parsed is left alone, so nothing the user typed is lost.
 func Set(path, name string, value any) error {

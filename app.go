@@ -36,10 +36,13 @@ func NewApp() *App {
 // beforeClose runs when the window is about to close. True keeps it open.
 // The web side asks the question, so that it matches the rest of the app.
 func (a *App) beforeClose(ctx context.Context) bool {
-	if a.quitting.Load() || !a.confirmClose.Load() {
+	locked := a.HasClosePassword()
+	if a.quitting.Load() || (!locked && !a.confirmClose.Load()) {
 		return false
 	}
-	if !a.unanswered.Swap(true) {
+	// With a password only the web side can ask, so it is told again each time.
+	// Should the page hang, Task Manager still ends Recli.
+	if !a.unanswered.Swap(true) || locked {
 		// Not on this thread: it is the one that has to carry these out.
 		go func() {
 			runtime.WindowUnminimise(ctx)
@@ -62,10 +65,15 @@ func (a *App) beforeClose(ctx context.Context) bool {
 // CloseAsked records that the web side is showing the close question.
 func (a *App) CloseAsked() { a.unanswered.Store(false) }
 
-// Quit closes the window without asking again.
-func (a *App) Quit() {
+// Quit closes the window without asking again. It does nothing and returns
+// false if a close password is set and this is not it.
+func (a *App) Quit(password string) bool {
+	if stored := storedPassword(); stored != "" && !passwordMatches(stored, password) {
+		return false
+	}
 	a.quitting.Store(true)
 	runtime.Quit(a.ctx)
+	return true
 }
 
 func (a *App) startup(ctx context.Context) {

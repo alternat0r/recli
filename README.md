@@ -2,7 +2,7 @@
 
 Reincarnate Command Line Interface: a Windows terminal. See [DRAFT.md](DRAFT.md) for the plan.
 
-Version 0.6.0: split panes, each with its own shell, label and colour, in a retro look.
+Version 0.7.0: split panes, each with its own shell, label and colour, in a retro look.
 
 ## Use
 
@@ -59,3 +59,10 @@ Needs Go, Node and the Wails command line tool (`go install github.com/wailsapp/
 `wails dev` runs the app with live reload.
 
 The icon is drawn by `node build/icon/make-icon.mjs`; edit that file to change it.
+
+## Close password
+
+Set it under **Settings → Close password**. Closing the window, or the last pane, then asks for it.
+It stops accidents and passers-by, not a determined person: Task Manager, signing out of Windows
+and editing the settings file all get round it. If you forget it, delete the `closePassword` line
+from `%APPDATA%\Recli\settings.json`.

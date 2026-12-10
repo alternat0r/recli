@@ -1,8 +1,10 @@
 // The settings screen. Nothing changes until Save.
 
 import {format} from './keys';
+import {editPassword} from './password';
 import {presets, swatch} from './theme';
 import {button, closePopover, colorField, make, selectField} from './ui';
+import {HasClosePassword} from '../wailsjs/go/main/App';
 import type {settings} from '../wailsjs/go/models';
 
 type Settings = settings.Settings;
@@ -66,6 +68,28 @@ export function settingsDialog(options: {
         input.setAttribute('aria-label', name);
         input.addEventListener('change', () => draft[key] = input.checked);
         row(name, input);
+    };
+
+    // The password is saved as soon as it is entered, not by Save.
+    const passwordRow = () => {
+        const set = button('plain', 'Set password…');
+        const remove = button('plain', 'Remove…');
+        const show = async () => {
+            const has = await HasClosePassword();
+            set.textContent = has ? 'Change…' : 'Set password…';
+            remove.hidden = !has;
+        };
+        const edit = async (removing: boolean) => {
+            const done = await editPassword(removing);
+            await show();
+            if (done) message.textContent = done;
+            (remove.hidden ? set : removing ? remove : set).focus();
+        };
+        set.addEventListener('click', () => edit(false));
+        remove.addEventListener('click', () => edit(true));
+        remove.hidden = true;
+        row('Close password', set, remove);
+        show();
     };
 
     // A key button shows its binding; pressing it records the next key press.
@@ -133,6 +157,7 @@ export function settingsDialog(options: {
             [{value: 'powershell', label: 'PowerShell'}, {value: 'cmd', label: 'Command Prompt'}],
             draft.shell, value => draft.shell = value).element);
         toggle('Ask before closing', 'confirmClose');
+        passwordRow();
         toggle('Copy highlighted text', 'copyOnSelect');
 
         section('Appearance');
@@ -192,7 +217,7 @@ export function settingsDialog(options: {
             close();
         } else if (event.key === 'Tab') {
             // Keep the keyboard inside the dialog.
-            const all = Array.from(box.querySelectorAll<HTMLElement>('button, input'));
+            const all = Array.from(box.querySelectorAll<HTMLElement>('button:not([hidden]), input'));
             const next = all.indexOf(document.activeElement as HTMLElement) + (event.shiftKey ? -1 : 1);
             event.preventDefault();
             all[(next + all.length) % all.length].focus();
