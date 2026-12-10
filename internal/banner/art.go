@@ -1,4 +1,4 @@
-package main
+package banner
 
 // The banner's lettering. All of it is plain ASCII without " or %, which Command
 // Prompt could not be handed, and narrow enough for a pane at half width.
@@ -9,8 +9,8 @@ import (
 	"sync"
 )
 
-// bannerStyles are the ways of writing RECLI. The first is the usual one.
-var bannerStyles = []string{
+// Styles are the ways of writing RECLI. The first is the usual one.
+var Styles = []string{
 	// Standard
 	` ____  _____ ____ _     ___
 |  _ \| ____/ ___| |   |_ _|
@@ -61,18 +61,18 @@ var lastStyle struct {
 	index int
 }
 
-// bannerArt gives the lettering and the line under it. A random one is never
+// Art gives the lettering and the line under it. A random one is never
 // the one that was given last.
-func bannerArt(random bool) []string {
+func Art(random bool) []string {
 	index := 0
 	if random {
 		lastStyle.Lock()
-		index = rand.IntN(len(bannerStyles) - 1)
+		index = rand.IntN(len(Styles) - 1)
 		if index >= lastStyle.index {
 			index++
 		}
 		lastStyle.index = index
 		lastStyle.Unlock()
 	}
-	return append(strings.Split(bannerStyles[index], "\n"), " Reincarnate Command Line Interface")
+	return append(strings.Split(Styles[index], "\n"), " Reincarnate Command Line Interface")
 }

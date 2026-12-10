@@ -5,7 +5,10 @@ import (
 	"embed"
 	"os"
 
+	"recli/internal/desktop"
 	"recli/internal/settings"
+	"recli/internal/update"
+	"recli/internal/window"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -16,10 +19,15 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
+// The retro font, which the note by the clock is drawn in.
+//
+//go:embed frontend/src/assets/VT323-Regular.ttf
+var balloonFont []byte
+
 func main() {
 	app := NewApp()
 	app.startShell = startShell(os.Args[1:])
-	app.openFolder = openFolder(os.Args[1:])
+	app.openFolder = desktop.OpenFolder(os.Args[1:])
 
 	title := "Recli"
 	platform := &windows.Options{}
@@ -48,12 +56,12 @@ func main() {
 		BackgroundColour: &options.RGBA{R: 0, G: 0, B: 0, A: 255},
 		OnStartup: func(ctx context.Context) {
 			app.startup(ctx)
-			go removeOldDownloads()
-			app.startTray(title)
+			go update.RemoveOld()
+			window.StartTray(title, balloonFont, app.toTray.Load)
 		},
 		OnBeforeClose: app.beforeClose,
 		OnShutdown: func(ctx context.Context) {
-			stopTray()
+			window.StopTray()
 			app.shutdown(ctx)
 		},
 		Bind: []interface{}{app},

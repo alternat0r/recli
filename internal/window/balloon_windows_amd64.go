@@ -1,11 +1,10 @@
-package main
+package window
 
 // The note by the clock that says where Recli went. It is a window of its own,
 // drawn here, on the tray's thread. It never takes the keyboard: it fades in,
 // waits while the pointer is on it, and goes by itself.
 
 import (
-	_ "embed"
 	"strings"
 	"unsafe"
 
@@ -13,9 +12,6 @@ import (
 
 	"golang.org/x/sys/windows"
 )
-
-//go:embed frontend/src/assets/VT323-Regular.ttf
-var vt323 []byte
 
 const (
 	balloonClass = "RecliBalloon"
@@ -138,7 +134,9 @@ func closeBalloon() {
 
 func registerBalloon() bool {
 	var count uint32
-	addFont.Call(uintptr(unsafe.Pointer(&vt323[0])), uintptr(len(vt323)), 0, uintptr(unsafe.Pointer(&count)))
+	if len(tray.font) > 0 {
+		addFont.Call(uintptr(unsafe.Pointer(&tray.font[0])), uintptr(len(tray.font)), 0, uintptr(unsafe.Pointer(&count)))
+	}
 	var instance windows.Handle
 	if windows.GetModuleHandleEx(0, nil, &instance) != nil {
 		return false

@@ -1,4 +1,4 @@
-package main
+package shell
 
 import (
 	"bytes"
@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"recli/internal/banner"
 	"recli/internal/pty"
 )
 
@@ -20,11 +21,11 @@ func TestCmdPrintsTheBannerAsWritten(t *testing.T) {
 // must be "END-OF-BANNER".
 func printedByCmd(t *testing.T, lines []string) {
 	t.Helper()
-	path, err := shellPath("cmd")
+	path, err := Path("cmd", false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	args, env, err := shellArgs("cmd", "token-1", lines)
+	args, env, err := Args("cmd", "token-1", lines)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +73,7 @@ func printedByCmd(t *testing.T, lines []string) {
 }
 
 func TestEveryBannerStyleCanBePrinted(t *testing.T) {
-	for i, art := range bannerStyles {
+	for i, art := range banner.Styles {
 		lines := append(strings.Split(art, "\n"), "END-OF-BANNER")
 		for _, line := range lines {
 			if strings.ContainsAny(line, `"%`) || len(line) > 48 || strings.IndexFunc(line, func(r rune) bool { return r < ' ' || r > '~' }) >= 0 {
@@ -80,19 +81,5 @@ func TestEveryBannerStyleCanBePrinted(t *testing.T) {
 			}
 		}
 		printedByCmd(t, lines)
-	}
-}
-
-func TestARandomBannerIsNotTheLastOne(t *testing.T) {
-	last := ""
-	for range 50 {
-		got := strings.Join(bannerArt(true), "\n")
-		if got == last {
-			t.Fatal("the same lettering twice running")
-		}
-		last = got
-	}
-	if got := bannerArt(false); !strings.HasPrefix(bannerStyles[0], got[0]) {
-		t.Errorf("the usual lettering is not the first: %q", got[0])
 	}
 }

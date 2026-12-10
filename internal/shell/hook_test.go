@@ -1,4 +1,4 @@
-package main
+package shell
 
 import (
 	"bytes"
@@ -10,16 +10,26 @@ import (
 	"testing"
 	"time"
 
+	"recli/internal/banner"
 	"recli/internal/pty"
 )
 
+// report is what the script sends about a command that ran.
+type report struct {
+	Command  string  `json:"command"`
+	Started  string  `json:"started"`
+	Seconds  float64 `json:"seconds"`
+	Failed   bool    `json:"failed"`
+	ExitCode int     `json:"exitCode"`
+}
+
 // Runs a real PowerShell, unseen, to check what it reports to Recli.
 func TestPowerShellReportsCommands(t *testing.T) {
-	path, err := shellPath("powershell")
+	path, err := Path("powershell", false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	args, env, err := shellArgs("powershell", "token-1", bannerLines(false))
+	args, env, err := Args("powershell", "token-1", banner.Lines(false, false))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +66,7 @@ func TestPowerShellReportsCommands(t *testing.T) {
 		<-finished
 	}()
 
-	report := regexp.MustCompile(`\x1b\]7777;token-1;([A-Za-z0-9+/=]+)`)
+	pattern := regexp.MustCompile(`\x1b\]7777;token-1;([A-Za-z0-9+/=]+)`)
 	count := func(pattern string) int {
 		mu.Lock()
 		defer mu.Unlock()
@@ -83,21 +93,21 @@ func TestPowerShellReportsCommands(t *testing.T) {
 	}
 
 	mu.Lock()
-	found := report.FindAllSubmatch(output.Bytes(), -1)
+	found := pattern.FindAllSubmatch(output.Bytes(), -1)
 	mu.Unlock()
-	var got []Command
+	var got []report
 	for _, match := range found {
 		data, err := base64.StdEncoding.DecodeString(string(match[1]))
 		if err != nil {
 			t.Fatal(err)
 		}
-		var c Command
+		var c report
 		if err := json.Unmarshal(data, &c); err != nil {
 			t.Fatalf("%s: %v", data, err)
 		}
 		got = append(got, c)
 	}
-	want := []Command{{Command: commands[0]}, {Command: commands[1], Failed: true, ExitCode: 3},
+	want := []report{{Command: commands[0]}, {Command: commands[1], Failed: true, ExitCode: 3},
 		{Command: commands[2], Failed: true}}
 	if len(got) != len(want) {
 		t.Fatalf("reported %+v", got)

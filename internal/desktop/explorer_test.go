@@ -1,4 +1,4 @@
-package main
+package desktop
 
 import (
 	"os"
@@ -14,14 +14,13 @@ func TestInExplorer(t *testing.T) {
 	oldVerb, oldPath := verbName, appPathName
 	verbName, appPathName = "Recli-test", "recli-test.exe"
 	defer func() { verbName, appPathName = oldVerb, oldPath }()
-	a := NewApp()
-	defer a.SetInExplorer(false)
+	defer SetInExplorer(false)
 
 	for _, on := range []bool{true, false, false, true, false} {
-		if err := a.SetInExplorer(on); err != nil {
+		if err := SetInExplorer(on); err != nil {
 			t.Fatal(err)
 		}
-		if got := a.InExplorer(); got != on {
+		if got := InExplorer(); got != on {
 			t.Fatalf("set %v, got %v", on, got)
 		}
 	}
@@ -40,7 +39,7 @@ func TestTheMenuCommandHandsOverTheFolder(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := openFolder(args[1:]); got != filepath.Clean(folder) {
+		if got := OpenFolder(args[1:]); got != filepath.Clean(folder) {
 			t.Errorf("%s: got %q from %q", folder, got, args)
 		}
 	}
@@ -59,7 +58,7 @@ func TestOnlyAFolderIsOpened(t *testing.T) {
 		{[]string{"explorer.go"}, ""},
 		{nil, ""},
 	} {
-		if got := openFolder(c.args); got != c.want {
+		if got := OpenFolder(c.args); got != c.want {
 			t.Errorf("%q: got %q", c.args, got)
 		}
 	}

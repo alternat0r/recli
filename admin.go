@@ -55,29 +55,6 @@ func (a *App) StartAsAdministrator(shell string) error {
 	return err
 }
 
-// adminShellPath names the shells by where Windows installs them. The search
-// path and ComSpec can be changed without any rights, so an administrator
-// window must not go by them.
-func adminShellPath(name string) (string, error) {
-	system, err := windows.GetSystemDirectory()
-	if err != nil {
-		return "", err
-	}
-	switch name {
-	case "powershell":
-		if programs, err := windows.KnownFolderPath(windows.FOLDERID_ProgramFiles, 0); err == nil {
-			pwsh := filepath.Join(programs, "PowerShell", "7", "pwsh.exe")
-			if _, err := os.Stat(pwsh); err == nil {
-				return pwsh, nil
-			}
-		}
-		return filepath.Join(system, "WindowsPowerShell", "v1.0", "powershell.exe"), nil
-	case "cmd":
-		return filepath.Join(system, "cmd.exe"), nil
-	}
-	return "", fmt.Errorf("unknown shell %q", name)
-}
-
 // protectWebView stops settings that any program can make from steering the web
 // view of an administrator window, and returns where that window keeps its data.
 // WebView2 cannot share a folder between normal and administrator windows.

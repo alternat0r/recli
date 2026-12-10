@@ -1,4 +1,4 @@
-package main
+package update
 
 import (
 	"context"
@@ -34,19 +34,13 @@ func TestNewerComparesNumbersNotText(t *testing.T) {
 	}
 }
 
-func TestTheBuildKnowsItsVersion(t *testing.T) {
-	if !newer(version(), "0.0.0") {
-		t.Errorf("version is %q", version())
-	}
-}
-
 // fakeReleases stands in for GitHub with one release holding one file.
-func fakeReleases(t *testing.T, tag string, content []byte, change func(*asset)) updateSource {
+func fakeReleases(t *testing.T, tag string, content []byte, change func(*Asset)) Source {
 	t.Helper()
 	mux := http.NewServeMux()
 	server := httptest.NewTLSServer(mux)
 	t.Cleanup(server.Close)
-	file := asset{
+	file := Asset{
 		Name:   "recli-" + runtime.GOARCH + "-installer.exe",
 		URL:    server.URL + "/download/installer",
 		Digest: fmt.Sprintf("sha256:%x", sha256.Sum256(content)),
@@ -55,15 +49,15 @@ func fakeReleases(t *testing.T, tag string, content []byte, change func(*asset))
 		change(&file)
 	}
 	mux.HandleFunc("/latest", func(w http.ResponseWriter, r *http.Request) {
-		json.NewEncoder(w).Encode(map[string]any{"tag_name": tag, "body": "What is new", "assets": []asset{file}})
+		json.NewEncoder(w).Encode(map[string]any{"tag_name": tag, "body": "What is new", "assets": []Asset{file}})
 	})
 	mux.HandleFunc("/download/installer", func(w http.ResponseWriter, r *http.Request) { w.Write(content) })
-	return updateSource{client: server.Client(), latest: server.URL + "/latest", downloads: server.URL + "/download/", current: "0.20.0"}
+	return Source{client: server.Client(), latest: server.URL + "/latest", downloads: server.URL + "/download/", current: "0.20.0"}
 }
 
 func TestOnlyANewerReleaseIsOffered(t *testing.T) {
 	for tag, want := range map[string]string{"v0.21.0": "0.21.0", "v0.20.0": "", "v0.2.0": ""} {
-		found, _, err := fakeReleases(t, tag, nil, nil).check(context.Background())
+		found, _, err := fakeReleases(t, tag, nil, nil).Check(context.Background())
 		if err != nil || found.Version != want {
 			t.Errorf("%s: got %q, %v", tag, found.Version, err)
 		}
@@ -71,24 +65,24 @@ func TestOnlyANewerReleaseIsOffered(t *testing.T) {
 }
 
 func TestAnInstallerFromElsewhereIsRefused(t *testing.T) {
-	source := fakeReleases(t, "v9.0.0", nil, func(a *asset) { a.URL = "https://example.com/recli.exe" })
-	if _, _, err := source.check(context.Background()); err == nil {
+	source := fakeReleases(t, "v9.0.0", nil, func(a *Asset) { a.URL = "https://example.com/recli.exe" })
+	if _, _, err := source.Check(context.Background()); err == nil {
 		t.Error("accepted")
 	}
 }
 
 func TestTheDownloadMustMatchItsFingerprint(t *testing.T) {
 	t.Setenv("TMP", t.TempDir())
-	for name, change := range map[string]func(*asset){
-		"wrong":   func(a *asset) { a.Digest = "sha256:" + strings.Repeat("0", 64) },
-		"missing": func(a *asset) { a.Digest = "" },
+	for name, change := range map[string]func(*Asset){
+		"wrong":   func(a *Asset) { a.Digest = "sha256:" + strings.Repeat("0", 64) },
+		"missing": func(a *Asset) { a.Digest = "" },
 	} {
 		source := fakeReleases(t, "v9.0.0", []byte("installer"), change)
-		_, file, err := source.check(context.Background())
+		_, file, err := source.Check(context.Background())
 		if err != nil {
 			t.Fatal(err)
 		}
-		if path, _, err := source.download(context.Background(), file); err == nil {
+		if path, _, err := source.Download(context.Background(), file); err == nil {
 			t.Errorf("%s fingerprint: accepted %s", name, path)
 		}
 	}
@@ -105,11 +99,11 @@ func TestTheCheckedFileCanBeRunButNotChanged(t *testing.T) {
 	}
 	t.Setenv("TMP", t.TempDir())
 	source := fakeReleases(t, "v9.0.0", program, nil)
-	_, file, err := source.check(context.Background())
+	_, file, err := source.Check(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
-	path, held, err := source.download(context.Background(), file)
+	path, held, err := source.Download(context.Background(), file)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,10 +120,7 @@ func TestTheCheckedFileCanBeRunButNotChanged(t *testing.T) {
 }
 
 func TestWithoutARepositoryNothingIsAsked(t *testing.T) {
-	if updateRepository != "" {
-		t.Skip("built with a repository")
-	}
-	if _, err := githubSource(); err == nil {
+	if _, err := GitHub("", "1.0.0"); err == nil {
 		t.Error("no error")
 	}
 }

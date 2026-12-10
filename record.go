@@ -2,11 +2,9 @@ package main
 
 import (
 	"errors"
-	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"time"
 
@@ -152,64 +150,4 @@ func (a *App) SaveSession(session string) error {
 		return err
 	}
 	return os.Rename(path+".tmp", path)
-}
-
-var plainToken = regexp.MustCompile(`^[0-9a-zA-Z-]{1,64}$`)
-
-// PowerShell tells Recli, just before each prompt, what ran and where it is now.
-// The messages are terminal control sequences, which are not shown. The user's
-// own prompt is kept. NONCE stops other output posing as a command.
-const powershellHook = `$global:__recliLast = $null
-$global:__recliPrompt = $function:prompt
-function global:prompt {
-$ok = $global:?
-$code = $global:LASTEXITCODE
-$e = [char]27
-$out = ''
-try {
-$h = Get-History -Count 1
-# At the first prompt the newest entry is this script itself.
-if ($null -eq $global:__recliLast) {
-$global:__recliLast = [long]$h.Id
-} elseif ($h -and $h.Id -ne $global:__recliLast) {
-$global:__recliLast = $h.Id
-$j = ConvertTo-Json -Compress @{command = $h.CommandLine; started = $h.StartExecutionTime.ToUniversalTime().ToString('o'); seconds = ($h.EndExecutionTime - $h.StartExecutionTime).TotalSeconds; failed = (-not $ok); exitCode = $(if ($ok -or $code -eq $global:__recliCode) { 0 } else { [int]$code })}
-$out = $e + ']7777;NONCE;' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($j)) + $e + '\'
-}
-# The code stays until another program sets one, so only a new one is reported.
-$global:__recliCode = $code
-if ($PWD.Provider.Name -eq 'FileSystem') { $out += $e + ']9;9;' + $PWD.ProviderPath + $e + '\' }
-} catch {}
-$global:LASTEXITCODE = $code
-if (-not $ok) { Write-Error 'recli' -ErrorAction Ignore }
-$out + ((& $global:__recliPrompt) -join '')
-}`
-
-// shellArgs gives the options and extra variables that make a shell print the
-// banner, report its folder and, for PowerShell, report its commands. Command
-// Prompt can only report the folder. The shell prints the banner itself, so that
-// it is part of the console's own screen and survives being redrawn. It is
-// handed over in variables, so that nothing in it is ever read as a command.
-func shellArgs(shell, nonce string, banner []string) (args, env []string, err error) {
-	if !plainToken.MatchString(nonce) {
-		return nil, nil, errors.New("bad token")
-	}
-	if shell == "cmd" {
-		var show, forget strings.Builder
-		for i, line := range banner {
-			name := fmt.Sprintf("RECLI_%d", i)
-			// An unset variable would be printed by name, so none is left empty.
-			env = append(env, name+"="+cmdEscape.Replace(line)+" ")
-			fmt.Fprintf(&show, "echo(%%%s%%&", name)
-			fmt.Fprintf(&forget, "set %s=&", name)
-		}
-		return []string{"/K", show.String() + forget.String() + `prompt $E]9;9;$P$E\%PROMPT%`}, env, nil
-	}
-	script := strings.Replace(powershellHook, "NONCE", nonce, 1)
-	if len(banner) > 0 {
-		env = []string{"RECLI_BANNER=" + strings.Join(banner, "\n")}
-		script = "Write-Host $env:RECLI_BANNER\n$env:RECLI_BANNER = $null\n" + script
-	}
-	// Encoding would hide the script from antivirus tools, which rightly mistrust that.
-	return []string{"-NoExit", "-Command", script}, env, nil
 }

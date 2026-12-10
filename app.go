@@ -3,9 +3,7 @@ package main
 import (
 	"context"
 	"encoding/base64"
-	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sync"
 	"sync/atomic"
@@ -13,8 +11,10 @@ import (
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
+	"recli/internal/banner"
 	"recli/internal/history"
 	"recli/internal/pty"
+	"recli/internal/shell"
 )
 
 // App owns the shell processes, one per pane. Its exported methods are callable
@@ -122,15 +122,15 @@ type Launch struct {
 // Start launches the named shell at the given size.
 func (a *App) Start(launch Launch) error {
 	id := launch.ID
-	path, err := shellPath(launch.Shell)
+	path, err := shell.Path(launch.Shell, isAdmin())
 	if err != nil {
 		return err
 	}
-	var banner []string
+	var lines []string
 	if a.showBanner.Load() {
-		banner = bannerLines(a.randomBanner.Load())
+		lines = banner.Lines(a.randomBanner.Load(), isAdmin())
 	}
-	args, env, err := shellArgs(launch.Shell, launch.Token, banner)
+	args, env, err := shell.Args(launch.Shell, launch.Token, lines)
 	if err != nil {
 		return err
 	}
@@ -220,26 +220,4 @@ func (a *App) forward(id int, session *pty.PTY) {
 		a.end(id, "exited")
 		runtime.EventsEmit(a.ctx, "exit", id)
 	}
-}
-
-// shellPath turns a shell name from the web side into a program to run.
-// Only these names are accepted, so the web side cannot run arbitrary programs.
-func shellPath(name string) (string, error) {
-	if isAdmin() {
-		return adminShellPath(name)
-	}
-	switch name {
-	case "powershell":
-		// Prefer PowerShell 7 and fall back to Windows PowerShell.
-		if path, err := exec.LookPath("pwsh.exe"); err == nil {
-			return path, nil
-		}
-		return "powershell.exe", nil
-	case "cmd":
-		if path := os.Getenv("ComSpec"); path != "" {
-			return path, nil
-		}
-		return "cmd.exe", nil
-	}
-	return "", fmt.Errorf("unknown shell %q", name)
 }

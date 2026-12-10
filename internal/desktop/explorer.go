@@ -1,4 +1,4 @@
-package main
+package desktop
 
 // "Open in Recli" when a folder is right-clicked, and "recli" in the Run box.
 // Both are entries of the user's own in the registry, so they need no
@@ -33,7 +33,7 @@ func menuKey(place string) string { return classesKey + place + `\shell\` + verb
 func menuCommand(exe string) string { return `"` + exe + `" -d "%V\."` }
 
 // InExplorer reports whether this Recli is in the menu.
-func (a *App) InExplorer() bool {
+func InExplorer() bool {
 	exe, err := os.Executable()
 	if err != nil {
 		return false
@@ -48,7 +48,7 @@ func (a *App) InExplorer() bool {
 }
 
 // SetInExplorer puts Recli in the menu and the Run box, or takes it out.
-func (a *App) SetInExplorer(on bool) error {
+func SetInExplorer(on bool) error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
@@ -93,9 +93,9 @@ func remove(path string) error {
 	return err
 }
 
-// openFolder reads the folder Recli was asked to open: "-d folder", or a folder
+// OpenFolder reads the folder Recli was asked to open: "-d folder", or a folder
 // by itself. It is "" if there is none or it is not a folder.
-func openFolder(args []string) string {
+func OpenFolder(args []string) string {
 	for i := 0; i < len(args); i++ {
 		path := args[i]
 		if path == "-d" && i+1 < len(args) {

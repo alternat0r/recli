@@ -1,4 +1,4 @@
-package main
+package window
 
 // Minimising to the system tray. Wails has nothing for it, so this watches for
 // the main window being minimised, hides it, and puts an icon by the clock
@@ -64,10 +64,13 @@ var tray struct {
 	title   string
 	icon    uintptr
 	bigIcon uintptr // for the balloon
+	font    []byte  // VT323, for the balloon
 }
 
-// startTray watches for the main window, named title, being minimised.
-func (a *App) startTray(title string) {
+// StartTray watches for the main window, named title, being minimised, and
+// hides it if wanted says so. font is VT323, for the note that says where it went.
+func StartTray(title string, font []byte, wanted func() bool) {
+	tray.font = font
 	ready := make(chan struct{})
 	go func() {
 		runtime.LockOSThread() // windows and hooks belong to a thread
@@ -80,7 +83,7 @@ func (a *App) startTray(title string) {
 		tray.window = window
 
 		minimised := windows.NewCallback(func(_, _, hwnd uintptr, object, child int32, _, _ uint32) uintptr {
-			if object == 0 && child == 0 && a.toTray.Load() && isMainWindow(hwnd) {
+			if object == 0 && child == 0 && wanted() && isMainWindow(hwnd) {
 				hideToTray(hwnd)
 			}
 			return 0
@@ -108,8 +111,8 @@ func (a *App) startTray(title string) {
 	<-ready
 }
 
-// stopTray takes the icon away before the application goes.
-func stopTray() {
+// StopTray takes the icon away before the application goes.
+func StopTray() {
 	if tray.window != 0 {
 		sendMessage.Call(tray.window, trayQuit, 0, 0)
 	}

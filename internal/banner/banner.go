@@ -1,22 +1,22 @@
-package main
+// Package banner is what a new terminal prints before its first prompt.
+package banner
 
 import (
 	"net"
 	"os/user"
-	"strings"
 	"time"
 )
 
-// bannerLines is what a new terminal prints before its first prompt.
-func bannerLines(random bool) []string {
+// Lines gives the banner: the lettering, then the time, user and address.
+func Lines(random, admin bool) []string {
 	name := "unknown"
 	if current, err := user.Current(); err == nil {
 		name = current.Username
 	}
-	if isAdmin() {
+	if admin {
 		name += " (administrator)"
 	}
-	return append(bannerArt(random), "",
+	return append(Art(random), "",
 		" Time : "+time.Now().Format("2006-01-02 15:04:05 -07:00"),
 		" User : "+name,
 		" IP   : "+localAddress(),
@@ -42,8 +42,3 @@ func localAddress() string {
 	}
 	return "not connected"
 }
-
-// cmdEscape protects text that Command Prompt will read again after putting it
-// in place of a variable.
-var cmdEscape = strings.NewReplacer("^", "^^", "&", "^&", "|", "^|", "<", "^<", ">", "^>",
-	"(", "^(", ")", "^)", `"`, "", "%", "", "\r", "", "\n", " ")

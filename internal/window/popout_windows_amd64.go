@@ -1,4 +1,6 @@
-package main
+// Package window is what Recli does with Windows' own windows: a pane's window
+// of its own, and minimising to the system tray.
+package window
 
 // A pane's own window. Left to itself the web view puts window.open in a window
 // with an address bar, so Recli makes the window and hands the web view a view
@@ -162,13 +164,13 @@ func field(object any, name string) (reflect.Value, error) {
 }
 
 // EnablePopouts takes over the making of new windows. false means it could not.
-func (a *App) EnablePopouts() bool {
-	popouts.once.Do(func() { popouts.ok = a.enablePopouts() == nil })
+func EnablePopouts(ctx context.Context) bool {
+	popouts.once.Do(func() { popouts.ok = enablePopouts(ctx) == nil })
 	return popouts.ok
 }
 
-func (a *App) enablePopouts() error {
-	frontend := a.ctx.Value("frontend")
+func enablePopouts(ctx context.Context) error {
+	frontend := ctx.Value("frontend")
 	window, err := field(frontend, "mainWindow")
 	if err != nil {
 		return err
@@ -193,7 +195,7 @@ func (a *App) enablePopouts() error {
 		return errors.New("the web view is not ready")
 	}
 
-	popouts.ctx, popouts.onUI, popouts.env = a.ctx, func(f func()) { thread.Invoke(f) }, env.Pointer()
+	popouts.ctx, popouts.onUI, popouts.env = ctx, func(f func()) { thread.Invoke(f) }, env.Pointer()
 	popouts.windows = map[uintptr]*popWindow{}
 	popouts.handlers = map[*handler]bool{}
 	popouts.vtable = makeVTable()
@@ -461,7 +463,7 @@ func withPopout(id int, act func(*popWindow)) {
 }
 
 // PopoutControl does what a button or the bar of a pane's window asks.
-func (a *App) PopoutControl(id int, action string) {
+func PopoutControl(id int, action string) {
 	withPopout(id, func(w *popWindow) {
 		switch action {
 		case "drag":
@@ -482,7 +484,7 @@ func (a *App) PopoutControl(id int, action string) {
 }
 
 // PopoutMaximised says whether a pane's window fills its screen.
-func (a *App) PopoutMaximised(id int) (full bool) {
+func PopoutMaximised(id int) (full bool) {
 	withPopout(id, func(w *popWindow) {
 		result, _, _ := isZoomed.Call(w.hwnd)
 		full = result != 0
@@ -491,7 +493,7 @@ func (a *App) PopoutMaximised(id int) (full bool) {
 }
 
 // PopoutTitle names a pane's window, as the taskbar shows it.
-func (a *App) PopoutTitle(id int, title string) {
+func PopoutTitle(id int, title string) {
 	withPopout(id, func(w *popWindow) {
 		if text, err := windows.UTF16PtrFromString(title); err == nil {
 			setWindowText.Call(w.hwnd, uintptr(unsafe.Pointer(text)))
