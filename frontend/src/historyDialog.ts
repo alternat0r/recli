@@ -1,5 +1,6 @@
 // The history screen: what ran, where and when.
 
+import {tip} from './tooltip';
 import {ClearHistory, History} from '../wailsjs/go/main/App';
 import {ClipboardSetText} from '../wailsjs/runtime/runtime';
 import {button, closePopover, make, textField, toast} from './ui';
@@ -67,7 +68,7 @@ export function historyDialog(options: {recording: boolean; closed(): void}) {
         const row = command ? button('entry') : make('div', 'entry event');
         const icon = make('span', 'icon shell-icon');
         icon.dataset.shell = r.shell;
-        icon.title = shellNames[r.shell] ?? r.shell;
+        tip(icon, shellNames[r.shell] ?? r.shell);
         const head = make('div', 'head');
         head.append(make('span', 'when', when(r.time)), icon, make('span', 'who', who(r)));
         if (r.admin) head.append(make('span', 'tag', 'administrator'));
@@ -76,7 +77,7 @@ export function historyDialog(options: {recording: boolean; closed(): void}) {
         row.append(head, make('div', 'what', command ? r.command : events[r.kind] ?? r.kind),
             make('div', 'details', details.filter(Boolean).join('  ·  ')));
         if (command) {
-            row.title = 'Click to copy this command';
+            tip(row, 'Click to copy this command');
             row.addEventListener('click', async () => {
                 if (await ClipboardSetText(r.command!)) toast('Command copied', overlay);
             });

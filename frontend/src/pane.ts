@@ -1,5 +1,6 @@
 // One pane: a title bar, an optional label and a terminal with its own shell.
 
+import {tip} from './tooltip';
 import {Terminal} from '@xterm/xterm';
 import {FitAddon} from '@xterm/addon-fit';
 
@@ -50,8 +51,6 @@ export interface PaneEvents {
     toggleCRT(): void;
     openSettings(): void;
 }
-
-const keyHint = (keys: string | undefined) => (keys ? ` (${keys})` : '');
 
 // Characters the chosen font lacks, such as box drawing in VT323, come from
 // Cascadia Mono.
@@ -174,8 +173,7 @@ export class Pane {
             if (!(event.target as Element).closest('button')) this.rename(Math.max(0, free));
         });
 
-        this.lookMenu.title = 'Colour, label, effects and settings';
-        this.lookMenu.setAttribute('aria-label', this.lookMenu.title);
+        tip(this.lookMenu, 'Colour, label, effects and settings');
         menu(this.lookMenu, () => [
             ...Object.entries(presets).map(([value, preset]) => ({
                 value, label: preset.name, icon: dot(swatch(value)), checked: value === this.colour,
@@ -207,12 +205,11 @@ export class Pane {
             events.colour(colour);
             this.focus();
         });
-        this.colourPicker.element.title = 'Pick any colour for this pane';
-        this.colourPicker.element.setAttribute('aria-label', this.colourPicker.element.title);
+        tip(this.colourPicker.element, 'Pick any colour for this pane');
         header.append(this.picker);
         if (host.admin) {
             const badge = make('span', 'badge');
-            badge.title = 'Running as administrator';
+            tip(badge, 'Running as administrator');
             // A narrow pane keeps the shield and drops the word.
             badge.append(make('span', 'icon shield'), make('span', 'word', 'Administrator'));
             header.append(badge);
@@ -220,6 +217,7 @@ export class Pane {
         header.append(this.colourPicker.element, this.lookMenu);
         for (const [action, glyph, title] of buttons) {
             const tool = button('tool', glyph);
+            tool.dataset.action = action;
             tool.addEventListener('click', () => events.action(action));
             this.tools.set(action, [tool, title]);
             header.append(tool);
@@ -511,8 +509,8 @@ export class Pane {
 
     private showHints() {
         const {keys} = this.settings;
-        this.header.title = 'Double-click to label this pane' + keyHint(keys.rename);
-        for (const [action, [tool, title]] of this.tools) tool.title = title + keyHint(keys[action]);
+        tip(this.header, 'Double-click to label this pane', keys.rename);
+        for (const [action, [tool, title]] of this.tools) tip(tool, title, keys[action]);
     }
 
     // state is what is kept about the pane for the next start.
@@ -661,8 +659,7 @@ export class Pane {
 
     private showShell() {
         this.picker.dataset.shell = this.shell;
-        this.picker.title = `${shellNames[this.shell]}. Click to change the shell.`;
-        this.picker.setAttribute('aria-label', this.picker.title);
+        tip(this.picker, `${shellNames[this.shell]}. Click to change the shell.`);
     }
 
     // title names the pane's window.
@@ -683,7 +680,7 @@ export class Pane {
             shown++;
             const {font, background, blink, speed} = label;
             const element = make('span', 'label', label.text);
-            element.title = 'Double-click to rename, right-click to change its style';
+            tip(element, 'Double-click to rename, right-click to change its style');
             element.addEventListener('dblclick', () => this.rename(at));
             element.addEventListener('contextmenu', event => {
                 event.preventDefault();

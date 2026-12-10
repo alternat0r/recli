@@ -5,6 +5,7 @@
 import terminalStyles from '@xterm/xterm/css/xterm.css?inline';
 import iconUrl from './assets/icon.png';
 import styles from './style.css?inline';
+import {watchTips} from './tooltip';
 
 export interface Popout {
     window: Window;
@@ -45,6 +46,7 @@ export function popOut(element: HTMLElement, options: {
     watcher.observe(document.documentElement, {attributeFilter: ['style']});
 
     page.body.append(element);
+    watchTips(page);
 
     let over = false;
     const finish = () => {

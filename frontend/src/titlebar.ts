@@ -1,6 +1,7 @@
 // Recli's own title bar, in place of the Windows one: the icon and name, then
 // settings, minimise, maximise and close. Dragging it moves the window.
 
+import {tip} from './tooltip';
 import {Quit, WindowIsMaximised, WindowMinimise, WindowToggleMaximise} from '../wailsjs/runtime/runtime';
 import {button, make} from './ui';
 
@@ -10,8 +11,7 @@ export function titleBar(title: string, openHistory: () => void, openSettings: (
 
     const control = (kind: string, name: string, act: () => void) => {
         const element = button(kind);
-        element.title = name;
-        element.setAttribute('aria-label', name);
+        tip(element, name);
         // The keyboard stays where it was, usually in a terminal.
         element.addEventListener('mousedown', event => event.preventDefault());
         element.addEventListener('click', act);
@@ -34,8 +34,7 @@ export function titleBar(title: string, openHistory: () => void, openSettings: (
     const show = async () => {
         const full = await WindowIsMaximised();
         maximise.classList.toggle('maximised', full);
-        maximise.title = full ? 'Restore' : 'Maximise';
-        maximise.setAttribute('aria-label', maximise.title);
+        tip(maximise, full ? 'Restore' : 'Maximise');
     };
     window.addEventListener('resize', show);
     show();

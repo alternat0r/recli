@@ -1,6 +1,7 @@
 // Recli's own drop-down lists and colour picker, in the colour of their pane.
 // The system's versions cannot be styled.
 
+import {tip} from './tooltip';
 import {isHex, toHex, toHsl, type Hsl} from './color';
 
 export function make<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = '') {
@@ -46,8 +47,7 @@ export function revealButton(input: HTMLInputElement) {
     element.tabIndex = -1; // Tab goes from box to box
     const show = () => {
         const hidden = input.type === 'password';
-        element.title = hidden ? 'Show password' : 'Hide password';
-        element.setAttribute('aria-label', element.title);
+        tip(element, hidden ? 'Show password' : 'Hide password');
         element.classList.toggle('on', !hidden);
     };
     element.addEventListener('click', () => {
@@ -261,8 +261,7 @@ export function colorField(initial: string, preview: (colour: string) => void, c
         for (const colour of palette) {
             const cell = button('swatch');
             cell.style.setProperty('--swatch', colour);
-            cell.title = colour;
-            cell.setAttribute('aria-label', colour);
+            tip(cell, colour);
             cell.addEventListener('click', () => {
                 use(colour);
                 handle.close(true);

@@ -1,5 +1,6 @@
 // The panel for editing one pane's label. Every change shows at once.
 
+import {tip} from './tooltip';
 import {fonts, MAX_LENGTH, MAX_SPEED, MIN_SPEED, plainLabel, type Label, type Position} from './labelStyle';
 import {button, colorField, counter, make, selectField, textField} from './ui';
 
@@ -75,7 +76,7 @@ export function labelPanel(
         tabs.append(tab);
         return tab;
     });
-    choices[which.at].title = 'The label shown below';
+    tip(choices[which.at], 'The label shown below');
     form.append(tabs);
     row('Text', textField(text, 'tag', used.element));
     row('Position', position.element);

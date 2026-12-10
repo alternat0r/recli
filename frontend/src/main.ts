@@ -17,6 +17,7 @@ import {historyDialog} from './historyDialog';
 import {ask, confirmQuit} from './password';
 import {popOut, type Popout} from './popout';
 import * as session from './session';
+import {watchTips} from './tooltip';
 import {toast} from './ui';
 import {titleBar} from './titlebar';
 import {closePopover} from './ui';
@@ -35,6 +36,7 @@ let zoomed = 0; // pane filling the window, or 0
 let nextPane = 0;
 let rects = new Map<number, Rect>();
 
+watchTips(document);
 const {settings, problem, admin, startShell, home} = await Preferences();
 host.admin = admin;
 titleBar(admin ? 'Recli (Administrator)' : 'Recli', () => openHistory(), () => openSettings().catch(report));

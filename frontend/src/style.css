@@ -1237,8 +1237,8 @@ body.popout {
     margin: 0;
 }
 
-.pane.popped header .tool[title^="Split"],
-.pane.popped header .tool[title^="Zoom"] {
+.pane.popped header .tool[data-action^="split"],
+.pane.popped header .tool[data-action="zoom"] {
     display: none;
 }
 
@@ -1272,4 +1272,51 @@ body.popout {
 .settings .row .field {
     flex: 1;
     min-width: 0;
+}
+
+/* Recli's own hover messages. */
+.tooltip {
+    position: fixed;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: min(360px, calc(100vw - 8px));
+    padding: 4px 10px 4px 9px;
+    background: color-mix(in srgb, var(--phosphor) 10%, var(--screen));
+    border: 1px solid color-mix(in srgb, var(--phosphor) 70%, var(--screen));
+    border-left: 3px solid var(--phosphor);
+    border-radius: 3px;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 60%), 0 0 8px color-mix(in srgb, var(--phosphor) 30%, transparent);
+    color: var(--phosphor);
+    font: 17px/20px VT323, "Cascadia Mono", monospace;
+    letter-spacing: 0.5px;
+    pointer-events: none;
+    user-select: none;
+    animation: tooltip-in 120ms ease-out;
+}
+
+/* The shortcut, as a key. */
+.tooltip kbd {
+    flex: none;
+    padding: 0 5px;
+    border: 1px solid color-mix(in srgb, var(--phosphor) 55%, var(--screen));
+    border-bottom-width: 2px;
+    border-radius: 3px;
+    font: inherit;
+    font-size: 15px;
+    line-height: 17px;
+}
+
+@keyframes tooltip-in {
+    from {
+        opacity: 0;
+        transform: translateY(-3px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tooltip {
+        animation: none;
+    }
 }
