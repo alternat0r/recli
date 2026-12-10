@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"recli/internal/desktop"
 	"recli/internal/history"
 	"recli/internal/settings"
 )
@@ -113,8 +114,18 @@ func sessionPath() (string, error) {
 	return filepath.Join(filepath.Dir(path), "session.json"), nil
 }
 
+// An administrator window has a session of its own, which ordinary programs
+// cannot change.
+var (
+	elevated      = isAdmin
+	adminSessions = &desktop.AdminSessions
+)
+
 // LoadSession returns the saved session, or "" if there is none.
 func (a *App) LoadSession() string {
+	if elevated() {
+		return adminSessions.Load()
+	}
 	path, err := sessionPath()
 	if err != nil {
 		return ""
@@ -126,11 +137,10 @@ func (a *App) LoadSession() string {
 	return string(data)
 }
 
-// SaveSession keeps the session; "" forgets it. An administrator window neither
-// keeps nor restores one: the file can be changed without those rights.
+// SaveSession keeps the session; "" forgets it.
 func (a *App) SaveSession(session string) error {
-	if isAdmin() {
-		return nil
+	if elevated() {
+		return adminSessions.Save(session)
 	}
 	path, err := sessionPath()
 	if err != nil {

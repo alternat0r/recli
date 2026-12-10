@@ -45,6 +45,9 @@ func (a *App) readSettings() Preferences {
 	return Preferences{Settings: loaded}
 }
 
+// TutorialSeen records that the tour for new users has been closed.
+func (a *App) TutorialSeen() error { return remember("tutorialSeen", true) }
+
 // RememberShell saves the shell to start with next time.
 func (a *App) RememberShell(shell string) error { return remember("shell", shell) }
 

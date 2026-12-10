@@ -73,6 +73,8 @@ export function Start(arg1:main.Launch):Promise<void>;
 
 export function StartAsAdministrator(arg1:string):Promise<void>;
 
+export function TutorialSeen():Promise<void>;
+
 export function UpdatesAvailable():Promise<boolean>;
 
 export function Version():Promise<string>;

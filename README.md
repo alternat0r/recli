@@ -25,6 +25,7 @@
 - Multi-colour `dir` and `ls` listings, errors and warnings.
 - Optional **Typing** or **Hacker decode** output animation.
 - Highlight to copy, right-click to paste, a warning before risky pastes, Ctrl+click links.
+- A short tutorial for first-time users, which you can replay from Settings.
 - A start-up banner with the version, time, user and local IP address, in one of seven ASCII styles if you like.
 
 **Memory**
@@ -74,7 +75,7 @@ All but the last can be changed under **Settings → Keys**.
 - Settings are behind the gear in the title bar and kept in `%APPDATA%\Recli\settings.json`.
 - History is plain text in `%APPDATA%\Recli\history.jsonl`. Start a command with a space to leave it out, and do not type passwords into commands.
 - The close password stops accidents and passers-by, not a determined person. If you forget it, delete the `closePassword` line from the settings file.
-- Administrator windows do not save or restore their layout.
+- Administrator windows keep their saved layout apart, where only administrators can change it.
 - Command Prompt reports less than PowerShell, so its history has no success or failure and only approximate times.
 - Suggestions need the standard prompt. Colouring works on full `dir` and `ls` listings, not bare names.
 - Recli cannot be the Windows default terminal, and has no tabs, custom shell profiles, search, transparency or background pictures.

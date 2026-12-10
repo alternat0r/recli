@@ -31,6 +31,14 @@ func TestMissingFileIsCreatedWithDefaults(t *testing.T) {
 	}
 }
 
+// fallback is what an existing file with nothing usable in it gives: the
+// defaults, for someone who is not new.
+func fallback() Settings {
+	d := Default()
+	d.TutorialSeen = true
+	return d
+}
+
 func TestPartialFileKeepsOtherDefaults(t *testing.T) {
 	got, err := Load(file(t, "\ufeff"+`{"colour":"#ff00aa","effect":false,"keys":{"zoom":"F11"}}`))
 	if err != nil {
@@ -47,7 +55,7 @@ func TestPartialFileKeepsOtherDefaults(t *testing.T) {
 
 func TestBadValuesFallBackAndAreReported(t *testing.T) {
 	got, err := Load(file(t, `{"shell":"bash","colour":"pink","fontSize":500,"labelPosition":"top"}`))
-	if err == nil || !reflect.DeepEqual(got, Default()) {
+	if err == nil || !reflect.DeepEqual(got, fallback()) {
 		t.Fatalf("got %+v, %v", got, err)
 	}
 }
@@ -69,7 +77,7 @@ func TestSetKeepsTheRestOfTheFile(t *testing.T) {
 func TestBrokenFileIsNeverOverwritten(t *testing.T) {
 	const broken = `{"colour": "amber",`
 	path := file(t, broken)
-	if got, err := Load(path); err == nil || !reflect.DeepEqual(got, Default()) {
+	if got, err := Load(path); err == nil || !reflect.DeepEqual(got, fallback()) {
 		t.Errorf("got %+v, %v", got, err)
 	}
 	if err := Set(path, "colour", "white"); err == nil {
@@ -101,7 +109,7 @@ func TestSaveReplacesValuesAndKeepsUnknownFields(t *testing.T) {
 
 func TestChoicesOutsideTheListFallBack(t *testing.T) {
 	got, err := Load(file(t, `{"scheme":"pink","scrollback":5,"lineHeight":9,"bell":"gong","padding":-1}`))
-	if err == nil || !reflect.DeepEqual(got, Default()) {
+	if err == nil || !reflect.DeepEqual(got, fallback()) {
 		t.Fatalf("got %+v, %v", got, err)
 	}
 }
@@ -110,5 +118,29 @@ func TestNotAskingBeforeClosingStillClosesEndedShells(t *testing.T) {
 	got, err := Load(file(t, `{"confirmClose":false}`))
 	if err != nil || got.CloseOnExit != "close" {
 		t.Errorf("got %q, %v", got.CloseOnExit, err)
+	}
+}
+
+// A newer version must take an older one's file as it is.
+func TestAnUpdateKeepsTheUsersSettings(t *testing.T) {
+	old := `{"version":1,"colour":"amber","fontSize":24,"startFolder":"C:\\work","mine":"kept"}`
+	path := file(t, old)
+	got, err := Load(path)
+	if err != nil || got.Colour != "amber" || got.FontSize != 24 || got.StartFolder != `C:\work` {
+		t.Fatalf("got %+v, %v", got, err)
+	}
+	if !got.TutorialSeen {
+		t.Error("someone updating was taken for a new user")
+	}
+	if got.Wallpaper != "none" || got.TypingEffect != "off" {
+		t.Errorf("new choices did not take their defaults: %+v", got)
+	}
+	if data, _ := os.ReadFile(path); string(data) != old {
+		t.Errorf("reading the file changed it: %s", data)
+	}
+
+	fresh, err := Load(filepath.Join(t.TempDir(), "settings.json"))
+	if err != nil || fresh.TutorialSeen {
+		t.Errorf("a new user is not shown the tutorial: %v", err)
 	}
 }

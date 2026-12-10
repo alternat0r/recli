@@ -148,6 +148,7 @@ export namespace settings {
 	    checkUpdates: boolean;
 	    colorOutput: boolean;
 	    suggestions: boolean;
+	    tutorialSeen: boolean;
 	    wallpaper: string;
 	    wallpaperFile: string;
 	    wallpaperOpacity: number;
@@ -204,6 +205,7 @@ export namespace settings {
 	        this.checkUpdates = source["checkUpdates"];
 	        this.colorOutput = source["colorOutput"];
 	        this.suggestions = source["suggestions"];
+	        this.tutorialSeen = source["tutorialSeen"];
 	        this.wallpaper = source["wallpaper"];
 	        this.wallpaperFile = source["wallpaperFile"];
 	        this.wallpaperOpacity = source["wallpaperOpacity"];

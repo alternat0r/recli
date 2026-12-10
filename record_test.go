@@ -1,9 +1,14 @@
 package main
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
+
+	"golang.org/x/sys/windows/registry"
+
+	"recli/internal/desktop"
 )
 
 func TestHistoryAndSession(t *testing.T) {
@@ -29,17 +34,34 @@ func TestHistoryAndSession(t *testing.T) {
 		t.Errorf("a long command was kept whole: %d bytes", got)
 	}
 
-	if err := a.SaveSession(`{"x":1}`); err != nil {
-		t.Fatal(err)
+	// Stand-ins for the registry and for who is running, so that the test gives
+	// the same answers with or without rights and leaves the real one alone.
+	store := desktop.SessionStore{Root: registry.CURRENT_USER, Path: `Software\Recli-test-record`}
+	wasElevated, wasStore := elevated, adminSessions
+	adminSessions = &store
+	t.Cleanup(func() {
+		elevated, adminSessions = wasElevated, wasStore
+		registry.DeleteKey(store.Root, store.Path)
+	})
+
+	// A normal window and an administrator one each get back their own.
+	for _, admin := range []bool{false, true} {
+		elevated = func() bool { return admin }
+		if got := a.LoadSession(); got != "" {
+			t.Errorf("admin %v starts with %q", admin, got)
+		}
+		want := fmt.Sprintf(`{"admin":%v}`, admin)
+		if err := a.SaveSession(want); err != nil {
+			t.Fatal(err)
+		}
+		if got := a.LoadSession(); got != want {
+			t.Errorf("admin %v: session %q", admin, got)
+		}
 	}
-	want := `{"x":1}`
-	if isAdmin() {
-		want = "" // an administrator window keeps none
-	}
-	if got := a.LoadSession(); got != want {
-		t.Errorf("session %q, want %q", got, want)
-	}
-	if err := a.SaveSession(""); err != nil || a.LoadSession() != "" {
-		t.Errorf("the session was not forgotten: %v", err)
+	for _, admin := range []bool{false, true} {
+		elevated = func() bool { return admin }
+		if err := a.SaveSession(""); err != nil || a.LoadSession() != "" {
+			t.Errorf("admin %v: the session was not forgotten: %v", admin, err)
+		}
 	}
 }

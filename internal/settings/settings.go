@@ -38,6 +38,8 @@ type Settings struct {
 	ColorOutput bool `json:"colorOutput"`
 	// Suggestions offers the rest of a command from the history; Tab takes it.
 	Suggestions bool `json:"suggestions"`
+	// TutorialSeen is set once the tour for new users has been closed.
+	TutorialSeen bool `json:"tutorialSeen"`
 	// Wallpaper puts a picture behind the panes: "none", the "desktop" one, or
 	// WallpaperFile ("file"). WallpaperOpacity is how strongly it shows, percent.
 	Wallpaper        string `json:"wallpaper"`
@@ -177,9 +179,12 @@ func Load(path string) (Settings, error) {
 	// Decoding over the defaults keeps them for anything the file leaves out,
 	// including single key bindings.
 	s := Default()
-	s.CloseOnExit = "" // to tell a file from before there was this choice
+	s.CloseOnExit = ""    // to tell a file from before there was this choice
+	s.TutorialSeen = true // a file from before the tutorial is not a new user's
 	if err := json.Unmarshal(trimBOM(data), &s); err != nil {
-		return Default(), fmt.Errorf("%s is not valid, so the defaults are in use: %w", path, err)
+		d := Default()
+		d.TutorialSeen = true
+		return d, fmt.Errorf("%s is not valid, so the defaults are in use: %w", path, err)
 	}
 
 	var problems []string

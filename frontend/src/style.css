@@ -1484,3 +1484,37 @@ body.wallpaper.popout {
     pointer-events: none;
 }
 
+/* The tour: the window stays in sight behind it, with its subject lit. */
+.settings.tour {
+    background: rgb(0 0 0 / 35%);
+}
+
+.settings.tour .box {
+    height: auto;
+}
+
+.tour .box > .body {
+    min-height: 7em;
+}
+
+.tour .body p {
+    margin: 0 0 8px;
+}
+
+.tour .footer .count {
+    margin-right: auto;
+    align-self: center;
+    opacity: 0.7;
+}
+
+.tour .footer button[hidden] {
+    display: none;
+}
+
+.tour-target {
+    outline: 2px solid var(--phosphor);
+    outline-offset: 1px;
+    box-shadow: 0 0 10px var(--phosphor);
+    opacity: 1 !important;
+}
+

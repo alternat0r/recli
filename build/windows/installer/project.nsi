@@ -113,6 +113,10 @@ Section "uninstall"
 
     RMDir /r $INSTDIR
 
+    # Sessions kept for administrator windows. Settings and history stay.
+    SetRegView 64
+    DeleteRegKey HKLM "SOFTWARE\Recli"
+
     # "Start with Windows", if it was turned on.
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Recli"
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "Recli"

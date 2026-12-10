@@ -3,7 +3,7 @@
 import '@xterm/xterm/css/xterm.css';
 import './style.css';
 
-import {EnablePopouts, CheckForUpdate, Wallpaper, History, InstallUpdate, UpdatesAvailable, Version,
+import {EnablePopouts, CheckForUpdate, TutorialSeen, Wallpaper, History, InstallUpdate, UpdatesAvailable, Version,
     CloseAsked, DefaultSettings, HasClosePassword, LoadSession, Preferences, RememberColour, RememberCRT, RememberEffect, RememberLabelPosition, RememberShell,
     SaveSession, SaveSettings, StartAsAdministrator,
 } from '../wailsjs/go/main/App';
@@ -17,6 +17,7 @@ import {historyDialog} from './historyDialog';
 import {ask, confirmQuit} from './password';
 import {popOut, type Popout} from './popout';
 import * as session from './session';
+import {tutorial} from './tutorial';
 import {watchTips} from './tooltip';
 import {remember} from './suggest';
 import {toast} from './ui';
@@ -448,6 +449,7 @@ async function openSettings() {
         problem,
         defaults: DefaultSettings,
         version,
+        tutorial: showTutorial,
         checkForUpdate: () => findUpdate().catch(error => `Could not check: ${String(error).replace(/^Error: /, '')}`),
         save: async next => {
             await SaveSettings(next);
@@ -457,6 +459,18 @@ async function openSettings() {
             settingsOpen = false;
             panes.get(focused)?.focus();
         },
+    });
+}
+
+function showTutorial() {
+    if (settingsOpen || document.querySelector('.quit')) return;
+    settingsOpen = true; // keys must not reach the panes behind it
+    closePopover();
+    tutorial(settings.keys, () => {
+        settingsOpen = false;
+        settings.tutorialSeen = true;
+        TutorialSeen().catch(report);
+        panes.get(focused)?.focus();
     });
 }
 
@@ -495,7 +509,7 @@ let lastSession = '';
 
 function saveSession() {
     // A window opened on a folder leaves the saved session for the next usual one.
-    if (!keeping || !settings.restoreSession || admin || openFolder) return;
+    if (!keeping || !settings.restoreSession || openFolder) return;
     let layout = session.save(root, id => panes.get(id)!.state());
     // Panes in other windows are restored into the main one.
     for (const id of popped.keys()) {
@@ -631,7 +645,8 @@ function freshLayout(): Node {
 // previousLayout offers the saved session. Programs that were running are gone,
 // so only the panes, their labels and their folders come back.
 async function previousLayout(): Promise<Node | undefined> {
-    if (!settings.restoreSession || admin || startShell || openFolder) return undefined;
+    // An administrator window has a saved session of its own.
+    if (!settings.restoreSession || openFolder) return undefined;
     const saved = session.parse(await LoadSession());
     const fresh = {shell: settings.shell, colour: settings.colour, folder: settings.startFolder || home};
     if (!saved || !session.worthRestoring(saved, fresh)) return undefined;
@@ -662,3 +677,4 @@ panes.get(focused)!.focus();
 new ResizeObserver(render).observe(workspace);
 keeping = true;
 setInterval(saveSession, 2000);
+if (!settings.tutorialSeen) showTutorial();

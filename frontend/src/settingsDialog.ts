@@ -40,6 +40,7 @@ export function settingsDialog(options: {
     closed(): void;
     version: string;
     checkForUpdate(): Promise<string>; // says what was found
+    tutorial(): void;
 }) {
     let draft: Settings = structuredClone(options.current);
     // Starting with Windows is kept by Windows, not in the settings file.
@@ -233,6 +234,12 @@ export function settingsDialog(options: {
                 message.textContent = await options.checkForUpdate();
             });
             row(`Version ${options.version}`, check);
+            const tour = button('plain', 'Show tutorial');
+            tour.addEventListener('click', () => {
+                close();
+                options.tutorial();
+            });
+            row('New to Recli?', tour);
             toggle('Banner in new terminals', 'banner');
             toggle('Random banner style', 'randomBanner');
         },
@@ -319,6 +326,7 @@ export function settingsDialog(options: {
 
     reset.addEventListener('click', async () => {
         draft = await options.defaults();
+        draft.tutorialSeen = options.current.tutorialSeen; // not a choice to reset
         message.textContent = 'Defaults shown. Apply or Save to keep them.';
         render();
     });
