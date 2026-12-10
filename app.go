@@ -24,6 +24,7 @@ type App struct {
 
 	confirmClose atomic.Bool // ask before the window closes
 	quitting     atomic.Bool // the app is closing itself, so do not ask
+	unanswered   atomic.Bool // the web side was told to ask and has not yet
 }
 
 func NewApp() *App {
@@ -33,10 +34,21 @@ func NewApp() *App {
 }
 
 // beforeClose runs when the window is about to close. True keeps it open.
+// The web side asks the question, so that it matches the rest of the app.
 func (a *App) beforeClose(ctx context.Context) bool {
 	if a.quitting.Load() || !a.confirmClose.Load() {
 		return false
 	}
+	if !a.unanswered.Swap(true) {
+		// Not on this thread: it is the one that has to carry these out.
+		go func() {
+			runtime.WindowUnminimise(ctx)
+			runtime.WindowShow(ctx)
+			runtime.EventsEmit(ctx, "close-requested")
+		}()
+		return true
+	}
+	// The page never responded to the last request, so use the system's dialog.
 	answer, err := runtime.MessageDialog(ctx, runtime.MessageDialogOptions{
 		Type:          runtime.QuestionDialog,
 		Title:         "Close Recli?",
@@ -47,7 +59,10 @@ func (a *App) beforeClose(ctx context.Context) bool {
 	return err == nil && answer != "Yes"
 }
 
-// Quit closes the window without asking: the last pane has been closed.
+// CloseAsked records that the web side is showing the close question.
+func (a *App) CloseAsked() { a.unanswered.Store(false) }
+
+// Quit closes the window without asking again.
 func (a *App) Quit() {
 	a.quitting.Store(true)
 	runtime.Quit(a.ctx)

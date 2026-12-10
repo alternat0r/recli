@@ -15,6 +15,9 @@ body {
     height: 100%;
     overflow: hidden;
     background: var(--screen);
+    /* VT323 joins "ff" into one narrow glyph. The terminal measures a character
+       by repeating it, so every "f" came out half a cell too wide. */
+    font-variant-ligatures: none;
 }
 
 #workspace {
@@ -706,4 +709,18 @@ input:disabled {
 .panel {
     scrollbar-width: thin;
     scrollbar-color: var(--line) transparent;
+}
+
+/* "Close Recli?", over everything else. */
+.settings.quit {
+    z-index: 55;
+}
+
+.settings.quit .box {
+    width: 380px;
+    text-align: center;
+}
+
+.settings.quit .footer {
+    justify-content: center;
 }

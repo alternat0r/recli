@@ -6,6 +6,10 @@ export function Close(arg1) {
   return window['go']['main']['App']['Close'](arg1);
 }
 
+export function CloseAsked() {
+  return window['go']['main']['App']['CloseAsked']();
+}
+
 export function DefaultSettings() {
   return window['go']['main']['App']['DefaultSettings']();
 }

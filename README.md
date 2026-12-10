@@ -2,7 +2,7 @@
 
 Reincarnate Command Line Interface: a Windows terminal. See [DRAFT.md](DRAFT.md) for the plan.
 
-Version 0.5.0: split panes, each with its own shell, label and colour, in a retro look.
+Version 0.6.0: split panes, each with its own shell, label and colour, in a retro look.
 
 ## Use
 
@@ -57,3 +57,5 @@ Needs Go, Node and the Wails command line tool (`go install github.com/wailsapp/
     build.bat test        # builds, then runs all tests
 
 `wails dev` runs the app with live reload.
+
+The icon is drawn by `node build/icon/make-icon.mjs`; edit that file to change it.

@@ -4,7 +4,7 @@ import '@xterm/xterm/css/xterm.css';
 import './style.css';
 
 import {
-    DefaultSettings, Preferences, Quit, RememberColour, RememberEffect, RememberLabelPosition, RememberShell,
+    CloseAsked, DefaultSettings, Preferences, Quit, RememberColour, RememberEffect, RememberLabelPosition, RememberShell,
     SaveSettings,
 } from '../wailsjs/go/main/App';
 import {EventsOn} from '../wailsjs/runtime/runtime';
@@ -13,6 +13,7 @@ import {matches, parse, type Chord} from './keys';
 import {Pane, type Action, type PaneLook, type Position, type Shell} from './pane';
 import {settingsDialog} from './settingsDialog';
 import {applyColour} from './theme';
+import {confirmQuit} from './quitDialog';
 import {closePopover} from './ui';
 import type {settings as models} from '../wailsjs/go/models';
 
@@ -298,7 +299,7 @@ bindKeys();
 function shortcut(event: KeyboardEvent): (() => void) | undefined {
     // While a list, a label or the settings are in use, keys belong to them.
     const target = event.target as Element;
-    if (settingsOpen || target.closest('.popover, .panel, input[type="text"], input:not([type])')) return undefined;
+    if (settingsOpen || document.querySelector('.quit') || target.closest('.popover, .panel, input[type="text"], input:not([type])')) return undefined;
     return bindings.find(([chord]) => matches(chord, event))?.[1];
 }
 
@@ -320,6 +321,12 @@ EventsOn('output', (session: number, data: string) => {
 EventsOn('exit', (session: number) => {
     const pane = paneRunning(session);
     if (pane) shellExited(pane);
+});
+
+// The window's X was pressed.
+EventsOn('close-requested', () => {
+    CloseAsked().catch(console.error);
+    confirmQuit(() => Quit());
 });
 
 if (problem) report(problem);

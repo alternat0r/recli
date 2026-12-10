@@ -5,6 +5,8 @@ import {main} from '../models';
 
 export function Close(arg1:number):Promise<void>;
 
+export function CloseAsked():Promise<void>;
+
 export function DefaultSettings():Promise<settings.Settings>;
 
 export function Preferences():Promise<main.Preferences>;
