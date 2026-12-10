@@ -2,7 +2,7 @@
 
 Reincarnate Command Line Interface: a Windows terminal. See [DRAFT.md](DRAFT.md) for the plan.
 
-Version 0.3.0: split panes, each with its own shell, label and colour, in a retro look.
+Version 0.4.0: split panes, each with its own shell, label and colour, in a retro look.
 
 ## Use
 
@@ -22,7 +22,7 @@ Version 0.3.0: split panes, each with its own shell, label and colour, in a retr
 - Recli asks before closing a pane or the window, before switching a running shell, and when a shell ends by itself.
 - The colour swatch picks any colour for that pane. The round icon offers green, amber and white, turns the retro effect off for all panes, and opens the settings file.
 - A new pane takes the shell and colour of the one it was split from.
-- Select text, then press Ctrl+C or Ctrl+Shift+C, or right-click, to copy it.
+- Highlighting text copies it to the clipboard. Ctrl+C, Ctrl+Shift+C and right-click on a selection copy it too.
 
 ## Settings
 
@@ -36,6 +36,7 @@ The file is `%APPDATA%\Recli\settings.json`, created at first launch. Restart Re
 | `colour` | `green`, `amber`, `white` or `#rrggbb` |
 | `effect` | `true` or `false` |
 | `confirmClose` | `true` (default) or `false` to close without asking |
+| `copyOnSelect` | `true` (default) or `false` to copy only with Ctrl+C or right-click |
 | `labelPosition` | `left`, `center` or `right`: where new labels go |
 | `keys` | One entry per action, such as `"zoom": "F11"`. `""` turns a key off |
 

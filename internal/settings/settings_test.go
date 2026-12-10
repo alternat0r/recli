@@ -40,7 +40,7 @@ func TestPartialFileKeepsOtherDefaults(t *testing.T) {
 		t.Errorf("own values lost: %+v", got)
 	}
 	if got.Shell != "powershell" || got.FontSize != 20 || got.Keys["rename"] != "F2" ||
-		!got.ConfirmClose || got.LabelPosition != "center" {
+		!got.ConfirmClose || !got.CopyOnSelect || got.LabelPosition != "center" {
 		t.Errorf("defaults lost: %+v", got)
 	}
 }

@@ -46,6 +46,7 @@ export namespace settings {
 	    keys: Record<string, string>;
 	    confirmClose: boolean;
 	    labelPosition: string;
+	    copyOnSelect: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new Settings(source);
@@ -61,6 +62,7 @@ export namespace settings {
 	        this.keys = source["keys"];
 	        this.confirmClose = source["confirmClose"];
 	        this.labelPosition = source["labelPosition"];
+	        this.copyOnSelect = source["copyOnSelect"];
 	    }
 	}
 

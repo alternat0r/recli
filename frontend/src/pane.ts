@@ -27,6 +27,7 @@ export interface PaneSettings {
     fontSize: number;
     keys: Record<string, string>;
     confirmClose: boolean;
+    copyOnSelect: boolean;
 }
 
 // How a new pane starts out.
@@ -416,6 +417,16 @@ export class Pane {
             else if (!event.shiftKey) return true;
             event.preventDefault();
             return false;
+        });
+        // Highlighting text copies it. Wait for the button to come up, even outside
+        // the pane, and then for the terminal to finish the selection.
+        this.body.addEventListener('mousedown', event => {
+            if (!this.settings.copyOnSelect || event.button !== 0) return;
+            window.addEventListener('mouseup', () => setTimeout(() => {
+                // The highlight stays, to show what was copied.
+                const text = this.terminal.getSelection();
+                if (text) ClipboardSetText(text).catch(console.error);
+            }), {once: true, capture: true});
         });
         // Right-click on a selection copies it.
         this.body.addEventListener('contextmenu', event => {
