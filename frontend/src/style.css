@@ -1,0 +1,146 @@
+@font-face {
+    font-family: VT323;
+    src: url('./assets/VT323-Regular.ttf') format('truetype');
+}
+
+/* theme.ts sets these to match the chosen colour. */
+:root {
+    --screen: #000;
+    --phosphor: #ccc;
+}
+
+html,
+body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: var(--screen);
+}
+
+#workspace {
+    position: absolute;
+    inset: 0;
+}
+
+.pane {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.pane[hidden],
+.divider[hidden] {
+    display: none;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 28px;
+    flex: none;
+    padding: 0 4px;
+    background: #181818;
+    color: #888;
+    font: 12px "Segoe UI", sans-serif;
+}
+
+.focused header {
+    background: color-mix(in srgb, var(--phosphor) 22%, var(--screen));
+    color: var(--phosphor);
+}
+
+.label {
+    overflow: hidden;
+    padding: 0 4px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    user-select: none;
+}
+
+header input {
+    width: 16em;
+    min-width: 0;
+    background: #000;
+    color: #eee;
+    border: 1px solid #777;
+    font: inherit;
+}
+
+/* A bare arrow: the label beside it already names the shell. */
+select {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    flex: none;
+    margin-right: auto;
+    padding: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23aaa'/%3E%3C/svg%3E") center no-repeat;
+    border: 0;
+    color: transparent;
+    cursor: pointer;
+}
+
+option {
+    background: #181818;
+    color: #ccc;
+    font: 12px "Segoe UI", sans-serif;
+}
+
+button {
+    width: 26px;
+    height: 22px;
+    padding: 0;
+    background: none;
+    color: inherit;
+    border: 0;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #555;
+}
+
+.terminal {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    margin: 4px;
+}
+
+/* The look menu is a bare icon, like the buttons beside it. */
+select.look {
+    margin-right: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Ccircle cx='6' cy='6' r='5' fill='none' stroke='%23aaa'/%3E%3Cpath d='M6 1a5 5 0 0 1 0 10z' fill='%23aaa'/%3E%3C/svg%3E");
+}
+
+/* Retro effect: glow on the text, then scanlines and vignette over the screen. */
+.retro .xterm-rows {
+    text-shadow: 0 0 2px currentColor, 0 0 6px color-mix(in srgb, currentColor 40%, transparent);
+}
+
+.retro .terminal::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    background:
+        repeating-linear-gradient(to bottom, transparent 0 1px, rgb(0 0 0 / 18%) 1px 2px),
+        radial-gradient(ellipse at center, transparent 65%, rgb(0 0 0 / 38%) 100%);
+}
+
+.divider {
+    position: absolute;
+    background: #333;
+    touch-action: none;
+}
+
+.divider.row {
+    cursor: col-resize;
+}
+
+.divider.column {
+    cursor: row-resize;
+}
