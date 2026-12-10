@@ -491,7 +491,10 @@ export class Pane {
                 const text = this.terminal.getSelection();
                 if (!text) return;
                 ClipboardSetText(text).then(copied => {
-                    if (copied) toast('Copied to clipboard', this.element);
+                    if (!copied) return;
+                    // The size as UTF-8, so a letter outside English may count for more than one.
+                    const bytes = new TextEncoder().encode(text).length;
+                    toast(`Copied ${bytes} ${bytes === 1 ? 'byte' : 'bytes'} to clipboard`, this.element);
                 }).catch(console.error);
             }), {once: true, capture: true});
         });
