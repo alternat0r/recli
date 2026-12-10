@@ -870,8 +870,8 @@ input:disabled {
     user-select: none;
 }
 
-/* CRT screen, off unless chosen: shaded glass, scanlines, a colour mask, colour
-   fringes and a faint flicker. The picture itself is not bent, as that
+/* CRT screen, off unless chosen: scanlines, a colour mask, colour fringes and a
+   faint flicker, evenly to the edges of the pane, with no frame or shading. The picture itself is not bent, as that
    would put the mouse out of step with the text. */
 .crt .xterm-rows {
     text-shadow:
@@ -891,9 +891,13 @@ input:disabled {
     background-color: var(--screen);
 }
 
-/* Keeps text clear of the shaded edges. */
+/* The screen reaches the edges of the pane; only the text is set in from them. */
+.crt .terminal {
+    margin: 0;
+}
+
 .crt .xterm {
-    padding: 10px 18px;
+    padding: 8px;
 }
 
 .crt .terminal::before {
@@ -903,7 +907,6 @@ input:disabled {
     z-index: 20;
     pointer-events: none;
     background:
-        radial-gradient(ellipse at center, transparent 72%, rgb(0 0 0 / 18%) 88%, rgb(0 0 0 / 45%) 100%),
         repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / 22%) 2px 3px),
         repeating-linear-gradient(to right, rgb(255 0 0 / 4%) 0 1px, rgb(0 255 0 / 3%) 1px 2px, rgb(0 0 255 / 4%) 2px 3px);
     animation: crt-flicker 0.18s steps(2, end) infinite;
