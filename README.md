@@ -92,9 +92,10 @@ You need [Go](https://go.dev/dl/), [Node.js](https://nodejs.org/) and Wails (`go
 
 | Folder | What is in it |
 |---|---|
-| top level | The application and what the page can ask of it |
+| `main.go` | The entry point, which builds in the page and the font |
+| `internal/app/` | The window, its shells and everything the page can ask for |
+| `internal/` (the rest) | Shells, settings, history, banner, updates and Windows integration |
 | `frontend/` | The interface (TypeScript and xterm.js) and its tests |
-| `internal/` | Shells, settings, history, banner, updates and Windows integration |
 | `build/` | Icon and installer |
 | `docs/` | [Original design](docs/design.md) and screenshots |
 

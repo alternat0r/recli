@@ -9,7 +9,7 @@ import {Gunner} from './shoot';
 import {remember, rest, typedOn} from './suggest';
 import {FitAddon} from '@xterm/addon-fit';
 
-import {Close, Describe, RecordCommand, Resize, Start, Write} from '../wailsjs/go/main/App';
+import {Close, Describe, RecordCommand, Resize, Start, Write} from '../wailsjs/go/app/App';
 import {BrowserOpenURL, ClipboardGetText, ClipboardSetText} from '../wailsjs/runtime/runtime';
 import {labelPanel, type Position} from './labelPanel';
 import {emptyLabels, MAX_LENGTH, textOn} from './labelStyle';

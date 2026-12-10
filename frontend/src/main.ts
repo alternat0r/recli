@@ -6,7 +6,7 @@ import './style.css';
 import {EnablePopouts, CheckForUpdate, TutorialSeen, Wallpaper, History, InstallUpdate, UpdatesAvailable, Version,
     CloseAsked, DefaultSettings, HasClosePassword, LoadSession, Preferences, RememberColour, RememberCRT, RememberEffect, RememberLabelPosition, RememberShell,
     SaveSession, SaveSettings, StartAsAdministrator,
-} from '../wailsjs/go/main/App';
+} from '../wailsjs/go/app/App';
 import {WindowSetAlwaysOnTop, EventsOn, WindowFullscreen, WindowIsFullscreen, WindowUnfullscreen} from '../wailsjs/runtime/runtime';
 import {arrange, heir, neighbour, panes as layoutPanes, remove, split, type Node, type Rect, type Side, type Split} from './layout';
 import {matches, parse, type Chord} from './keys';

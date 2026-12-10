@@ -1,4 +1,6 @@
-package main
+// Package app is Recli behind its window: the shells, and what the page may ask
+// of Windows.
+package app
 
 import (
 	"context"

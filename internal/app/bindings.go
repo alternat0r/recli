@@ -1,4 +1,4 @@
-package main
+package app
 
 // What the web side can ask of Windows. The work is in internal/desktop and
 // internal/window; these only offer it to the page.

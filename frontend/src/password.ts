@@ -1,7 +1,7 @@
 // The small boxes that ask for the close password: on closing the window, and
 // when setting, changing or removing it.
 
-import {HasClosePassword, Quit, SetClosePassword} from '../wailsjs/go/main/App';
+import {HasClosePassword, Quit, SetClosePassword} from '../wailsjs/go/app/App';
 import {button, closePopover, make, revealButton, textField} from './ui';
 
 // A question over everything else. submit runs when the first button or Enter is

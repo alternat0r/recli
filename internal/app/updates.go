@@ -1,11 +1,10 @@
-package main
+package app
 
 // Updates come from the GitHub releases of one repository, which is compiled in:
 // a setting could be changed by anything that can write the settings file, and
 // would then choose what gets run, perhaps as administrator.
 
 import (
-	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -18,10 +17,10 @@ import (
 // updateRepository is "owner/name" on GitHub, and must be public for Recli to
 // read it. If empty, Recli does not look for updates. A build can change it:
 //
-//	wails build -ldflags "-X main.updateRepository=owner/name"
+//	wails build -ldflags "-X recli/internal/app.updateRepository=owner/name"
 var updateRepository = "alternat0r/recli"
 
-//go:embed wails.json
+// projectFile is wails.json, which Run is given.
 var projectFile []byte
 
 // version is the one the installer is built with.

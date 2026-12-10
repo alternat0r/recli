@@ -2,7 +2,7 @@
 
 import {tip} from './tooltip';
 import {forget} from './suggest';
-import {ClearHistory, History} from '../wailsjs/go/main/App';
+import {ClearHistory, History} from '../wailsjs/go/app/App';
 import {ClipboardSetText} from '../wailsjs/runtime/runtime';
 import {button, closePopover, make, textField, toast} from './ui';
 import type {history} from '../wailsjs/go/models';

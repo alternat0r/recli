@@ -4,7 +4,7 @@ import {format} from './keys';
 import {editPassword} from './password';
 import {presets, schemes, swatch} from './theme';
 import {button, closePopover, colorField, make, selectField, textField} from './ui';
-import {AutoStart, ChooseFolder, ChooseImage, HasClosePassword, InExplorer, SetAutoStart, SetInExplorer} from '../wailsjs/go/main/App';
+import {AutoStart, ChooseFolder, ChooseImage, HasClosePassword, InExplorer, SetAutoStart, SetInExplorer} from '../wailsjs/go/app/App';
 import type {settings} from '../wailsjs/go/models';
 
 type Settings = settings.Settings;

@@ -3,7 +3,7 @@
 // shell and the code stay where they are, so nothing running is disturbed.
 
 import terminalStyles from '@xterm/xterm/css/xterm.css?inline';
-import {PopoutControl, PopoutMaximised, PopoutTitle} from '../wailsjs/go/main/App';
+import {PopoutControl, PopoutMaximised, PopoutTitle} from '../wailsjs/go/app/App';
 import iconUrl from './assets/icon.png';
 import styles from './style.css?inline';
 import {tip, watchTips} from './tooltip';

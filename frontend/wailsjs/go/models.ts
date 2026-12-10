@@ -1,41 +1,4 @@
-export namespace history {
-	
-	export class Record {
-	    time: string;
-	    kind: string;
-	    pane: number;
-	    label?: string;
-	    shell: string;
-	    folder?: string;
-	    command?: string;
-	    seconds?: number;
-	    failed?: boolean;
-	    exitCode?: number;
-	    admin?: boolean;
-	
-	    static createFrom(source: any = {}) {
-	        return new Record(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.time = source["time"];
-	        this.kind = source["kind"];
-	        this.pane = source["pane"];
-	        this.label = source["label"];
-	        this.shell = source["shell"];
-	        this.folder = source["folder"];
-	        this.command = source["command"];
-	        this.seconds = source["seconds"];
-	        this.failed = source["failed"];
-	        this.exitCode = source["exitCode"];
-	        this.admin = source["admin"];
-	    }
-	}
-
-}
-
-export namespace main {
+export namespace app {
 	
 	export class Command {
 	    command: string;
@@ -124,6 +87,43 @@ export namespace main {
 		    }
 		    return a;
 		}
+	}
+
+}
+
+export namespace history {
+	
+	export class Record {
+	    time: string;
+	    kind: string;
+	    pane: number;
+	    label?: string;
+	    shell: string;
+	    folder?: string;
+	    command?: string;
+	    seconds?: number;
+	    failed?: boolean;
+	    exitCode?: number;
+	    admin?: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new Record(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.time = source["time"];
+	        this.kind = source["kind"];
+	        this.pane = source["pane"];
+	        this.label = source["label"];
+	        this.shell = source["shell"];
+	        this.folder = source["folder"];
+	        this.command = source["command"];
+	        this.seconds = source["seconds"];
+	        this.failed = source["failed"];
+	        this.exitCode = source["exitCode"];
+	        this.admin = source["admin"];
+	    }
 	}
 
 }

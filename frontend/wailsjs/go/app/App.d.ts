@@ -3,7 +3,7 @@
 import {update} from '../models';
 import {settings} from '../models';
 import {history} from '../models';
-import {main} from '../models';
+import {app} from '../models';
 
 export function AutoStart():Promise<boolean>;
 
@@ -41,11 +41,11 @@ export function PopoutMaximised(arg1:number):Promise<boolean>;
 
 export function PopoutTitle(arg1:number,arg2:string):Promise<void>;
 
-export function Preferences():Promise<main.Preferences>;
+export function Preferences():Promise<app.Preferences>;
 
 export function Quit(arg1:string):Promise<boolean>;
 
-export function RecordCommand(arg1:number,arg2:main.Command):Promise<void>;
+export function RecordCommand(arg1:number,arg2:app.Command):Promise<void>;
 
 export function RememberCRT(arg1:boolean):Promise<void>;
 
@@ -69,7 +69,7 @@ export function SetClosePassword(arg1:string,arg2:string):Promise<void>;
 
 export function SetInExplorer(arg1:boolean):Promise<void>;
 
-export function Start(arg1:main.Launch):Promise<number>;
+export function Start(arg1:app.Launch):Promise<number>;
 
 export function StartAsAdministrator(arg1:string):Promise<void>;
 
