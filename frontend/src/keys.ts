@@ -50,3 +50,17 @@ export function matches(chord: Chord, press: Press): boolean {
     return chord.ctrl === press.ctrlKey && chord.alt === press.altKey && chord.shift === press.shiftKey
         && chord.codes.includes(press.code);
 }
+
+// format names a key press the way parse reads it. It returns undefined for a
+// modifier on its own, or for a key that cannot be bound.
+export function format(press: Press): string | undefined {
+    const {code} = press;
+    const key = /^Key([A-Z])$/.exec(code)?.[1]
+        ?? /^Digit([0-9])$/.exec(code)?.[1]
+        ?? /^(F([1-9]|1[0-2]))$/.exec(code)?.[1]
+        ?? Object.entries(named).find(([, codes]) => codes.includes(code))?.[0].replace(/^./, c => c.toUpperCase());
+    if (!key) return undefined;
+    const binding = [press.ctrlKey && 'Ctrl', press.altKey && 'Alt', press.shiftKey && 'Shift', key]
+        .filter(Boolean).join('+');
+    return parse(binding) ? binding : undefined;
+}

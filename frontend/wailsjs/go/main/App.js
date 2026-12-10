@@ -6,8 +6,8 @@ export function Close(arg1) {
   return window['go']['main']['App']['Close'](arg1);
 }
 
-export function EditSettings() {
-  return window['go']['main']['App']['EditSettings']();
+export function DefaultSettings() {
+  return window['go']['main']['App']['DefaultSettings']();
 }
 
 export function Preferences() {
@@ -36,6 +36,10 @@ export function RememberShell(arg1) {
 
 export function Resize(arg1, arg2, arg3) {
   return window['go']['main']['App']['Resize'](arg1, arg2, arg3);
+}
+
+export function SaveSettings(arg1) {
+  return window['go']['main']['App']['SaveSettings'](arg1);
 }
 
 export function Start(arg1, arg2, arg3, arg4) {

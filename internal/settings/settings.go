@@ -112,6 +112,25 @@ func Load(path string) (Settings, error) {
 	return s, nil
 }
 
+// Save writes all the settings, keeping fields in the file that Recli does not
+// know. A file that cannot be parsed is replaced.
+func Save(path string, s Settings) error {
+	fields := map[string]any{}
+	if data, err := os.ReadFile(path); err == nil {
+		if json.Unmarshal(trimBOM(data), &fields) != nil || fields == nil {
+			fields = map[string]any{}
+		}
+	}
+	data, err := json.Marshal(s)
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+	return write(path, fields)
+}
+
 // Set changes one value in the file and leaves the rest as the user wrote it.
 // A file that cannot be parsed is left alone, so nothing the user typed is lost.
 func Set(path, name string, value any) error {

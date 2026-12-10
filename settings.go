@@ -1,8 +1,6 @@
 package main
 
 import (
-	"os/exec"
-
 	"recli/internal/settings"
 )
 
@@ -48,16 +46,18 @@ func remember(name string, value any) error {
 	return settings.Set(path, name, value)
 }
 
-// EditSettings opens the settings file in Notepad.
-func (a *App) EditSettings() error {
+// DefaultSettings is what "Reset to defaults" shows.
+func (a *App) DefaultSettings() settings.Settings { return settings.Default() }
+
+// SaveSettings writes everything chosen on the settings screen.
+func (a *App) SaveSettings(next settings.Settings) error {
 	path, err := settings.Path()
 	if err != nil {
 		return err
 	}
-	// Creates the file if it is missing. A broken file is opened all the same:
-	// it is the one that needs editing.
-	if _, err := settings.Load(path); err != nil {
-		println(err.Error())
+	if err := settings.Save(path, next); err != nil {
+		return err
 	}
-	return exec.Command("notepad.exe", path).Start()
+	a.confirmClose.Store(next.ConfirmClose)
+	return nil
 }

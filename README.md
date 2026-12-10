@@ -2,7 +2,7 @@
 
 Reincarnate Command Line Interface: a Windows terminal. See [DRAFT.md](DRAFT.md) for the plan.
 
-Version 0.4.0: split panes, each with its own shell, label and colour, in a retro look.
+Version 0.5.0: split panes, each with its own shell, label and colour, in a retro look.
 
 ## Use
 
@@ -20,13 +20,15 @@ Version 0.4.0: split panes, each with its own shell, label and colour, in a retr
 - To style a label, right-click it, or choose **Label…** from the round icon: position, font, background colour, blinking and blink speed (up to 3 a second). Styles last until the pane is closed.
 - The icon at the left of a title bar shows the shell (filled box: PowerShell, window: Command Prompt). Click it to switch.
 - Recli asks before closing a pane or the window, before switching a running shell, and when a shell ends by itself.
-- The colour swatch picks any colour for that pane. The round icon offers green, amber and white, turns the retro effect off for all panes, and opens the settings file.
+- The colour swatch picks any colour for that pane. The round icon offers green, amber and white, turns the retro effect off for all panes, and opens the settings screen.
 - A new pane takes the shell and colour of the one it was split from.
 - Highlighting text copies it to the clipboard. Ctrl+C, Ctrl+Shift+C and right-click on a selection copy it too.
 
 ## Settings
 
-The file is `%APPDATA%\Recli\settings.json`, created at first launch. Restart Recli after editing it.
+Choose **Settings…** from the round icon in a title bar. **Save** applies the changes at once.
+
+They are stored in `%APPDATA%\Recli\settings.json`, created at first launch. If you edit the file by hand, restart Recli.
 
 | Name | Values |
 |---|---|

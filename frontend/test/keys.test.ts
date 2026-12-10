@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {matches, parse} from '../src/keys.ts';
+import {format, matches, parse} from '../src/keys.ts';
 
 const press = (code: string, mods = '') => ({
     code,
@@ -25,4 +25,14 @@ test('names are not case sensitive', () => {
 
 test('unusable bindings are rejected', () => {
     for (const bad of ['', 'Z', 'Shift+A', 'Meta+A', 'Alt+Wat', 'Alt+']) assert.equal(parse(bad), undefined, bad);
+});
+
+test('a pressed key is named so that it reads back', () => {
+    assert.equal(format(press('Equal', 'as')), 'Alt+Shift+Plus');
+    assert.equal(format(press('ArrowLeft', 'a')), 'Alt+Left');
+    assert.equal(format(press('KeyW', 'cs')), 'Ctrl+Shift+W');
+    assert.equal(format(press('F11')), 'F11');
+    // Modifiers alone, and plain letters, cannot be bound.
+    assert.equal(format(press('AltLeft', 'a')), undefined);
+    assert.equal(format(press('KeyA')), undefined);
 });

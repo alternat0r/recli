@@ -8,6 +8,7 @@ import {ClipboardSetText} from '../wailsjs/runtime/runtime';
 import {labelPanel, type Position} from './labelPanel';
 import {plainLabel, textOn} from './labelStyle';
 import {applyColour, presets, swatch, theme} from './theme';
+import {button, closePopover, colorField, make, menu} from './ui';
 
 export type Shell = 'powershell' | 'cmd';
 const shellNames: Record<Shell, string> = {powershell: 'PowerShell', cmd: 'Command Prompt'};
@@ -44,10 +45,26 @@ export interface PaneEvents {
     colour(colour: string): void;
     labelPosition(position: Position): void;
     toggleEffect(): void;
-    editSettings(): void;
+    openSettings(): void;
 }
 
 const keyHint = (keys: string | undefined) => (keys ? ` (${keys})` : '');
+
+// Characters the chosen font lacks, such as box drawing in VT323, come from
+// Cascadia Mono.
+const fontStack = (font: string) => `"${font.replace(/["\\]/g, '')}", "Cascadia Mono", Consolas, monospace`;
+
+function shellIcon(shell: string) {
+    const icon = make('span', 'icon shell-icon');
+    icon.dataset.shell = shell;
+    return icon;
+}
+
+function dot(colour: string) {
+    const icon = make('span', 'icon dot');
+    icon.style.setProperty('--swatch', colour);
+    return icon;
+}
 
 // Every started shell gets a new number, so late output from an old one is ignored.
 let nextSession = 0;
@@ -68,11 +85,12 @@ export class Pane {
     private readonly events: PaneEvents;
     private readonly labelBar = document.createElement('div');
     private readonly label = document.createElement('span');
-    private readonly shellIcon = document.createElement('span');
-    private readonly picker = document.createElement('select');
+    private readonly header = make('header');
+    private readonly picker = button('shell');
+    private readonly tools = new Map<Action, [HTMLButtonElement, string]>();
     private readonly body = document.createElement('div');
-    private readonly lookMenu = document.createElement('select');
-    private readonly colourPicker = document.createElement('input');
+    private readonly lookMenu = button('look');
+    private readonly colourPicker: ReturnType<typeof colorField>;
     private effect = true;
     private readonly terminal: Terminal;
     private readonly fit = new FitAddon();
@@ -92,47 +110,49 @@ export class Pane {
         this.colour = look.colour;
         this.labelPosition = look.labelPosition;
         this.terminal = new Terminal({
-            // Characters the chosen font lacks, such as box drawing in VT323,
-            // come from Cascadia Mono.
-            fontFamily: `"${settings.font.replace(/["\\]/g, '')}", "Cascadia Mono", Consolas, monospace`,
+            fontFamily: fontStack(settings.font),
             fontSize: settings.fontSize,
             cursorBlink: true,
         });
         this.element.className = 'pane';
         this.body.className = 'terminal';
 
-        // The shell is shown as an icon, with an invisible list over it.
-        this.shellIcon.className = 'shell';
-        for (const [value, text] of Object.entries(shellNames)) this.picker.add(new Option(text, value));
-        this.picker.value = this.shell;
-        this.picker.addEventListener('change', () => this.changeShell(events));
-        this.shellIcon.append(this.picker);
+        // The shell is shown as an icon that opens the list.
+        menu(this.picker, () => Object.entries(shellNames).map(([value, label]) => ({
+            value, label, icon: shellIcon(value), checked: value === this.shell,
+        })), value => this.changeShell(value as Shell, events));
         this.showShell();
 
-        const header = document.createElement('header');
-        header.title = 'Double-click to label this pane' + keyHint(settings.keys.rename);
+        const header = this.header;
         // Clicking the bar itself puts the keyboard back in this pane's terminal.
         header.addEventListener('mousedown', event => {
-            if ((event.target as Element).closest('select, button, input')) return;
+            if ((event.target as Element).closest('button')) return;
             event.preventDefault();
             this.focus();
         });
         header.addEventListener('dblclick', event => {
-            if (!(event.target as Element).closest('select, button, input')) this.rename();
+            if (!(event.target as Element).closest('button')) this.rename();
         });
-        header.append(this.shellIcon);
 
-        this.lookMenu.className = 'look';
-        this.lookMenu.title = 'Label, colour, retro effect and settings';
-        this.lookMenu.addEventListener('change', () => {
-            const value = this.lookMenu.value;
-            this.showLook(); // put the menu back on the current colour
+        this.lookMenu.title = 'Colour, label, retro effect and settings';
+        this.lookMenu.setAttribute('aria-label', this.lookMenu.title);
+        menu(this.lookMenu, () => [
+            ...Object.entries(presets).map(([value, preset]) => ({
+                value, label: preset.name, icon: dot(swatch(value)), checked: value === this.colour,
+            })),
+            {value: 'label', label: 'Label…', separated: true},
+            {value: 'effect', label: 'Retro effect', checked: this.effect},
+            {value: 'settings', label: 'Settings…', separated: true},
+        ], value => {
             if (value === 'label') {
                 this.editLabel();
                 return;
             }
+            if (value === 'settings') {
+                events.openSettings();
+                return;
+            }
             if (value === 'effect') events.toggleEffect();
-            else if (value === 'settings') events.editSettings();
             else {
                 this.setColour(value);
                 events.colour(value);
@@ -140,22 +160,20 @@ export class Pane {
             this.focus();
         });
 
-        this.colourPicker.type = 'color';
-        this.colourPicker.title = 'Pick any colour for this pane';
-        // "input" previews while picking; "change" is the final choice.
-        this.colourPicker.addEventListener('input', () => this.setColour(this.colourPicker.value));
-        this.colourPicker.addEventListener('change', () => {
-            events.colour(this.colour);
+        this.colourPicker = colorField(swatch(this.colour), colour => this.setColour(colour), colour => {
+            events.colour(colour);
             this.focus();
         });
-        header.append(this.colourPicker, this.lookMenu);
+        this.colourPicker.element.title = 'Pick any colour for this pane';
+        this.colourPicker.element.setAttribute('aria-label', this.colourPicker.element.title);
+        header.append(this.picker, this.colourPicker.element, this.lookMenu);
         for (const [action, glyph, title] of buttons) {
-            const button = document.createElement('button');
-            button.textContent = glyph;
-            button.title = title + keyHint(settings.keys[action]);
-            button.addEventListener('click', () => events.action(action));
-            header.append(button);
+            const tool = button('tool', glyph);
+            tool.addEventListener('click', () => events.action(action));
+            this.tools.set(action, [tool, title]);
+            header.append(tool);
         }
+        this.showHints();
 
         this.labelBar.className = 'label-bar';
         this.label.className = 'label';
@@ -246,8 +264,10 @@ export class Pane {
 
             this.prompt = {button: choices[safe], dismiss: () => finish(null)};
             this.element.append(overlay);
-            // Never take the keyboard from another pane the user is typing in.
-            if (this.element.classList.contains('focused')) choices[safe].focus();
+            // Never take the keyboard from another pane, or from the settings.
+            if (this.element.classList.contains('focused') && !document.querySelector('.settings')) {
+                choices[safe].focus();
+            }
         });
     }
 
@@ -277,6 +297,7 @@ export class Pane {
     }
 
     private closePanel() {
+        if (this.panel) closePopover();
         this.panel?.element.remove();
         this.panel = undefined;
     }
@@ -289,10 +310,28 @@ export class Pane {
         this.showLook();
     }
 
-    // setEffect updates the menu text. The effect itself covers the whole window.
+    // setEffect keeps the menu's tick right. The effect covers the whole window.
     setEffect(effect: boolean) {
         this.effect = effect;
-        this.showLook();
+    }
+
+    setLabelPosition(position: Position) {
+        this.labelPosition = position;
+        this.showLabel();
+    }
+
+    // applySettings takes up changed settings without restarting the shell.
+    applySettings() {
+        this.terminal.options.fontFamily = fontStack(this.settings.font);
+        this.terminal.options.fontSize = this.settings.fontSize;
+        this.showHints();
+        this.refit();
+    }
+
+    private showHints() {
+        const {keys} = this.settings;
+        this.header.title = 'Double-click to label this pane' + keyHint(keys.rename);
+        for (const [action, [tool, title]] of this.tools) tool.title = title + keyHint(keys[action]);
     }
 
     // rename puts a text box where the label goes. Enter or clicking away keeps
@@ -331,21 +370,23 @@ export class Pane {
 
     dispose() {
         this.prompt?.dismiss();
+        closePopover();
         this.stop();
         this.observer.disconnect();
         this.terminal.dispose();
         this.element.remove();
     }
 
-    private async changeShell(events: PaneEvents) {
-        const chosen = this.picker.value as Shell;
+    private async changeShell(chosen: Shell, events: PaneEvents) {
+        if (chosen === this.shell) {
+            this.focus();
+            return;
+        }
         if (this.settings.confirmClose && this.running) {
-            this.picker.value = this.shell; // unchanged until confirmed
             const answer = await this.ask(
                 `Switch to ${shellNames[chosen]}? What is running in this pane will end.`,
                 ['Switch', 'Cancel'], 1);
             if (answer !== 'Switch') return;
-            this.picker.value = chosen;
         }
         this.shell = chosen;
         this.showShell();
@@ -355,8 +396,9 @@ export class Pane {
     }
 
     private showShell() {
-        this.shellIcon.dataset.shell = this.shell;
+        this.picker.dataset.shell = this.shell;
         this.picker.title = `${shellNames[this.shell]}. Click to change the shell.`;
+        this.picker.setAttribute('aria-label', this.picker.title);
     }
 
     private showLabel() {
@@ -377,16 +419,7 @@ export class Pane {
     }
 
     private showLook() {
-        const options = Object.entries(presets).map(([value, preset]) => new Option(preset.name, value));
-        if (!Object.hasOwn(presets, this.colour)) options.push(new Option('Custom', this.colour));
-        options.push(
-            new Option('Label…', 'label'),
-            new Option(this.effect ? 'Turn retro effect off' : 'Turn retro effect on', 'effect'),
-            new Option('Edit settings…', 'settings'),
-        );
-        this.lookMenu.replaceChildren(...options);
-        this.lookMenu.value = this.colour;
-        this.colourPicker.value = swatch(this.colour);
+        this.colourPicker.set(swatch(this.colour));
     }
 
     private stop() {

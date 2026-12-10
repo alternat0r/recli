@@ -117,81 +117,6 @@ header {
     }
 }
 
-/* The label panel, over one pane. */
-.panel {
-    position: absolute;
-    inset: 28px 0 0;
-    z-index: 24;
-    display: flex;
-    overflow: auto;
-    padding: 8px;
-    background: rgb(0 0 0 / 40%);
-    font: 13px "Segoe UI", sans-serif;
-}
-
-.panel form {
-    width: 260px;
-    max-width: 100%;
-    height: max-content;
-    margin: auto;
-    padding: 10px 12px;
-    background: var(--screen);
-    border: 1px solid var(--phosphor);
-    color: var(--phosphor);
-}
-
-.panel label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 28px;
-}
-
-.panel label > span {
-    width: 76px;
-    flex: none;
-}
-
-/* The title bar's icon-only styling must not apply here. */
-.panel select,
-.panel input[type="text"] {
-    appearance: auto;
-    flex: 1;
-    width: auto;
-    min-width: 0;
-    height: 22px;
-    background: #111;
-    border: 1px solid #555;
-    color: #eee;
-    font: inherit;
-}
-
-.panel input[type="color"] {
-    width: 40px;
-    height: 22px;
-    padding: 0;
-}
-
-.panel input[type="range"] {
-    flex: 1;
-    min-width: 0;
-    accent-color: var(--phosphor);
-}
-
-.panel form > div {
-    display: flex;
-    justify-content: flex-end;
-    gap: 6px;
-    margin-top: 8px;
-}
-
-.panel button {
-    width: auto;
-    padding: 0 10px;
-    border: 1px solid var(--phosphor);
-    color: var(--phosphor);
-}
-
 /* A question over one pane. */
 .prompt {
     position: absolute;
@@ -235,68 +160,12 @@ header {
     outline: none;
 }
 
-/* The shell, as an icon: PowerShell is a filled box, Command Prompt a window. */
+/* Title bar controls. */
+.tool,
+.look,
+header .swatch,
 .shell {
-    position: relative;
-    width: 30px;
-    height: 20px;
     flex: none;
-    margin-right: auto;
-}
-
-.shell::before {
-    content: "";
-    position: absolute;
-    inset: 3px 12px 3px 2px;
-    background: currentColor;
-    mask: var(--icon) center / contain no-repeat;
-}
-
-.shell::after {
-    content: "";
-    position: absolute;
-    top: 9px;
-    right: 2px;
-    border: 3.5px solid transparent;
-    border-top-color: currentColor;
-}
-
-.shell[data-shell="powershell"] {
-    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'%3E%3Cpath fill-rule='evenodd' d='M2 0h12l2 2v10l-2 2H2l-2-2V2zM4.4 2.1L3 3.5 6.5 7 3 10.5l1.4 1.4L9.3 7zM8.5 9.5v2h5v-2z'/%3E%3C/svg%3E");
-}
-
-.shell[data-shell="cmd"] {
-    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'%3E%3Cpath fill-rule='evenodd' d='M0 0h16v14H0zM1.5 4v8.5h13V4z'/%3E%3Cpath d='M7.5 6H3v5h4.5V9.6H4.6V7.4h2.9zM9 9.6h4V11H9z'/%3E%3C/svg%3E");
-}
-
-/* Lists are shown as icons only. */
-select {
-    appearance: none;
-    width: 20px;
-    height: 20px;
-    flex: none;
-    padding: 0;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23aaa'/%3E%3C/svg%3E") center no-repeat;
-    border: 0;
-    color: transparent;
-    cursor: pointer;
-}
-
-.shell select {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    opacity: 0;
-}
-
-option {
-    background: #181818;
-    color: #ccc;
-    font: 12px "Segoe UI", sans-serif;
-}
-
-button {
-    width: 26px;
     height: 22px;
     padding: 0;
     background: none;
@@ -305,8 +174,61 @@ button {
     cursor: pointer;
 }
 
-button:hover {
-    background: #555;
+.tool,
+.look {
+    width: 26px;
+}
+
+.tool:hover,
+.look:hover,
+header .swatch:hover,
+.shell:hover,
+.look[aria-expanded="true"],
+.shell[aria-expanded="true"] {
+    background: color-mix(in srgb, var(--phosphor) 30%, transparent);
+}
+
+.look::before {
+    content: "";
+    display: block;
+    width: 12px;
+    height: 12px;
+    margin: auto;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='5' fill='none' stroke='%23000'/%3E%3Cpath d='M6 1a5 5 0 0 1 0 10z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* The shell, as an icon: PowerShell is a filled box, Command Prompt a window. */
+.shell {
+    position: relative;
+    width: 32px;
+    margin-right: auto;
+}
+
+.shell::before,
+.shell-icon::before {
+    content: "";
+    position: absolute;
+    inset: 4px 13px 4px 3px;
+    background: currentColor;
+    mask: var(--icon) center / contain no-repeat;
+}
+
+.shell::after {
+    content: "";
+    position: absolute;
+    top: 10px;
+    right: 3px;
+    border: 3.5px solid transparent;
+    border-top-color: currentColor;
+}
+
+[data-shell="powershell"] {
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'%3E%3Cpath fill-rule='evenodd' d='M2 0h12l2 2v10l-2 2H2l-2-2V2zM4.4 2.1L3 3.5 6.5 7 3 10.5l1.4 1.4L9.3 7zM8.5 9.5v2h5v-2z'/%3E%3C/svg%3E");
+}
+
+[data-shell="cmd"] {
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'%3E%3Cpath fill-rule='evenodd' d='M0 0h16v14H0zM1.5 4v8.5h13V4z'/%3E%3Cpath d='M7.5 6H3v5h4.5V9.6H4.6V7.4h2.9zM9 9.6h4V11H9z'/%3E%3C/svg%3E");
 }
 
 .terminal {
@@ -344,11 +266,6 @@ header input[type="color"] {
     display: none;
 }
 
-/* The look menu is a bare icon, like the buttons beside it. */
-select.look {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Ccircle cx='6' cy='6' r='5' fill='none' stroke='%23aaa'/%3E%3Cpath d='M6 1a5 5 0 0 1 0 10z' fill='%23aaa'/%3E%3C/svg%3E");
-}
-
 /* Retro effect: glow on the text, then scanlines and vignette over the screen. */
 .retro .xterm-rows {
     text-shadow: 0 0 2px currentColor, 0 0 6px color-mix(in srgb, currentColor 40%, transparent);
@@ -377,4 +294,416 @@ select.look {
 
 .divider.column {
     cursor: row-resize;
+}
+
+/* Recli's own controls: lists, switches, sliders, text boxes and colours.
+   They take --screen and --phosphor from the pane they belong to. */
+.popover,
+.panel,
+.settings {
+    --line: color-mix(in srgb, var(--phosphor) 55%, var(--screen));
+    --wash: color-mix(in srgb, var(--phosphor) 14%, var(--screen));
+    color: var(--phosphor);
+    font: 13px "Segoe UI", sans-serif;
+}
+
+.popover button,
+.panel button,
+.settings button {
+    background: var(--screen);
+    color: var(--phosphor);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.popover button:hover,
+.panel button:hover,
+.settings button:hover {
+    background: var(--wash);
+}
+
+.popover :focus-visible,
+.panel :focus-visible,
+.settings :focus-visible {
+    outline: 2px solid var(--phosphor);
+    outline-offset: 1px;
+}
+
+.popover {
+    position: fixed;
+    z-index: 60;
+    max-height: calc(100vh - 8px);
+    overflow: auto;
+    padding: 4px;
+    background: var(--screen);
+    border: 1px solid var(--phosphor);
+    border-radius: 4px;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 70%), 0 0 8px color-mix(in srgb, var(--phosphor) 35%, transparent);
+}
+
+.menu {
+    display: flex;
+    flex-direction: column;
+    min-width: 170px;
+}
+
+.popover .menu button {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+    padding: 0 8px;
+    border: 0;
+    text-align: left;
+}
+
+.popover .menu button:focus,
+.popover .menu button:hover {
+    background: var(--phosphor);
+    color: var(--screen);
+    outline: none;
+}
+
+.popover .menu button.separated {
+    margin-top: 5px;
+    box-shadow: 0 -3px 0 -2px var(--line);
+}
+
+.menu .text {
+    flex: 1;
+    white-space: nowrap;
+}
+
+.menu .tick {
+    width: 12px;
+}
+
+.icon {
+    position: relative;
+    width: 18px;
+    height: 16px;
+    flex: none;
+}
+
+.shell-icon::before {
+    inset: 0 1px;
+}
+
+.dot::before {
+    content: "";
+    position: absolute;
+    inset: 2px 3px;
+    background: var(--swatch);
+    border: 1px solid #0008;
+}
+
+.select {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    height: 26px;
+    padding: 0 8px;
+    text-align: left;
+}
+
+.select .text {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.select .caret {
+    flex: none;
+    border: 4px solid transparent;
+    border-top-color: var(--phosphor);
+    margin-top: 4px;
+}
+
+.panel input[type="text"],
+.settings input[type="text"],
+.popover input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    height: 24px;
+    padding: 0 8px;
+    background: var(--screen);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    color: var(--phosphor);
+    font: inherit;
+}
+
+/* A check box drawn as a switch. */
+input[type="checkbox"] {
+    appearance: none;
+    position: relative;
+    width: 36px;
+    height: 18px;
+    flex: none;
+    margin: 0;
+    background: var(--screen);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    cursor: pointer;
+}
+
+input[type="checkbox"]::before {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    background: var(--line);
+    border-radius: 50%;
+    transition: translate 0.1s;
+}
+
+input[type="checkbox"]:checked {
+    background: var(--phosphor);
+    border-color: var(--phosphor);
+}
+
+input[type="checkbox"]:checked::before {
+    background: var(--screen);
+    translate: 18px;
+}
+
+input[type="range"] {
+    appearance: none;
+    flex: 1;
+    min-width: 0;
+    height: 16px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+    background: var(--track, var(--wash));
+    border: 1px solid var(--line);
+    border-radius: 3px;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 12px;
+    height: 16px;
+    margin-top: -6px;
+    background: var(--phosphor);
+    border: 1px solid var(--screen);
+    border-radius: 2px;
+}
+
+input:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* The colour swatch and the picker it opens. */
+.swatch {
+    width: 26px;
+    flex: none;
+}
+
+.swatch::before {
+    content: "";
+    display: block;
+    width: 16px;
+    height: 14px;
+    margin: auto;
+    background: var(--swatch);
+    border: 1px solid #fff6;
+    border-radius: 2px;
+}
+
+.popover .swatch,
+.panel .swatch,
+.settings .swatch {
+    width: 28px;
+    height: 24px;
+    padding: 0;
+}
+
+.picker {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 240px;
+    padding: 6px;
+}
+
+.palette {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 3px;
+}
+
+.popover .palette .swatch {
+    width: 100%;
+}
+
+.picker label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.picker label span {
+    width: 54px;
+}
+
+.picker .h {
+    --track: linear-gradient(to right, red, yellow, lime, cyan, blue, magenta, red);
+}
+
+.picker .s {
+    --track: linear-gradient(to right, hsl(var(--hue) 0% 50%), hsl(var(--hue) 100% 50%));
+}
+
+.picker .l {
+    --track: linear-gradient(to right, black, hsl(var(--hue) 100% 50%), white);
+}
+
+.picker .hex {
+    flex: none;
+    border-left: 20px solid var(--picked);
+}
+
+/* The label panel, over one pane. */
+.panel {
+    position: absolute;
+    inset: 28px 0 0;
+    z-index: 24;
+    display: flex;
+    overflow: auto;
+    padding: 8px;
+    background: rgb(0 0 0 / 40%);
+}
+
+.panel form {
+    width: 280px;
+    max-width: 100%;
+    height: max-content;
+    margin: auto;
+    padding: 10px 12px;
+    background: var(--screen);
+    border: 1px solid var(--phosphor);
+    border-radius: 4px;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+}
+
+.panel .name {
+    width: 76px;
+    flex: none;
+}
+
+.footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.panel .footer button,
+.settings .footer button {
+    height: 28px;
+    padding: 0 14px;
+}
+
+.panel button.primary,
+.settings button.primary {
+    background: var(--phosphor);
+    color: var(--screen);
+    border-color: var(--phosphor);
+}
+
+/* The settings screen, over the whole window. */
+.settings {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    padding: 16px;
+    background: rgb(0 0 0 / 75%);
+}
+
+.settings .box {
+    display: flex;
+    flex-direction: column;
+    width: 460px;
+    max-width: 100%;
+    max-height: 100%;
+    margin: auto;
+    padding: 14px 18px;
+    background: var(--screen);
+    border: 1px solid var(--phosphor);
+    border-radius: 6px;
+}
+
+.settings h1,
+.settings h2 {
+    margin: 0;
+    font-family: VT323, "Cascadia Mono", monospace;
+    font-weight: normal;
+}
+
+.settings h1 {
+    font-size: 28px;
+}
+
+.settings h2 {
+    margin: 12px 0 4px;
+    font-size: 20px;
+    border-bottom: 1px solid var(--line);
+}
+
+.settings .content {
+    overflow: auto;
+    padding-right: 8px;
+}
+
+.settings .name {
+    width: 170px;
+    flex: none;
+}
+
+.settings .key {
+    flex: 1;
+    height: 26px;
+}
+
+.settings .key.recording {
+    background: var(--phosphor);
+    color: var(--screen);
+}
+
+.settings .message {
+    min-height: 18px;
+    margin: 8px 0 0;
+}
+
+.settings .box,
+.panel form {
+    box-sizing: border-box;
+}
+
+.settings .content,
+.popover,
+.panel {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
 }

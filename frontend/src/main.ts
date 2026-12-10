@@ -4,13 +4,17 @@ import '@xterm/xterm/css/xterm.css';
 import './style.css';
 
 import {
-    EditSettings, Preferences, Quit, RememberColour, RememberEffect, RememberLabelPosition, RememberShell,
+    DefaultSettings, Preferences, Quit, RememberColour, RememberEffect, RememberLabelPosition, RememberShell,
+    SaveSettings,
 } from '../wailsjs/go/main/App';
 import {EventsOn} from '../wailsjs/runtime/runtime';
 import {arrange, heir, neighbour, remove, split, type Node, type Rect, type Side, type Split} from './layout';
 import {matches, parse, type Chord} from './keys';
 import {Pane, type Action, type PaneLook, type Position, type Shell} from './pane';
+import {settingsDialog} from './settingsDialog';
 import {applyColour} from './theme';
+import {closePopover} from './ui';
+import type {settings as models} from '../wailsjs/go/models';
 
 const MIN_WIDTH = 220;
 const MIN_HEIGHT = 100;
@@ -54,7 +58,7 @@ function createPane(look: PaneLook): Pane {
         colour: chosen => RememberColour(chosen).catch(report),
         labelPosition: chosen => RememberLabelPosition(chosen).catch(report),
         toggleEffect,
-        editSettings: () => EditSettings().catch(report),
+        openSettings: () => openSettings().catch(report),
     });
     pane.setEffect(effect);
     pane.element.addEventListener('focusin', () => setFocus(id));
@@ -222,6 +226,47 @@ function move(side: Side) {
     focusPane(next);
 }
 
+let settingsOpen = false;
+
+async function openSettings() {
+    if (settingsOpen) return;
+    settingsOpen = true;
+    closePopover();
+    // Read again, so edits made to the file by hand show up.
+    const {settings: current, problem} = await Preferences();
+    settingsDialog({
+        current,
+        problem,
+        defaults: DefaultSettings,
+        save: async next => {
+            await SaveSettings(next);
+            await apply(next);
+        },
+        closed: () => {
+            settingsOpen = false;
+            panes.get(focused)?.focus();
+        },
+    });
+}
+
+// apply puts saved settings to work at once. Panes that had the old default
+// colour or label position follow the new one; those the user changed keep theirs.
+async function apply(next: models.Settings) {
+    const {colour, labelPosition} = settings;
+    Object.assign(settings, next);
+    effect = next.effect;
+    document.body.classList.toggle('retro', effect);
+    applyColour(document.documentElement, next.colour);
+    await document.fonts.load(`${next.fontSize}px "${next.font}"`).catch(console.error);
+    for (const pane of panes.values()) {
+        if (pane.colour === colour) pane.setColour(next.colour);
+        if (pane.labelPosition === labelPosition) pane.setLabelPosition(next.labelPosition as Position);
+        pane.setEffect(effect);
+        pane.applySettings();
+    }
+    bindKeys();
+}
+
 // What a key can be bound to, by the names used in the settings file.
 const commands: Record<string, () => void> = {
     splitRight: () => run('splitRight', focused),
@@ -235,19 +280,25 @@ const commands: Record<string, () => void> = {
     close: () => run('close', focused),
 };
 
-const bindings: [Chord, () => void][] = [];
-const unusable: string[] = [];
-for (const [name, keys] of Object.entries(settings.keys)) {
-    if (keys === '') continue; // turned off
-    const chord = parse(keys);
-    if (chord && Object.hasOwn(commands, name)) bindings.push([chord, commands[name]]);
-    else unusable.push(`${name}: "${keys}"`);
+let bindings: [Chord, () => void][] = [];
+let unusable: string[] = [];
+
+function bindKeys() {
+    bindings = [];
+    unusable = [];
+    for (const [name, keys] of Object.entries(settings.keys)) {
+        if (keys === '') continue; // turned off
+        const chord = parse(keys);
+        if (chord && Object.hasOwn(commands, name)) bindings.push([chord, commands[name]]);
+        else unusable.push(`${name}: "${keys}"`);
+    }
 }
+bindKeys();
 
 function shortcut(event: KeyboardEvent): (() => void) | undefined {
-    // While a label is being edited, keys belong to its controls.
+    // While a list, a label or the settings are in use, keys belong to them.
     const target = event.target as Element;
-    if (target.closest('.panel, input[type="text"], input:not([type])')) return undefined;
+    if (settingsOpen || target.closest('.popover, .panel, input[type="text"], input:not([type])')) return undefined;
     return bindings.find(([chord]) => matches(chord, event))?.[1];
 }
 

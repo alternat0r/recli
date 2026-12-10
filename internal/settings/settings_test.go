@@ -79,3 +79,22 @@ func TestBrokenFileIsNeverOverwritten(t *testing.T) {
 		t.Errorf("file changed: %s", data)
 	}
 }
+
+func TestSaveReplacesValuesAndKeepsUnknownFields(t *testing.T) {
+	for _, before := range []string{`{"mine":"kept","colour":"amber"}`, `{broken`, `null`} {
+		path := file(t, before)
+		next := Default()
+		next.Colour = "#123456"
+		next.Keys["zoom"] = ""
+		if err := Save(path, next); err != nil {
+			t.Fatal(err)
+		}
+		got, err := Load(path)
+		if err != nil || !reflect.DeepEqual(got, next) {
+			t.Errorf("after %s got %+v, %v", before, got, err)
+		}
+		if data, _ := os.ReadFile(path); strings.Contains(before, "mine") && !strings.Contains(string(data), `"mine": "kept"`) {
+			t.Errorf("unknown field dropped: %s", data)
+		}
+	}
+}
