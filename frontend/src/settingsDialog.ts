@@ -4,7 +4,7 @@ import {format} from './keys';
 import {editPassword} from './password';
 import {presets, schemes, swatch} from './theme';
 import {button, closePopover, colorField, make, selectField, textField} from './ui';
-import {AutoStart, ChooseFolder, HasClosePassword, SetAutoStart} from '../wailsjs/go/main/App';
+import {AutoStart, ChooseFolder, HasClosePassword, InExplorer, SetAutoStart, SetInExplorer} from '../wailsjs/go/main/App';
 import type {settings} from '../wailsjs/go/models';
 
 type Settings = settings.Settings;
@@ -44,6 +44,8 @@ export function settingsDialog(options: {
     let draft: Settings = structuredClone(options.current);
     // Starting with Windows is kept by Windows, not in the settings file.
     let startAtSignIn = false;
+    let inExplorer = false;
+    let wasInExplorer = false;
     let startedAtSignIn = false;
 
     const overlay = make('div', 'settings');
@@ -212,6 +214,12 @@ export function settingsDialog(options: {
             start.setAttribute('aria-label', 'Start with Windows');
             start.addEventListener('change', () => startAtSignIn = start.checked);
             row('Start with Windows', start);
+            const menu = make('input');
+            menu.type = 'checkbox';
+            menu.checked = inExplorer;
+            menu.setAttribute('aria-label', 'Open in Recli menu');
+            menu.addEventListener('change', () => inExplorer = menu.checked);
+            row('Open in Recli menu', menu);
             choose('Window opens', 'launchMode', [['windowed', 'In a window'], ['maximized', 'Maximised'], ['fullscreen', 'Full screen']]);
             choose('Window size', 'windowSize', [['small', 'Small (800 × 600)'], ['normal', 'Normal (1024 × 768)'], ['large', 'Large (1280 × 900)'], ['huge', 'Very large (1600 × 1000)']]);
             toggle('Always on top', 'alwaysOnTop');
@@ -304,6 +312,7 @@ export function settingsDialog(options: {
         try {
             await options.save(draft);
             if (startAtSignIn !== startedAtSignIn) await SetAutoStart(startAtSignIn);
+            if (inExplorer !== wasInExplorer) await SetInExplorer(inExplorer);
             close();
         } catch (error) {
             message.textContent = `Not saved: ${error}`;
@@ -325,8 +334,9 @@ export function settingsDialog(options: {
     render();
     document.body.append(overlay);
     save.focus();
-    AutoStart().then(on => {
+    Promise.all([AutoStart(), InExplorer()]).then(([on, listed]) => {
         startAtSignIn = startedAtSignIn = on;
+        inExplorer = wasInExplorer = listed;
         render();
     }).catch(error => message.textContent = String(error));
 }

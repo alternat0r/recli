@@ -117,6 +117,12 @@ Section "uninstall"
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Recli"
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "Recli"
 
+    # "Open in Recli", if it was turned on.
+    DeleteRegKey HKCU "Software\Classes\Directory\shell\Recli"
+    DeleteRegKey HKCU "Software\Classes\Directory\Background\shell\Recli"
+    DeleteRegKey HKCU "Software\Classes\Drive\shell\Recli"
+    DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\App Paths\recli.exe"
+
     Delete "$SMPROGRAMS\${INFO_PRODUCTNAME}.lnk"
     Delete "$DESKTOP\${INFO_PRODUCTNAME}.lnk"
 

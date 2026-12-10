@@ -90,6 +90,7 @@ export namespace main {
 	    problem: string;
 	    admin: boolean;
 	    startShell: string;
+	    openFolder: string;
 	    home: string;
 	
 	    static createFrom(source: any = {}) {
@@ -102,6 +103,7 @@ export namespace main {
 	        this.problem = source["problem"];
 	        this.admin = source["admin"];
 	        this.startShell = source["startShell"];
+	        this.openFolder = source["openFolder"];
 	        this.home = source["home"];
 	    }
 	

@@ -2,7 +2,7 @@
 
 Reincarnate Command Line Interface: a Windows terminal. See [DRAFT.md](DRAFT.md) for the plan.
 
-Version 0.22.0: split panes, each with its own shell, label and colour, in a retro look.
+Version 0.23.0: split panes, each with its own shell, label and colour, in a retro look.
 
 ## Use
 
@@ -137,6 +137,16 @@ Tabs, custom shell profiles, search, see-through windows and background pictures
 Turn on **Settings → Startup → Minimise to tray**. Minimising then hides the window and puts Recli's
 icon by the clock, perhaps behind the **^** arrow. A note above the clock says so for a few seconds. Click it to bring the window back, or right-click for
 **Show Recli** and **Quit Recli**. Shells keep running while the window is hidden.
+
+## Open in Recli
+
+Turn on **Settings → Startup → Open in Recli menu** to add **Open in Recli** when you right-click a folder,
+the space inside one, or a drive (in Windows 11 it is under **Show more options**), and to let **Win+R**
+start `recli`. It opens a new window in that folder, without offering the last session and without
+replacing it. From the command line it is `recli -d <folder>`. Turning it off removes the entries.
+
+Recli cannot be set as the Windows default terminal: double-clicking `cmd.exe` or a `.bat` file still
+opens the console Windows is set to use.
 
 ## Command suggestions
 

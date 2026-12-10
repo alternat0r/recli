@@ -19,6 +19,7 @@ var assets embed.FS
 func main() {
 	app := NewApp()
 	app.startShell = startShell(os.Args[1:])
+	app.openFolder = openFolder(os.Args[1:])
 
 	title := "Recli"
 	platform := &windows.Options{}

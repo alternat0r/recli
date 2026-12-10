@@ -31,6 +31,7 @@ type App struct {
 	unanswered   atomic.Bool // the web side was told to ask and has not yet
 
 	startShell  string      // the shell this window was opened for, if one was named
+	openFolder  string      // the folder it was opened in, if one was named
 	keepHistory atomic.Bool // commands and terminals are being recorded
 	showBanner  atomic.Bool // new terminals print the banner
 	// randomBanner picks the banner's lettering anew each time.

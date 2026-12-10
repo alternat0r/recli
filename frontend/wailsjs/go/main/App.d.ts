@@ -26,6 +26,8 @@ export function HasClosePassword():Promise<boolean>;
 
 export function History():Promise<Array<history.Record>>;
 
+export function InExplorer():Promise<boolean>;
+
 export function InstallUpdate(arg1:string):Promise<boolean>;
 
 export function LoadSession():Promise<string>;
@@ -61,6 +63,8 @@ export function SaveSettings(arg1:settings.Settings):Promise<void>;
 export function SetAutoStart(arg1:boolean):Promise<void>;
 
 export function SetClosePassword(arg1:string,arg2:string):Promise<void>;
+
+export function SetInExplorer(arg1:boolean):Promise<void>;
 
 export function Start(arg1:main.Launch):Promise<void>;
 

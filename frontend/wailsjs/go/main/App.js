@@ -46,6 +46,10 @@ export function History() {
   return window['go']['main']['App']['History']();
 }
 
+export function InExplorer() {
+  return window['go']['main']['App']['InExplorer']();
+}
+
 export function InstallUpdate(arg1) {
   return window['go']['main']['App']['InstallUpdate'](arg1);
 }
@@ -116,6 +120,10 @@ export function SetAutoStart(arg1) {
 
 export function SetClosePassword(arg1, arg2) {
   return window['go']['main']['App']['SetClosePassword'](arg1, arg2);
+}
+
+export function SetInExplorer(arg1) {
+  return window['go']['main']['App']['SetInExplorer'](arg1);
 }
 
 export function Start(arg1) {

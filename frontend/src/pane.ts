@@ -561,6 +561,11 @@ export class Pane {
         return {shell, colour, labelPosition, labels: this.labels.map(label => ({...label})), folder};
     }
 
+    // startIn names the folder for the first shell. Call before open.
+    startIn(folder: string) {
+        this.folder = folder;
+    }
+
     // restore takes on a saved label and folder. Call before open.
     restore(saved: SavedPane) {
         this.labels = saved.labels.map(label => ({...label}));

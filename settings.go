@@ -15,13 +15,14 @@ type Preferences struct {
 	Admin    bool              `json:"admin"`   // this window runs as administrator
 	// StartShell is the shell this window was opened for. It is not saved.
 	StartShell string `json:"startShell"`
-	Home       string `json:"home"` // where shells start by default
+	OpenFolder string `json:"openFolder"` // asked for on the command line
+	Home       string `json:"home"`       // where shells start by default
 }
 
 // Preferences reads the settings file.
 func (a *App) Preferences() Preferences {
 	p := a.readSettings()
-	p.Admin, p.StartShell = isAdmin(), a.startShell
+	p.Admin, p.StartShell, p.OpenFolder = isAdmin(), a.startShell, a.openFolder
 	p.Home, _ = os.UserHomeDir()
 	return p
 }

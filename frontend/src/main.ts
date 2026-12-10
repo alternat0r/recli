@@ -39,7 +39,7 @@ let nextPane = 0;
 let rects = new Map<number, Rect>();
 
 watchTips(document);
-const {settings, problem, admin, startShell, home} = await Preferences();
+const {settings, problem, admin, startShell, openFolder, home} = await Preferences();
 host.admin = admin;
 const offerUpdate = titleBar(admin ? 'Recli (Administrator)' : 'Recli', () => openHistory(),
     () => openSettings().catch(report), () => installUpdate().catch(report));
@@ -474,7 +474,8 @@ let keeping = false;
 let lastSession = '';
 
 function saveSession() {
-    if (!keeping || !settings.restoreSession || admin) return;
+    // A window opened on a folder leaves the saved session for the next usual one.
+    if (!keeping || !settings.restoreSession || admin || openFolder) return;
     let layout = session.save(root, id => panes.get(id)!.state());
     // Panes in other windows are restored into the main one.
     for (const id of popped.keys()) {
@@ -601,13 +602,14 @@ function freshLayout(): Node {
         colour: settings.colour,
         labelPosition: settings.labelPosition as Position,
     });
+    if (openFolder) first.startIn(openFolder);
     return {pane: first.id};
 }
 
 // previousLayout offers the saved session. Programs that were running are gone,
 // so only the panes, their labels and their folders come back.
 async function previousLayout(): Promise<Node | undefined> {
-    if (!settings.restoreSession || admin || startShell) return undefined;
+    if (!settings.restoreSession || admin || startShell || openFolder) return undefined;
     const saved = session.parse(await LoadSession());
     const fresh = {shell: settings.shell, colour: settings.colour, folder: settings.startFolder || home};
     if (!saved || !session.worthRestoring(saved, fresh)) return undefined;
