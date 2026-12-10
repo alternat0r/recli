@@ -30,6 +30,7 @@ type Settings struct {
 	History        bool `json:"history"`        // record commands and terminals
 	RestoreSession bool `json:"restoreSession"` // offer the last layout at start
 	Banner         bool `json:"banner"`         // new terminals print who, when and where
+	RandomBanner   bool `json:"randomBanner"`   // in a different lettering each time
 
 	// The rest follow Windows Terminal's settings of the same kind.
 	LaunchMode  string `json:"launchMode"`  // "windowed", "maximized" or "fullscreen"

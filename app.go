@@ -33,7 +33,9 @@ type App struct {
 	startShell  string      // the shell this window was opened for, if one was named
 	keepHistory atomic.Bool // commands and terminals are being recorded
 	showBanner  atomic.Bool // new terminals print the banner
-	toTray      atomic.Bool // minimising hides the window by the clock
+	// randomBanner picks the banner's lettering anew each time.
+	randomBanner atomic.Bool
+	toTray       atomic.Bool // minimising hides the window by the clock
 }
 
 func NewApp() *App {
@@ -125,7 +127,7 @@ func (a *App) Start(launch Launch) error {
 	}
 	var banner []string
 	if a.showBanner.Load() {
-		banner = bannerLines()
+		banner = bannerLines(a.randomBanner.Load())
 	}
 	args, env, err := shellArgs(launch.Shell, launch.Token, banner)
 	if err != nil {

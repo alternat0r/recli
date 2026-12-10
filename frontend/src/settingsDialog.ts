@@ -216,6 +216,7 @@ export function settingsDialog(options: {
             toggle('Minimise to tray', 'minimiseToTray');
             toggle('Offer to restore session', 'restoreSession');
             toggle('Banner in new terminals', 'banner');
+            toggle('Random banner style', 'randomBanner');
         },
         Interaction() {
             toggle('Copy highlighted text', 'copyOnSelect');

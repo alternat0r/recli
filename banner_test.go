@@ -13,7 +13,13 @@ import (
 // Command Prompt reads the banner's text as part of a command line, so check that
 // every character that means something to it comes out as written.
 func TestCmdPrintsTheBannerAsWritten(t *testing.T) {
-	lines := []string{`|_| \_\_____\____|`, " User : a&b|c<d>e^f(g)h", "", " IP   : 10.0.0.1", "END-OF-BANNER"}
+	printedByCmd(t, []string{`|_| \_\_____\____|`, " User : a&b|c<d>e^f(g)h", "", " IP   : 10.0.0.1", "END-OF-BANNER"})
+}
+
+// printedByCmd checks that Command Prompt prints each line as written. The last
+// must be "END-OF-BANNER".
+func printedByCmd(t *testing.T, lines []string) {
+	t.Helper()
 	path, err := shellPath("cmd")
 	if err != nil {
 		t.Fatal(err)
@@ -62,5 +68,31 @@ func TestCmdPrintsTheBannerAsWritten(t *testing.T) {
 	}
 	if strings.Contains(output.String(), "RECLI_") {
 		t.Errorf("a variable name was printed: %q", output.String())
+	}
+}
+
+func TestEveryBannerStyleCanBePrinted(t *testing.T) {
+	for i, art := range bannerStyles {
+		lines := append(strings.Split(art, "\n"), "END-OF-BANNER")
+		for _, line := range lines {
+			if strings.ContainsAny(line, `"%`) || len(line) > 48 || strings.IndexFunc(line, func(r rune) bool { return r < ' ' || r > '~' }) >= 0 {
+				t.Errorf("style %d cannot be handed to Command Prompt: %q", i, line)
+			}
+		}
+		printedByCmd(t, lines)
+	}
+}
+
+func TestARandomBannerIsNotTheLastOne(t *testing.T) {
+	last := ""
+	for range 50 {
+		got := strings.Join(bannerArt(true), "\n")
+		if got == last {
+			t.Fatal("the same lettering twice running")
+		}
+		last = got
+	}
+	if got := bannerArt(false); !strings.HasPrefix(bannerStyles[0], got[0]) {
+		t.Errorf("the usual lettering is not the first: %q", got[0])
 	}
 }

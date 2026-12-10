@@ -2,7 +2,7 @@
 
 Reincarnate Command Line Interface: a Windows terminal. See [DRAFT.md](DRAFT.md) for the plan.
 
-Version 0.17.1: split panes, each with its own shell, label and colour, in a retro look.
+Version 0.18.0: split panes, each with its own shell, label and colour, in a retro look.
 
 ## Use
 
@@ -101,7 +101,8 @@ with time, label, shell, folder and duration. Click a command to copy it.
 ## Banner
 
 A new terminal prints a banner with the time, your user name and this computer's address on its local
-network (not the public one). Turn it off under **Settings → Banner in new terminals**.
+network (not the public one). **Settings → Random banner style** writes RECLI in a different one of
+seven ASCII styles each time. Turn it off under **Settings → Banner in new terminals**.
 
 ## Labels
 

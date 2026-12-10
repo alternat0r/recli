@@ -7,15 +7,8 @@ import (
 	"time"
 )
 
-const bannerArt = ` ____  _____ ____ _     ___
-|  _ \| ____/ ___| |   |_ _|
-| |_) |  _|| |   | |    | |
-|  _ <| |__| |___| |___ | |
-|_| \_\_____\____|_____|___|
- Reincarnate Command Line Interface`
-
 // bannerLines is what a new terminal prints before its first prompt.
-func bannerLines() []string {
+func bannerLines(random bool) []string {
 	name := "unknown"
 	if current, err := user.Current(); err == nil {
 		name = current.Username
@@ -23,7 +16,7 @@ func bannerLines() []string {
 	if isAdmin() {
 		name += " (administrator)"
 	}
-	return append(strings.Split(bannerArt, "\n"), "",
+	return append(bannerArt(random), "",
 		" Time : "+time.Now().Format("2006-01-02 15:04:05 -07:00"),
 		" User : "+name,
 		" IP   : "+localAddress(),

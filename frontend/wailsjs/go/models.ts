@@ -142,6 +142,7 @@ export namespace settings {
 	    history: boolean;
 	    restoreSession: boolean;
 	    banner: boolean;
+	    randomBanner: boolean;
 	    launchMode: string;
 	    windowSize: string;
 	    alwaysOnTop: boolean;
@@ -187,6 +188,7 @@ export namespace settings {
 	        this.history = source["history"];
 	        this.restoreSession = source["restoreSession"];
 	        this.banner = source["banner"];
+	        this.randomBanner = source["randomBanner"];
 	        this.launchMode = source["launchMode"];
 	        this.windowSize = source["windowSize"];
 	        this.alwaysOnTop = source["alwaysOnTop"];
