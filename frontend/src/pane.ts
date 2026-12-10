@@ -198,7 +198,8 @@ export class Pane {
         if (host.admin) {
             const badge = make('span', 'badge');
             badge.title = 'Running as administrator';
-            badge.append(make('span', 'icon shield'), 'Administrator');
+            // A narrow pane keeps the shield and drops the word.
+            badge.append(make('span', 'icon shield'), make('span', 'word', 'Administrator'));
             header.append(badge);
         }
         header.append(this.colourPicker.element, this.lookMenu);

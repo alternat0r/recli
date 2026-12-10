@@ -881,14 +881,62 @@ input:disabled {
 
 .badge {
     display: flex;
+    flex: none;
     align-items: center;
-    gap: 3px;
-    padding: 0 7px 0 3px;
-    border: 1px solid #ffb000;
+    gap: 4px;
+    height: 20px;
+    margin-left: 6px;
+    padding: 0 8px 0 0;
+    overflow: hidden;
+    background: linear-gradient(100deg, #ff5a1f, #ffb000 70%, #ffd35a);
     border-radius: 3px;
-    color: #ffb000;
-    font: 12px/16px "Segoe UI", sans-serif;
+    box-shadow: 0 0 8px rgb(255 130 20 / 55%), inset 0 1px 0 rgb(255 255 255 / 35%);
+    color: #1c0d00;
+    font: 17px/20px VT323, "Cascadia Mono", monospace;
+    letter-spacing: 2px;
+    text-transform: uppercase;
     user-select: none;
+}
+
+/* Warning stripes at the leading end. */
+.badge::before {
+    content: "";
+    align-self: stretch;
+    width: 14px;
+    background: repeating-linear-gradient(-45deg, #1c0d00 0 3px, #ffb000 3px 6px);
+    border-right: 1px solid #1c0d00;
+}
+
+.badge .icon.shield {
+    width: 16px;
+    height: 16px;
+}
+
+.badge .icon.shield::before {
+    inset: 1px;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 0l7 2.5v5c0 4-3 7-7 8.5-4-1.500-7-4.500-7-8.500v-5zM8 4a2.200 2.200 0 0 0-1 4.200L6.200 11.500h3.600L9 8.200A2.200 2.200 0 0 0 8 4z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* The title bar of a narrow pane has no room for the word. */
+header {
+    container-type: inline-size;
+}
+
+@container (max-width: 400px) {
+    .badge {
+        gap: 0;
+        margin-left: 2px;
+        padding-right: 3px;
+    }
+
+    .badge::before {
+        width: 6px;
+        margin-right: 3px;
+    }
+
+    .badge .word {
+        display: none;
+    }
 }
 
 /* CRT screen, off unless chosen: scanlines, a colour mask, colour fringes and a
