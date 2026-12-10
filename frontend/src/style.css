@@ -1396,28 +1396,34 @@ body.popout {
     content: none;
 }
 
-/* It glows gently, to be noticed. */
+/* A small glow breathes around it, to be noticed. The glow is drawn once and
+   only faded, which stays smooth. */
 #titlebar button.upgrade {
-    animation: upgrade-glow 2s ease-in-out infinite;
+    position: relative;
+}
+
+#titlebar button.upgrade::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    box-shadow: 0 0 7px color-mix(in srgb, var(--phosphor) 85%, transparent);
+    pointer-events: none;
+    opacity: 0;
+    will-change: opacity;
+    animation: upgrade-glow 1.6s ease-in-out infinite alternate;
 }
 
 @keyframes upgrade-glow {
-    0%,
-    100% {
-        box-shadow: 0 0 2px color-mix(in srgb, currentColor 30%, transparent);
-        text-shadow: none;
-    }
-
-    50% {
-        box-shadow: 0 0 10px 1px currentColor, inset 0 0 6px color-mix(in srgb, currentColor 50%, transparent);
-        text-shadow: 0 0 6px currentColor;
+    to {
+        opacity: 1;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    #titlebar button.upgrade {
+    #titlebar button.upgrade::after {
         animation: none;
-        box-shadow: 0 0 6px currentColor;
+        opacity: 0.6;
     }
 }
 
