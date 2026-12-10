@@ -15,6 +15,24 @@ export const fonts = [
 export const MIN_SPEED = 0.5;
 export const MAX_SPEED = 3;
 
+export type Position = 'left' | 'center' | 'right';
+
+// A pane has room for this many labels.
+export const MAX_LABELS = 3;
+export const MAX_LENGTH = 40;
+
+export interface Label extends LabelStyle {
+    text: string; // "" means this label is not shown
+    position: Position;
+}
+
+// emptyLabels gives a pane's labels before anything is typed: the first where
+// the settings say, the others in the places left over.
+export function emptyLabels(first: Position): Label[] {
+    const places = [first, ...(['left', 'right', 'center'] as const).filter(place => place !== first)];
+    return places.slice(0, MAX_LABELS).map(position => ({...plainLabel(), text: '', position}));
+}
+
 export const plainLabel = (): LabelStyle => ({font: 'VT323', background: '', blink: false, speed: 1});
 
 // textOn picks black or white, whichever reads better on the background.

@@ -1,19 +1,15 @@
 // The panel for editing one pane's label. Every change shows at once.
 
-import {fonts, MAX_SPEED, MIN_SPEED, plainLabel, type LabelStyle} from './labelStyle';
+import {fonts, MAX_LENGTH, MAX_SPEED, MIN_SPEED, plainLabel, type Label, type Position} from './labelStyle';
 import {button, colorField, counter, make, selectField, textField} from './ui';
 
-export type Position = 'left' | 'center' | 'right';
-
-export interface LabelValues extends LabelStyle {
-    text: string;
-    position: Position;
-}
+export type {Position};
 
 export function labelPanel(
-    initial: LabelValues,
+    initial: Label,
+    which: {at: number; of: number; choose(at: number): void}, // the label being edited
     suggestedBackground: string,
-    changed: (values: LabelValues) => void,
+    changed: (values: Label) => void,
     done: () => void,
 ) {
     const values = {...initial};
@@ -41,14 +37,14 @@ export function labelPanel(
         speed.disabled = !values.blink;
         rate.textContent = `${values.speed} a second`;
     };
-    const change = (update: Partial<LabelValues>) => {
+    const change = (update: Partial<Label>) => {
         Object.assign(values, update);
         showSpeed();
         changed({...values});
     };
 
     const text = input('text', 'Text');
-    Object.assign(text, {maxLength: 40, spellcheck: false, placeholder: 'No label'});
+    Object.assign(text, {maxLength: MAX_LENGTH, spellcheck: false, placeholder: 'No label'});
     text.addEventListener('input', () => change({text: text.value.trim()}));
     const used = counter(text);
     const position = selectField(
@@ -71,6 +67,16 @@ export function labelPanel(
     blink.addEventListener('change', () => change({blink: blink.checked}));
     speed.addEventListener('input', () => change({speed: Number(speed.value)}));
 
+    const tabs = make('div', 'tabs');
+    const choices = Array.from({length: which.of}, (_, i) => {
+        const tab = button(i === which.at ? 'current' : '', `Label ${i + 1}`);
+        tab.setAttribute('aria-pressed', String(i === which.at));
+        tab.addEventListener('click', () => which.choose(i));
+        tabs.append(tab);
+        return tab;
+    });
+    choices[which.at].title = 'The label shown below';
+    form.append(tabs);
     row('Text', textField(text, 'tag', used.element));
     row('Position', position.element);
     row('Font', font.element);
@@ -94,7 +100,7 @@ export function labelPanel(
     const reset = button('plain', 'Reset style');
     reset.addEventListener('click', () => {
         picked = suggestedBackground;
-        change(plainLabel());
+        change(plainLabel()); // the text and position stay
         show();
     });
     const close = make('button', 'primary', 'Done');

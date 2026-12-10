@@ -19,13 +19,13 @@ func TestPowerShellReportsCommands(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	args, err := shellArgs("powershell", "token-1")
+	args, env, err := shellArgs("powershell", "token-1", bannerLines())
 	if err != nil {
 		t.Fatal(err)
 	}
 	// Keeps the test's commands out of the user's own PowerShell history.
 	args[len(args)-1] = "Set-PSReadLineOption -HistorySaveStyle SaveNothing -ErrorAction Ignore\n" + args[len(args)-1]
-	session, err := pty.Start(path, os.TempDir(), 120, 30, args...)
+	session, err := pty.Start(path, os.TempDir(), 120, 30, env, args...)
 	if err != nil {
 		t.Fatal(err)
 	}

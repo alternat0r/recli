@@ -28,6 +28,7 @@ type Settings struct {
 
 	History        bool `json:"history"`        // record commands and terminals
 	RestoreSession bool `json:"restoreSession"` // offer the last layout at start
+	Banner         bool `json:"banner"`         // new terminals print who, when and where
 }
 
 // Default returns the settings used when the file says nothing else.
@@ -39,6 +40,7 @@ func Default() Settings {
 
 		History:        true,
 		RestoreSession: true,
+		Banner:         true,
 
 		Shell:    "powershell",
 		Font:     "VT323",

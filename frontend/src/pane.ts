@@ -6,7 +6,7 @@ import {FitAddon} from '@xterm/addon-fit';
 import {Close, Describe, RecordCommand, Resize, Start, Write} from '../wailsjs/go/main/App';
 import {ClipboardSetText} from '../wailsjs/runtime/runtime';
 import {labelPanel, type Position} from './labelPanel';
-import {plainLabel, textOn} from './labelStyle';
+import {emptyLabels, MAX_LENGTH, textOn} from './labelStyle';
 import type {SavedPane} from './session';
 import {applyColour, presets, swatch, theme} from './theme';
 import {button, closePopover, colorField, counter, make, menu, textField, toast} from './ui';
@@ -81,20 +81,19 @@ export class Pane {
     running = false; // whether the shell is alive
     shell: Shell;
     colour: string;
-    labelPosition: Position;
 
-    // The label the user gave the pane. Empty means no label is shown.
+    // The labels the user gave the pane; those without text are not shown.
     // Titles set by programs in the terminal are deliberately not used.
-    private name = '';
+    private labels: ReturnType<typeof emptyLabels>;
+    private editing = false; // a label's text box is open
+    private readonly slots = new Map<Position, HTMLElement>();
     private folder = ''; // where the shell is, as it last said
     private token = ''; // what this shell's reports of commands must carry
     // A Command Prompt line that has been entered and not yet finished.
     private entered?: {command: string; at: number};
-    private style = plainLabel();
     private panel?: ReturnType<typeof labelPanel>;
     private readonly events: PaneEvents;
     private readonly labelBar = document.createElement('div');
-    private readonly label = document.createElement('span');
     private readonly header = make('header');
     private readonly picker = button('shell');
     private readonly tools = new Map<Action, [HTMLButtonElement, string]>();
@@ -118,7 +117,7 @@ export class Pane {
         this.events = events;
         this.shell = look.shell;
         this.colour = look.colour;
-        this.labelPosition = look.labelPosition;
+        this.labels = emptyLabels(look.labelPosition);
         this.terminal = new Terminal({
             fontFamily: fontStack(settings.font),
             fontSize: settings.fontSize,
@@ -156,7 +155,9 @@ export class Pane {
             this.focus();
         });
         header.addEventListener('dblclick', event => {
-            if (!(event.target as Element).closest('button')) this.rename();
+            // A new label while there is room, and otherwise the first.
+            const free = this.labels.findIndex(label => !label.text);
+            if (!(event.target as Element).closest('button')) this.rename(Math.max(0, free));
         });
 
         this.lookMenu.title = 'Colour, label, effects and settings';
@@ -210,15 +211,12 @@ export class Pane {
         this.showHints();
 
         this.labelBar.className = 'label-bar';
-        this.label.className = 'label';
-        this.label.title = 'Double-click to rename, right-click to change its style';
-        this.label.addEventListener('dblclick', () => this.rename());
-        this.label.addEventListener('contextmenu', event => {
-            event.preventDefault();
-            this.editLabel();
-        });
-        this.labelBar.append(this.label);
-        this.showLabel();
+        for (const place of ['left', 'center', 'right'] as const) {
+            const slot = make('div', `slot ${place}`);
+            this.slots.set(place, slot);
+            this.labelBar.append(slot);
+        }
+        this.showLabels();
 
         this.element.append(header, this.labelBar, this.body);
         this.setColour(this.colour);
@@ -256,7 +254,7 @@ export class Pane {
         this.running = true;
         this.token = crypto.randomUUID();
         const launch = {
-            id: session, pane: this.id, label: this.name, shell: this.shell,
+            id: session, pane: this.id, label: this.labelText(), shell: this.shell,
             folder: this.folder, token: this.token, cols, rows,
         };
         this.send(() => Start(launch).catch(error => {
@@ -319,18 +317,24 @@ export class Pane {
         else this.terminal.focus();
     }
 
-    // editLabel opens the panel for the label's text and style.
-    editLabel() {
-        if (this.prompt || this.panel || !this.label.isConnected) return;
-        const values = {...this.style, text: this.name, position: this.labelPosition};
-        this.panel = labelPanel(values, swatch(this.colour), ({text, position, ...style}) => {
-            const moved = position !== this.labelPosition;
-            this.name = text;
-            this.labelPosition = position;
-            this.style = style;
-            this.showLabel();
+    // labelPosition is where the first label goes, which new panes copy.
+    get labelPosition(): Position {
+        return this.labels[0].position;
+    }
+
+    // editLabel opens the panel for one label's text and style.
+    editLabel(at = 0) {
+        if (this.prompt || this.panel || this.editing) return;
+        const which = {at, of: this.labels.length, choose: (next: number) => {
+            this.closePanel();
+            this.editLabel(next);
+        }};
+        this.panel = labelPanel(this.labels[at], which, swatch(this.colour), values => {
+            const moved = at === 0 && values.position !== this.labelPosition;
+            this.labels[at] = values;
+            this.showLabels();
             this.describe();
-            if (moved) this.events.labelPosition(position);
+            if (moved) this.events.labelPosition(values.position);
         }, () => {
             this.closePanel();
             this.focus();
@@ -359,8 +363,10 @@ export class Pane {
     }
 
     setLabelPosition(position: Position) {
-        this.labelPosition = position;
-        this.showLabel();
+        // Labels not yet used move out of its way.
+        const spare = emptyLabels(position);
+        this.labels = this.labels.map((label, i) => (i === 0 ? {...label, position} : label.text ? label : spare[i]));
+        this.showLabels();
     }
 
     // applySettings takes up changed settings without restarting the shell.
@@ -379,21 +385,20 @@ export class Pane {
 
     // state is what is kept about the pane for the next start.
     state(): SavedPane {
-        const {shell, colour, labelPosition, name, style, folder} = this;
-        return {shell, colour, labelPosition, name, style: {...style}, folder};
+        const {shell, colour, labelPosition, folder} = this;
+        return {shell, colour, labelPosition, labels: this.labels.map(label => ({...label})), folder};
     }
 
     // restore takes on a saved label and folder. Call before open.
     restore(saved: SavedPane) {
-        this.name = saved.name;
-        this.style = {...saved.style};
+        this.labels = saved.labels.map(label => ({...label}));
         this.folder = saved.folder;
-        this.showLabel();
+        this.showLabels();
     }
 
     private describe() {
         const session = this.session;
-        if (session) this.send(() => Describe(session, this.name, this.folder));
+        if (session) this.send(() => Describe(session, this.labelText(), this.folder));
     }
 
     // Both shells say which folder they are in before each prompt, as "9;<path>".
@@ -453,31 +458,34 @@ export class Pane {
         this.send(() => RecordCommand(session, record));
     }
 
-    // rename puts a text box where the label goes. Enter or clicking away keeps
+    // rename puts a text box where a label goes. Enter or clicking away keeps
     // the text, Escape drops it, and an empty box removes the label.
-    rename() {
-        if (!this.label.isConnected || this.panel) return; // already being edited
+    rename(at = 0) {
+        if (this.editing || this.panel) return;
+        this.editing = true;
+        const label = this.labels[at];
         const input = document.createElement('input');
-        input.value = this.name;
-        input.placeholder = 'Label';
-        input.maxLength = 40;
+        input.value = label.text;
+        input.placeholder = `Label ${at + 1}`;
+        input.maxLength = MAX_LENGTH;
         input.spellcheck = false;
-        input.setAttribute('aria-label', 'Label');
+        input.setAttribute('aria-label', `Label ${at + 1}`);
         const field = textField(input, 'tag', counter(input).element);
-        this.label.replaceWith(field);
-        this.labelBar.hidden = false;
+        this.showLabels(at);
+        this.slots.get(label.position)!.append(field);
         input.select();
 
         let done = false;
         const finish = (keep: boolean) => {
             if (done) return;
             done = true;
+            this.editing = false;
             if (keep) {
-                this.name = input.value.trim();
+                this.labels[at] = {...this.labels[at], text: input.value.trim()};
                 this.describe();
             }
-            field.replaceWith(this.label);
-            this.showLabel();
+            field.remove();
+            this.showLabels();
         };
         input.addEventListener('keydown', event => {
             if (event.isComposing || (event.key !== 'Enter' && event.key !== 'Escape')) return;
@@ -525,21 +533,39 @@ export class Pane {
         this.picker.setAttribute('aria-label', this.picker.title);
     }
 
-    private showLabel() {
-        this.label.textContent = this.name;
-        this.labelBar.hidden = !this.name;
-        this.labelBar.dataset.position = this.labelPosition;
+    private labelText() {
+        return this.labels.map(label => label.text).filter(Boolean).join(' · ');
+    }
 
-        const {font, background, blink, speed} = this.style;
-        Object.assign(this.label.style, {
-            fontFamily: `"${font}", "Cascadia Mono", monospace`,
-            background,
-            color: background && textOn(background),
-            borderColor: background,
-            animationDuration: `${1 / speed}s`,
+    // showLabels draws the labels, leaving out one that is being renamed.
+    private showLabels(renaming = -1) {
+        for (const slot of this.slots.values()) slot.querySelectorAll(':scope > .label').forEach(label => label.remove());
+        let shown = renaming >= 0 ? 1 : 0;
+        this.labels.forEach((label, at) => {
+            if (!label.text || at === renaming) return;
+            shown++;
+            const {font, background, blink, speed} = label;
+            const element = make('span', 'label', label.text);
+            element.title = 'Double-click to rename, right-click to change its style';
+            element.addEventListener('dblclick', () => this.rename(at));
+            element.addEventListener('contextmenu', event => {
+                event.preventDefault();
+                this.editLabel(at);
+            });
+            Object.assign(element.style, {
+                fontFamily: `"${font}", "Cascadia Mono", monospace`,
+                background,
+                color: background && textOn(background),
+                borderColor: background,
+                animationDuration: `${1 / speed}s`,
+            });
+            element.classList.toggle('filled', background !== '');
+            element.classList.toggle('blink', blink);
+            this.slots.get(label.position)!.append(element);
         });
-        this.label.classList.toggle('filled', background !== '');
-        this.label.classList.toggle('blink', blink);
+        this.labelBar.hidden = shown === 0;
+        // One label has the whole width; several share it.
+        this.labelBar.classList.toggle('single', shown === 1);
     }
 
     private showLook() {

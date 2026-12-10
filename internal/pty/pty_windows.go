@@ -22,7 +22,8 @@ type PTY struct {
 }
 
 // Start runs the program at path in dir with a console of cols by rows.
-func Start(path, dir string, cols, rows int, args ...string) (*PTY, error) {
+// env holds "NAME=value" variables to add to the ones the program inherits.
+func Start(path, dir string, cols, rows int, env []string, args ...string) (*PTY, error) {
 	size, err := coord(cols, rows)
 	if err != nil {
 		return nil, err
@@ -51,7 +52,7 @@ func Start(path, dir string, cols, rows int, args ...string) (*PTY, error) {
 		return nil, fmt.Errorf("create pseudo console: %w", err)
 	}
 
-	process, err := spawn(append([]string{path}, args...), dir, p.console)
+	process, err := spawn(append([]string{path}, args...), dir, env, p.console)
 	if err != nil {
 		p.Close()
 		return nil, fmt.Errorf("start %s: %w", path, err)
@@ -67,7 +68,7 @@ func Start(path, dir string, cols, rows int, args ...string) (*PTY, error) {
 	return p, nil
 }
 
-func spawn(command []string, dir string, console windows.Handle) (windows.Handle, error) {
+func spawn(command []string, dir string, env []string, console windows.Handle) (windows.Handle, error) {
 	attributes, err := windows.NewProcThreadAttributeList(1)
 	if err != nil {
 		return 0, err
@@ -96,11 +97,26 @@ func spawn(command []string, dir string, console windows.Handle) (windows.Handle
 		return 0, err
 	}
 
+	flags := uint32(windows.EXTENDED_STARTUPINFO_PRESENT)
+	var block *uint16 // nil hands down our own variables
+	if len(env) > 0 {
+		var joined []uint16
+		for _, variable := range append(os.Environ(), env...) {
+			encoded, err := windows.UTF16FromString(variable)
+			if err != nil {
+				return 0, err
+			}
+			joined = append(joined, encoded...)
+		}
+		joined = append(joined, 0)
+		block, flags = &joined[0], flags|windows.CREATE_UNICODE_ENVIRONMENT
+	}
+
 	var info windows.ProcessInformation
 	err = windows.CreateProcess(
 		nil, commandLine, nil, nil, false,
-		windows.EXTENDED_STARTUPINFO_PRESENT,
-		nil, workingDir, &startup.StartupInfo, &info,
+		flags,
+		block, workingDir, &startup.StartupInfo, &info,
 	)
 	if err != nil {
 		return 0, err

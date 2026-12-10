@@ -32,12 +32,14 @@ type App struct {
 
 	startShell  string      // the shell this window was opened for, if one was named
 	keepHistory atomic.Bool // commands and terminals are being recorded
+	showBanner  atomic.Bool // new terminals print the banner
 }
 
 func NewApp() *App {
 	a := &App{sessions: map[int]*pty.PTY{}, info: map[int]*paneInfo{}}
 	a.confirmClose.Store(true)
 	a.keepHistory.Store(true)
+	a.showBanner.Store(true)
 	return a
 }
 
@@ -120,7 +122,11 @@ func (a *App) Start(launch Launch) error {
 	if err != nil {
 		return err
 	}
-	args, err := shellArgs(launch.Shell, launch.Token)
+	var banner []string
+	if a.showBanner.Load() {
+		banner = bannerLines()
+	}
+	args, env, err := shellArgs(launch.Shell, launch.Token, banner)
 	if err != nil {
 		return err
 	}
@@ -131,7 +137,7 @@ func (a *App) Start(launch Launch) error {
 	if stat, err := os.Stat(launch.Folder); err == nil && stat.IsDir() && filepath.IsAbs(launch.Folder) {
 		folder = launch.Folder
 	}
-	session, err := pty.Start(path, folder, launch.Cols, launch.Rows, args...)
+	session, err := pty.Start(path, folder, launch.Cols, launch.Rows, env, args...)
 	if err != nil {
 		return err
 	}

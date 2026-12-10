@@ -2,7 +2,7 @@
 // What is read back comes from a file, so nothing in it is taken on trust.
 
 import {isHex} from './color.ts';
-import {fonts, MAX_SPEED, MIN_SPEED, plainLabel, type LabelStyle} from './labelStyle.ts';
+import {emptyLabels, fonts, MAX_LENGTH, MAX_SPEED, MIN_SPEED, plainLabel, type Label, type Position} from './labelStyle.ts';
 import type {Node} from './layout.ts';
 
 const MAX_PANES = 16;
@@ -10,9 +10,8 @@ const MAX_PANES = 16;
 export interface SavedPane {
     shell: 'powershell' | 'cmd';
     colour: string;
-    labelPosition: 'left' | 'center' | 'right';
-    name: string; // the label's text
-    style: LabelStyle;
+    labelPosition: Position; // of the first label
+    labels: Label[];
     folder: string;
 }
 
@@ -45,21 +44,30 @@ const oneOf = <T extends string>(value: unknown, allowed: readonly T[], otherwis
 const between = (value: unknown, low: number, high: number, otherwise: number) =>
     (typeof value === 'number' && Number.isFinite(value) ? Math.min(high, Math.max(low, value)) : otherwise);
 
+const positions = ['left', 'center', 'right'] as const;
+
+function label(raw: Raw, empty: Label): Label {
+    const background = text(raw.background, 7);
+    return {
+        text: text(raw.text, MAX_LENGTH),
+        position: oneOf(raw.position, positions, empty.position),
+        font: oneOf(raw.font, fonts, plainLabel().font),
+        background: isHex(background) ? background : '',
+        blink: raw.blink === true,
+        speed: between(raw.speed, MIN_SPEED, MAX_SPEED, 1),
+    };
+}
+
 function pane(raw: Raw): SavedPane {
-    const style = record(raw.style);
     const colour = text(raw.colour, 7);
-    const background = text(style.background, 7);
+    const labelPosition = oneOf(raw.labelPosition, positions, 'center');
+    // Sessions saved before there were three labels have one "name" and "style".
+    const kept = Array.isArray(raw.labels) ? raw.labels : [{...record(raw.style), text: raw.name, position: labelPosition}];
     return {
         shell: oneOf(raw.shell, ['powershell', 'cmd'], 'powershell'),
         colour: ['green', 'amber', 'white'].includes(colour) || isHex(colour) ? colour : 'green',
-        labelPosition: oneOf(raw.labelPosition, ['left', 'center', 'right'], 'center'),
-        name: text(raw.name, 40),
-        style: {
-            font: oneOf(style.font, fonts, plainLabel().font),
-            background: isHex(background) ? background : '',
-            blink: style.blink === true,
-            speed: between(style.speed, MIN_SPEED, MAX_SPEED, 1),
-        },
+        labelPosition,
+        labels: emptyLabels(labelPosition).map((empty, i) => (kept[i] ? label(record(kept[i]), empty) : empty)),
         folder: text(raw.folder, 1000),
     };
 }
@@ -86,7 +94,7 @@ export function parse(content: string): SavedNode | undefined {
 // worthRestoring is false for a session that a fresh start would give anyway.
 export function worthRestoring(node: SavedNode, fresh: {shell: string; colour: string; folder: string}): boolean {
     if (!('pane' in node)) return true;
-    const {shell, colour, name, folder} = node.pane;
-    return name !== '' || shell !== fresh.shell || colour !== fresh.colour ||
+    const {shell, colour, labels, folder} = node.pane;
+    return labels.some(l => l.text !== '') || shell !== fresh.shell || colour !== fresh.colour ||
         (folder !== '' && folder.toLowerCase() !== fresh.folder.toLowerCase());
 }

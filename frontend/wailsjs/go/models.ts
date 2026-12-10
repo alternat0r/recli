@@ -141,6 +141,7 @@ export namespace settings {
 	    copyOnSelect: boolean;
 	    history: boolean;
 	    restoreSession: boolean;
+	    banner: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new Settings(source);
@@ -160,6 +161,7 @@ export namespace settings {
 	        this.copyOnSelect = source["copyOnSelect"];
 	        this.history = source["history"];
 	        this.restoreSession = source["restoreSession"];
+	        this.banner = source["banner"];
 	    }
 	}
 

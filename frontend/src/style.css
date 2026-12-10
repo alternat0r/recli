@@ -63,10 +63,12 @@ header {
     color: var(--phosphor);
 }
 
-/* The label sits at the top of the terminal screen, in the pane's colour. */
+/* Up to three labels sit at the top of the terminal screen, in the pane's
+   colour: left, centre and right. */
 .label-bar {
-    display: flex;
-    justify-content: center;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+    gap: 6px;
     flex: none;
     min-width: 0;
     padding: 3px 6px 0;
@@ -78,12 +80,30 @@ header {
     display: none;
 }
 
-.label-bar[data-position="left"] {
-    justify-content: flex-start;
+.label-bar .slot {
+    display: flex;
+    gap: 4px;
+    min-width: 0;
 }
 
-.label-bar[data-position="right"] {
+.label-bar .slot.center {
+    justify-content: center;
+}
+
+.label-bar .slot.right {
     justify-content: flex-end;
+}
+
+.label-bar.single {
+    display: flex;
+}
+
+.label-bar.single .slot {
+    flex: 1;
+}
+
+.label-bar.single .slot:empty {
+    display: none;
 }
 
 .label {
@@ -836,6 +856,7 @@ input:disabled {
 
 .label-bar .field {
     flex: 0 1 22em;
+    min-width: 8em;
     height: 26px;
 }
 
@@ -1133,3 +1154,20 @@ input:disabled {
     z-index: 65;
 }
 
+/* Which of the three labels the panel is editing. */
+.panel .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+
+.panel .tabs button {
+    flex: 1;
+    height: 26px;
+}
+
+.panel .tabs button.current {
+    background: var(--phosphor);
+    border-color: var(--phosphor);
+    color: var(--screen);
+}

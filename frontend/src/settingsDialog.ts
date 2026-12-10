@@ -63,7 +63,7 @@ export function settingsDialog(options: {
         line.append(make('span', 'name', name), ...controls);
         content.append(line);
     };
-    const toggle = (name: string, key: 'confirmClose' | 'copyOnSelect' | 'effect' | 'crt' | 'history' | 'restoreSession') => {
+    const toggle = (name: string, key: 'confirmClose' | 'copyOnSelect' | 'effect' | 'crt' | 'history' | 'restoreSession' | 'banner') => {
         const input = make('input');
         input.type = 'checkbox';
         input.checked = draft[key];
@@ -163,6 +163,7 @@ export function settingsDialog(options: {
         toggle('Copy highlighted text', 'copyOnSelect');
         toggle('Keep command history', 'history');
         toggle('Offer to restore session', 'restoreSession');
+        toggle('Banner in new terminals', 'banner');
 
         section('Appearance');
         const fonts = terminalFonts.includes(draft.font) ? terminalFonts : [...terminalFonts, draft.font];

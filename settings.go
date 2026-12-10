@@ -32,6 +32,7 @@ func (a *App) readSettings() Preferences {
 	loaded, err := settings.Load(path)
 	a.confirmClose.Store(loaded.ConfirmClose)
 	a.keepHistory.Store(loaded.History)
+	a.showBanner.Store(loaded.Banner)
 	if err != nil {
 		return Preferences{Settings: loaded, Problem: err.Error()}
 	}
@@ -77,5 +78,6 @@ func (a *App) SaveSettings(next settings.Settings) error {
 	}
 	a.confirmClose.Store(next.ConfirmClose)
 	a.keepHistory.Store(next.History)
+	a.showBanner.Store(next.Banner)
 	return nil
 }

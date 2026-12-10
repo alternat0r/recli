@@ -2,7 +2,7 @@
 
 Reincarnate Command Line Interface: a Windows terminal. See [DRAFT.md](DRAFT.md) for the plan.
 
-Version 0.13.1: split panes, each with its own shell, label and colour, in a retro look.
+Version 0.14.0: split panes, each with its own shell, label and colour, in a retro look.
 
 ## Use
 
@@ -97,4 +97,15 @@ with time, label, shell, folder and duration. Click a command to copy it.
 - Text typed into a program running in a shell is not recorded. A command typed after a space is left out.
 - It is kept as plain text in `%APPDATA%\Recli\history.jsonl`, so do not type passwords as part of a
   command. Turn it off under **Settings → Keep command history**.
+
+## Banner
+
+A new terminal prints a banner with the time, your user name and this computer's address on its local
+network (not the public one). Turn it off under **Settings → Banner in new terminals**.
+
+## Labels
+
+A pane can have up to three labels of 40 characters each, left, centre and right. Double-click the
+title bar to add one, double-click a label to rename it, and right-click it, or choose **Label…** in the
+round icon's list, to set its text, place and style.
 

@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -184,16 +185,31 @@ if (-not $ok) { Write-Error 'recli' -ErrorAction Ignore }
 $out + ((& $global:__recliPrompt) -join '')
 }`
 
-// shellArgs gives the options that make a shell report its folder and, for
-// PowerShell, its commands. Command Prompt can only report the folder.
-func shellArgs(shell, nonce string) ([]string, error) {
+// shellArgs gives the options and extra variables that make a shell print the
+// banner, report its folder and, for PowerShell, report its commands. Command
+// Prompt can only report the folder. The shell prints the banner itself, so that
+// it is part of the console's own screen and survives being redrawn. It is
+// handed over in variables, so that nothing in it is ever read as a command.
+func shellArgs(shell, nonce string, banner []string) (args, env []string, err error) {
 	if !plainToken.MatchString(nonce) {
-		return nil, errors.New("bad token")
+		return nil, nil, errors.New("bad token")
 	}
 	if shell == "cmd" {
-		return []string{"/K", `prompt $E]9;9;$P$E\%PROMPT%`}, nil
+		var show, forget strings.Builder
+		for i, line := range banner {
+			name := fmt.Sprintf("RECLI_%d", i)
+			// An unset variable would be printed by name, so none is left empty.
+			env = append(env, name+"="+cmdEscape.Replace(line)+" ")
+			fmt.Fprintf(&show, "echo(%%%s%%&", name)
+			fmt.Fprintf(&forget, "set %s=&", name)
+		}
+		return []string{"/K", show.String() + forget.String() + `prompt $E]9;9;$P$E\%PROMPT%`}, env, nil
 	}
 	script := strings.Replace(powershellHook, "NONCE", nonce, 1)
+	if len(banner) > 0 {
+		env = []string{"RECLI_BANNER=" + strings.Join(banner, "\n")}
+		script = "Write-Host $env:RECLI_BANNER\n$env:RECLI_BANNER = $null\n" + script
+	}
 	// Encoding would hide the script from antivirus tools, which rightly mistrust that.
-	return []string{"-NoExit", "-Command", script}, nil
+	return []string{"-NoExit", "-Command", script}, env, nil
 }
