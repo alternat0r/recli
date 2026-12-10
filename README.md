@@ -2,7 +2,7 @@
 
 Reincarnate Command Line Interface: a Windows terminal. See [DRAFT.md](DRAFT.md) for the plan.
 
-Version 0.23.0: split panes, each with its own shell, label and colour, in a retro look.
+Version 0.23.1: split panes, each with its own shell, label and colour, in a retro look.
 
 ## Use
 
@@ -33,7 +33,7 @@ They are stored in `%APPDATA%\Recli\settings.json`, created at first launch. If 
 | Name | Values |
 |---|---|
 | `shell` | `powershell` or `cmd` |
-| `font` | `VT323` (built in) or any installed monospace font |
+| `font` | `Cascadia Mono` (the default), `VT323` (retro, built in) or any installed monospace font |
 | `fontSize` | 8 to 72 |
 | `colour` | `green`, `amber`, `white` or `#rrggbb` |
 | `effect` | `true` or `false` |
@@ -46,7 +46,7 @@ A key binding is `Ctrl`, `Alt` and `Shift` joined by `+` to a letter, digit, `F1
 
 The last shell, colour, label position and effect chosen in the window are written to the file. Colours of individual panes and labels are not kept after closing.
 
-The font is VT323 ([licence](frontend/src/assets/VT323-OFL.txt)), with Cascadia Mono for characters it lacks.
+The default font is Cascadia Mono, with Consolas where it is missing. The retro VT323 ([licence](frontend/src/assets/VT323-OFL.txt)) is built in and can be chosen in Settings.
 
 ## Build
 

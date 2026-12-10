@@ -16,7 +16,7 @@ import (
 // Settings is the content of the file. Key bindings are checked by the web side.
 type Settings struct {
 	Shell    string            `json:"shell"` // "powershell" or "cmd"
-	Font     string            `json:"font"`  // any installed font; VT323 is built in
+	Font     string            `json:"font"`  // any installed font; VT323, the retro one, is built in
 	FontSize int               `json:"fontSize"`
 	Colour   string            `json:"colour"` // "green", "amber", "white" or "#rrggbb"
 	Effect   bool              `json:"effect"`
@@ -110,7 +110,7 @@ func Default() Settings {
 		CloseOnExit:   "ask",
 
 		Shell:    "powershell",
-		Font:     "VT323",
+		Font:     "Cascadia Mono",
 		FontSize: 20,
 		Colour:   "green",
 		Effect:   true,
