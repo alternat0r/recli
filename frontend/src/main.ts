@@ -32,7 +32,7 @@ let rects = new Map<number, Rect>();
 
 const {settings, problem, admin, startShell} = await Preferences();
 host.admin = admin;
-titleBar(admin ? 'Recli (Administrator)' : 'Recli');
+titleBar(admin ? 'Recli (Administrator)' : 'Recli', () => openSettings().catch(report));
 let effect = settings.effect;
 
 // Problems go in a bar, as shell output would wipe a message in the terminal.
@@ -253,7 +253,7 @@ function move(side: Side) {
 let settingsOpen = false;
 
 async function openSettings() {
-    if (settingsOpen) return;
+    if (settingsOpen || document.querySelector('.quit')) return;
     settingsOpen = true;
     closePopover();
     // Read again, so edits made to the file by hand show up.

@@ -1,10 +1,10 @@
 // Recli's own title bar, in place of the Windows one: the icon and name, then
-// minimise, maximise and close. Dragging it moves the window.
+// settings, minimise, maximise and close. Dragging it moves the window.
 
 import {Quit, WindowIsMaximised, WindowMinimise, WindowToggleMaximise} from '../wailsjs/runtime/runtime';
 import {button, make} from './ui';
 
-export function titleBar(title: string) {
+export function titleBar(title: string, openSettings: () => void) {
     const bar = make('div');
     bar.id = 'titlebar';
 
@@ -17,12 +17,13 @@ export function titleBar(title: string) {
         element.addEventListener('click', act);
         return element;
     };
+    const gear = control('gear', 'Settings', openSettings);
     const minimise = control('minimise', 'Minimise', WindowMinimise);
     const maximise = control('maximise', 'Maximise', WindowToggleMaximise);
     // Quit asks first, just as the Windows close button did.
     const close = control('close', 'Close', Quit);
 
-    bar.append(make('span', 'logo'), make('span', 'title', title), minimise, maximise, close);
+    bar.append(make('span', 'logo'), make('span', 'title', title), gear, minimise, maximise, close);
     bar.addEventListener('mousedown', event => event.preventDefault());
     bar.addEventListener('dblclick', event => {
         if (!(event.target as Element).closest('button')) WindowToggleMaximise();
