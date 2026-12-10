@@ -862,8 +862,8 @@ input:disabled {
     user-select: none;
 }
 
-/* CRT screen, off unless chosen: rounded dark glass, a colour mask, colour
-   fringes, and a faint flickering band. The picture itself is not bent, as that
+/* CRT screen, off unless chosen: shaded glass, scanlines, a colour mask, colour
+   fringes and a faint flicker. The picture itself is not bent, as that
    would put the mouse out of step with the text. */
 .crt .xterm-rows {
     text-shadow:
@@ -873,14 +873,14 @@ input:disabled {
         0 0 12px color-mix(in srgb, currentColor 45%, transparent);
 }
 
-/* Keeps the black surround off the title bar. */
-.crt .terminal {
-    overflow: hidden;
-}
-
 /* The padding below would uncover the terminal's spare system scrollbar. */
 .crt .xterm-viewport {
     scrollbar-width: none;
+}
+
+/* Without this the padding is plain black, and its inner edge shows as a line. */
+.crt .xterm .xterm-viewport {
+    background-color: var(--screen);
 }
 
 /* Keeps text clear of the shaded edges. */
@@ -894,30 +894,15 @@ input:disabled {
     inset: 0;
     z-index: 20;
     pointer-events: none;
-    border-radius: 22px;
-    /* Black outside the rounded glass, shade and a thin shine inside it. */
-    box-shadow:
-        0 0 0 30px #000,
-        inset 0 0 30px rgb(0 0 0 / 45%),
-        inset 0 0 3px color-mix(in srgb, var(--phosphor) 60%, transparent);
     background:
-        linear-gradient(to bottom, transparent, rgb(255 255 255 / 3%), transparent) 0 -140px / 100% 140px no-repeat,
         radial-gradient(ellipse at center, transparent 72%, rgb(0 0 0 / 18%) 88%, rgb(0 0 0 / 45%) 100%),
         repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / 22%) 2px 3px),
         repeating-linear-gradient(to right, rgb(255 0 0 / 4%) 0 1px, rgb(0 255 0 / 3%) 1px 2px, rgb(0 0 255 / 4%) 2px 3px);
-    animation:
-        crt-roll 7s linear infinite,
-        crt-flicker 0.18s steps(2, end) infinite;
+    animation: crt-flicker 0.18s steps(2, end) infinite;
 }
 
 .crt.retro .terminal::after {
     content: none;
-}
-
-@keyframes crt-roll {
-    to {
-        background-position: 0 1600px, 0 0, 0 0, 0 0;
-    }
 }
 
 @keyframes crt-flicker {
