@@ -3,6 +3,7 @@
 import {tip} from './tooltip';
 import {Terminal} from '@xterm/xterm';
 import {Animator, type Mode} from './animate';
+import {Colorizer} from './colorize';
 import {FitAddon} from '@xterm/addon-fit';
 
 import {Close, Describe, RecordCommand, Resize, Start, Write} from '../wailsjs/go/main/App';
@@ -104,6 +105,7 @@ export class Pane {
     popped = false; // whether the pane is in a window of its own
     private held = false; // moving to a window that has no size yet
     private readonly animator: Animator;
+    private readonly colorizer: Colorizer;
     private zoom = 0; // added to this pane's font size, until it closes
     private readonly unzoom = button('unzoom'); // shown while zoom is not 0
     private readonly slots = new Map<Position, HTMLElement>();
@@ -145,6 +147,8 @@ export class Pane {
             cols: () => this.terminal.cols,
             fullScreen: () => this.terminal.buffer.active.type === 'alternate',
         }, () => this.outputEffect());
+        this.colorizer = new Colorizer(this.terminal, () => this.settings.colorOutput);
+        this.terminal.onRender(() => this.colorizer.update());
         this.element.className = 'pane';
         this.body.className = 'terminal';
 
@@ -391,8 +395,9 @@ export class Pane {
     // setColour recolours this pane only: terminal, label and title bar.
     setColour(colour: string) {
         this.colour = colour;
-        const shades = terminalTheme(colour, this.settings.scheme);
+        const shades = terminalTheme(colour, this.settings.scheme, this.settings.colorOutput);
         this.terminal.options.theme = shades;
+        if (!this.settings.colorOutput) this.colorizer.clear();
         applyColour(this.element, colour);
         // A named scheme brings its own screen colour.
         if (this.settings.scheme !== 'phosphor') this.element.style.setProperty('--screen', shades.background);
@@ -449,6 +454,7 @@ export class Pane {
     private terminalOptions() {
         const s = this.settings;
         return {
+            allowProposedApi: true, // for the colouring
             fontFamily: fontStack(s.font),
             fontSize: Math.min(96, Math.max(6, s.fontSize + this.zoom)),
             fontWeight: s.fontWeight as 400,

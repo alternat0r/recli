@@ -89,9 +89,17 @@ export const schemes: Record<string, ReturnType<typeof named>> = {
 };
 
 // terminalTheme is what the terminal is drawn in: the chosen scheme, or else
-// shades of the pane's own colour.
-export const terminalTheme = (colour: string, scheme: string) =>
-    Object.hasOwn(schemes, scheme) ? schemes[scheme].colours : theme(colour);
+// shades of the pane's own colour. With multi, the sixteen ANSI colours are real
+// ones even then; the text and screen keep the pane's colour.
+export function terminalTheme(colour: string, scheme: string, multi = false) {
+    if (Object.hasOwn(schemes, scheme)) return schemes[scheme].colours;
+    const shades = theme(colour);
+    if (!multi) return shades;
+    const {foreground, background, cursor, cursorAccent, selectionBackground} = shades;
+    return {...schemes.campbell.colours, foreground, background, cursor, cursorAccent, selectionBackground,
+        // Campbell's black and blue are hard to see on so dark a screen.
+        black: '#4d4d4d', blue: '#3b78ff', red: '#e74856', brightBlue: '#5cb3ff'};
+}
 
 // applyColour colours an element and everything in it.
 export function applyColour(element: HTMLElement, colour: string) {

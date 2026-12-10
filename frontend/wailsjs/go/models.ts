@@ -158,6 +158,7 @@ export namespace settings {
 	    banner: boolean;
 	    randomBanner: boolean;
 	    checkUpdates: boolean;
+	    colorOutput: boolean;
 	    outputEffect: string;
 	    launchMode: string;
 	    windowSize: string;
@@ -206,6 +207,7 @@ export namespace settings {
 	        this.banner = source["banner"];
 	        this.randomBanner = source["randomBanner"];
 	        this.checkUpdates = source["checkUpdates"];
+	        this.colorOutput = source["colorOutput"];
 	        this.outputEffect = source["outputEffect"];
 	        this.launchMode = source["launchMode"];
 	        this.windowSize = source["windowSize"];

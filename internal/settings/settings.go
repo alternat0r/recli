@@ -33,6 +33,9 @@ type Settings struct {
 	RandomBanner   bool `json:"randomBanner"`   // in a different lettering each time
 	// CheckUpdates looks for a newer release at startup and once a day.
 	CheckUpdates bool `json:"checkUpdates"`
+	// ColorOutput colours folders, kinds of file and errors, and shows the
+	// colours programs send even on a one-colour screen.
+	ColorOutput bool `json:"colorOutput"`
 	// OutputEffect animates what commands print: "off", "typing" or "decode".
 	OutputEffect string `json:"outputEffect"`
 

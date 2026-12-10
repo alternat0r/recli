@@ -2,7 +2,7 @@
 
 Reincarnate Command Line Interface: a Windows terminal. See [DRAFT.md](DRAFT.md) for the plan.
 
-Version 0.20.0: split panes, each with its own shell, label and colour, in a retro look.
+Version 0.21.0: split panes, each with its own shell, label and colour, in a retro look.
 
 ## Use
 
@@ -137,6 +137,14 @@ Tabs, custom shell profiles, search, see-through windows and background pictures
 Turn on **Settings → Startup → Minimise to tray**. Minimising then hides the window and puts Recli's
 icon by the clock, perhaps behind the **^** arrow. A note above the clock says so for a few seconds. Click it to bring the window back, or right-click for
 **Show Recli** and **Quit Recli**. Shells keep running while the window is hidden.
+
+## Multi-colour output
+
+Turn on **Settings → Appearance → Multi-colour output**. In `dir` and `ls` listings, folders are then
+blue, links cyan, programs and scripts orange, archives pink, pictures, sound and video purple, code and
+configuration yellow, and documents white. Error lines are red and warnings yellow, and the colours
+programs such as Git send are shown as real colours instead of shades of one. Names alone, as from
+`dir /b` or `dir /w`, are not coloured.
 
 ## Hacker-style output
 
