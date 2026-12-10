@@ -2,12 +2,15 @@
 
 import {format} from './keys';
 import {editPassword} from './password';
-import {presets, swatch} from './theme';
-import {button, closePopover, colorField, make, selectField} from './ui';
-import {AutoStart, HasClosePassword, SetAutoStart} from '../wailsjs/go/main/App';
+import {presets, schemes, swatch} from './theme';
+import {button, closePopover, colorField, make, selectField, textField} from './ui';
+import {AutoStart, ChooseFolder, HasClosePassword, SetAutoStart} from '../wailsjs/go/main/App';
 import type {settings} from '../wailsjs/go/models';
 
 type Settings = settings.Settings;
+type Key<T> = {[K in keyof Settings]: Settings[K] extends T ? K : never}[keyof Settings];
+
+const sections = ['Startup', 'Interaction', 'Appearance', 'Terminal', 'Keys'] as const;
 
 const terminalFonts = ['VT323', 'Cascadia Mono', 'Cascadia Code', 'Consolas', 'Courier New', 'Lucida Console'];
 
@@ -24,6 +27,9 @@ const actions: [string, string][] = [
     ['close', 'Close pane'],
     ['fullscreen', 'Full screen'],
     ['history', 'History'],
+    ['fontBigger', 'Bigger text'],
+    ['fontSmaller', 'Smaller text'],
+    ['fontReset', 'Normal text size'],
 ];
 
 export function settingsDialog(options: {
@@ -44,6 +50,17 @@ export function settingsDialog(options: {
     overlay.setAttribute('aria-label', 'Settings');
     const box = make('div', 'box');
     const content = make('div', 'content');
+    let current: typeof sections[number] = 'Startup';
+    const tabs = make('div', 'sections');
+    for (const name of sections) {
+        const tab = button('plain', name);
+        tab.addEventListener('click', () => {
+            current = name;
+            closePopover();
+            render();
+        });
+        tabs.append(tab);
+    }
     const message = make('p', 'message');
     message.setAttribute('role', 'status');
     if (options.problem) message.textContent = `${options.problem}. Saving replaces the file.`;
@@ -52,7 +69,7 @@ export function settingsDialog(options: {
     const cancel = button('plain', 'Cancel');
     const save = button('primary', 'Save');
     footer.append(reset, cancel, save);
-    box.append(make('h1', '', 'Settings'), content, message, footer);
+    box.append(make('h1', '', 'Settings'), tabs, content, message, footer);
     overlay.append(box);
 
     const close = () => {
@@ -61,19 +78,40 @@ export function settingsDialog(options: {
         options.closed();
     };
 
-    const section = (title: string) => content.append(make('h2', '', title));
     const row = (name: string, ...controls: HTMLElement[]) => {
         const line = make('div', 'row');
         line.append(make('span', 'name', name), ...controls);
         content.append(line);
     };
-    const toggle = (name: string, key: 'confirmClose' | 'copyOnSelect' | 'effect' | 'crt' | 'history' | 'restoreSession' | 'banner') => {
+    const toggle = (name: string, key: Key<boolean>) => {
         const input = make('input');
         input.type = 'checkbox';
         input.checked = draft[key];
         input.setAttribute('aria-label', name);
         input.addEventListener('change', () => draft[key] = input.checked);
         row(name, input);
+    };
+
+    const choose = (name: string, key: Key<string>, choices: [string, string][]) => {
+        row(name, selectField(choices.map(([value, label]) => ({value, label})), draft[key],
+            value => draft[key] = value).element);
+    };
+    const slider = (name: string, key: Key<number>, min: number, max: number, step = 1) => {
+        const input = make('input');
+        Object.assign(input, {type: 'range', min: String(min), max: String(max), step: String(step), ariaLabel: name});
+        input.value = String(draft[key]);
+        const shown = make('output', '', String(draft[key]));
+        input.addEventListener('input', () => {
+            draft[key] = Number(input.value);
+            shown.textContent = input.value;
+        });
+        row(name, input, shown);
+    };
+    const text = (name: string, key: Key<string>, placeholder: string, ...after: HTMLElement[]) => {
+        const input = make('input');
+        Object.assign(input, {type: 'text', value: draft[key], placeholder, spellcheck: false, ariaLabel: name});
+        input.addEventListener('input', () => draft[key] = input.value);
+        row(name, textField(input, 'tag', ...after));
     };
 
     // The password is saved as soon as it is entered, not by Save.
@@ -155,62 +193,91 @@ export function settingsDialog(options: {
         show();
     };
 
+    const pages: Record<typeof sections[number], () => void> = {
+        Startup() {
+            choose('Shell at start', 'shell', [['powershell', 'PowerShell'], ['cmd', 'Command Prompt']]);
+            const browse = button('plain', 'Browse…');
+            browse.addEventListener('click', async () => {
+                const folder = await ChooseFolder();
+                if (!folder) return;
+                draft.startFolder = folder;
+                render();
+            });
+            text('Starting folder', 'startFolder', 'Your home folder', browse);
+            const start = make('input');
+            start.type = 'checkbox';
+            start.checked = startAtSignIn;
+            start.setAttribute('aria-label', 'Start with Windows');
+            start.addEventListener('change', () => startAtSignIn = start.checked);
+            row('Start with Windows', start);
+            choose('Window opens', 'launchMode', [['windowed', 'In a window'], ['maximized', 'Maximised'], ['fullscreen', 'Full screen']]);
+            choose('Window size', 'windowSize', [['small', 'Small (800 × 600)'], ['normal', 'Normal (1024 × 768)'], ['large', 'Large (1280 × 900)'], ['huge', 'Very large (1600 × 1000)']]);
+            toggle('Always on top', 'alwaysOnTop');
+            toggle('Offer to restore session', 'restoreSession');
+            toggle('Banner in new terminals', 'banner');
+        },
+        Interaction() {
+            toggle('Copy highlighted text', 'copyOnSelect');
+            toggle('Right-click pastes', 'rightClickPaste');
+            toggle('Warn: several lines', 'warnMultiLinePaste');
+            toggle('Warn: large paste', 'warnLargePaste');
+            text('Word separators', 'wordSeparators', 'Space only');
+            toggle('Focus follows mouse', 'focusFollowsMouse');
+            toggle('Ctrl+click opens links', 'openLinks');
+            toggle('Ask before closing', 'confirmClose');
+            passwordRow();
+            toggle('Keep command history', 'history');
+        },
+        Appearance() {
+            choose('Colour scheme', 'scheme', [['phosphor', 'Phosphor (pane colour)'],
+                ...Object.entries(schemes).map(([value, scheme]): [string, string] => [value, scheme.name])]);
+            const colours = [
+                ...Object.entries(presets).map(([value, preset]) => ({value, label: preset.name})),
+                {value: 'custom', label: 'Custom'},
+            ];
+            const named = () => (Object.hasOwn(presets, draft.colour) ? draft.colour : 'custom');
+            const list = selectField(colours, named(), value => {
+                draft.colour = value === 'custom' ? swatch(draft.colour) : value;
+                picker.set(swatch(draft.colour));
+            });
+            const picker = colorField(swatch(draft.colour), value => {
+                draft.colour = value;
+                list.set('custom');
+            }, () => {});
+            row('Colour', list.element, picker.element);
+            const fonts = terminalFonts.includes(draft.font) ? terminalFonts : [...terminalFonts, draft.font];
+            row('Font', selectField(
+                fonts.map(name => ({value: name, label: name, font: name})),
+                draft.font, value => draft.font = value).element);
+            slider('Font size', 'fontSize', 8, 72);
+            slider('Font weight', 'fontWeight', 100, 900, 100);
+            slider('Line height', 'lineHeight', 1, 2, 0.1);
+            slider('Letter spacing', 'letterSpacing', 0, 10);
+            slider('Padding', 'padding', 0, 32);
+            toggle('Bold text is brighter', 'brightBold');
+            toggle('Raise low contrast', 'highContrast');
+            toggle('Retro effect', 'effect');
+            toggle('CRT screen', 'crt');
+            choose('Label position', 'labelPosition', [['left', 'Top left'], ['center', 'Top centre'], ['right', 'Top right']]);
+        },
+        Terminal() {
+            choose('Cursor shape', 'cursorStyle', [['block', 'Block'], ['bar', 'Bar'], ['underline', 'Underline']]);
+            toggle('Cursor blinks', 'cursorBlink');
+            slider('Lines of scrollback', 'scrollback', 1000, 50000, 1000);
+            toggle('Scroll down on typing', 'scrollOnInput');
+            toggle('Scrollbar', 'scrollbar');
+            choose('Bell', 'bell', [['none', 'Off'], ['visual', 'Flash the pane'], ['sound', 'Sound'], ['both', 'Flash and sound']]);
+            choose('When a shell ends', 'closeOnExit', [['ask', 'Ask what to do'], ['close', 'Close the pane'], ['keep', 'Keep the pane']]);
+        },
+        Keys: keyRows,
+    };
     const render = () => {
         content.replaceChildren();
-
-        section('General');
-        row('Shell at start', selectField(
-            [{value: 'powershell', label: 'PowerShell'}, {value: 'cmd', label: 'Command Prompt'}],
-            draft.shell, value => draft.shell = value).element);
-        const start = make('input');
-        start.type = 'checkbox';
-        start.checked = startAtSignIn;
-        start.setAttribute('aria-label', 'Start with Windows');
-        start.addEventListener('change', () => startAtSignIn = start.checked);
-        row('Start with Windows', start);
-        toggle('Ask before closing', 'confirmClose');
-        passwordRow();
-        toggle('Copy highlighted text', 'copyOnSelect');
-        toggle('Keep command history', 'history');
-        toggle('Offer to restore session', 'restoreSession');
-        toggle('Banner in new terminals', 'banner');
-
-        section('Appearance');
-        const fonts = terminalFonts.includes(draft.font) ? terminalFonts : [...terminalFonts, draft.font];
-        row('Font', selectField(
-            fonts.map(name => ({value: name, label: name, font: name})),
-            draft.font, value => draft.font = value).element);
-        const size = make('input');
-        Object.assign(size, {type: 'range', min: '8', max: '72', value: String(draft.fontSize), ariaLabel: 'Font size'});
-        const shown = make('output', '', String(draft.fontSize));
-        size.addEventListener('input', () => {
-            draft.fontSize = Number(size.value);
-            shown.textContent = size.value;
+        Array.from(tabs.children).forEach((tab, i) => {
+            tab.classList.toggle('current', sections[i] === current);
+            tab.setAttribute('aria-pressed', String(sections[i] === current));
         });
-        row('Font size', size, shown);
-
-        const colours = [
-            ...Object.entries(presets).map(([value, preset]) => ({value, label: preset.name})),
-            {value: 'custom', label: 'Custom'},
-        ];
-        const named = () => (Object.hasOwn(presets, draft.colour) ? draft.colour : 'custom');
-        const list = selectField(colours, named(), value => {
-            draft.colour = value === 'custom' ? swatch(draft.colour) : value;
-            picker.set(swatch(draft.colour));
-        });
-        const picker = colorField(swatch(draft.colour), value => {
-            draft.colour = value;
-            list.set('custom');
-        }, () => {});
-        row('Colour', list.element, picker.element);
-        toggle('Retro effect', 'effect');
-        toggle('CRT screen', 'crt');
-        row('Label position', selectField(
-            [{value: 'left', label: 'Top left'}, {value: 'center', label: 'Top centre'}, {value: 'right', label: 'Top right'}],
-            draft.labelPosition, value => draft.labelPosition = value).element);
-
-        section('Keys');
-        keyRows();
+        pages[current]();
     };
 
     reset.addEventListener('click', async () => {

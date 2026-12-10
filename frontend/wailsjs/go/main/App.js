@@ -6,6 +6,10 @@ export function AutoStart() {
   return window['go']['main']['App']['AutoStart']();
 }
 
+export function ChooseFolder() {
+  return window['go']['main']['App']['ChooseFolder']();
+}
+
 export function ClearHistory() {
   return window['go']['main']['App']['ClearHistory']();
 }

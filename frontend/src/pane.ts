@@ -4,11 +4,13 @@ import {Terminal} from '@xterm/xterm';
 import {FitAddon} from '@xterm/addon-fit';
 
 import {Close, Describe, RecordCommand, Resize, Start, Write} from '../wailsjs/go/main/App';
-import {ClipboardSetText} from '../wailsjs/runtime/runtime';
+import {BrowserOpenURL, ClipboardGetText, ClipboardSetText} from '../wailsjs/runtime/runtime';
 import {labelPanel, type Position} from './labelPanel';
 import {emptyLabels, MAX_LENGTH, textOn} from './labelStyle';
+import {findLinks, pasteWarning} from './paste';
 import type {SavedPane} from './session';
-import {applyColour, presets, swatch, theme} from './theme';
+import {applyColour, presets, swatch, terminalTheme} from './theme';
+import type {settings as models} from '../wailsjs/go/models';
 import {button, closePopover, colorField, counter, make, menu, textField, toast} from './ui';
 
 export type Shell = 'powershell' | 'cmd';
@@ -27,14 +29,8 @@ const buttons: [Action, string, string][] = [
     ['close', '✕', 'Close pane'],
 ];
 
-// What a pane needs from the settings.
-export interface PaneSettings {
-    font: string;
-    fontSize: number;
-    keys: Record<string, string>;
-    confirmClose: boolean;
-    copyOnSelect: boolean;
-}
+// A pane reads the settings as they are at the moment, so changes apply at once.
+export type PaneSettings = models.Settings;
 
 // How a new pane starts out.
 export interface PaneLook {
@@ -67,6 +63,24 @@ function shellIcon(shell: string) {
     return icon;
 }
 
+// A short beep, made here so that there is no sound file to keep.
+let audio: AudioContext | undefined;
+function beep() {
+    audio ??= new AudioContext();
+    const tone = audio.createOscillator();
+    const volume = audio.createGain();
+    tone.frequency.value = 660;
+    volume.gain.value = 0.08;
+    tone.connect(volume).connect(audio.destination);
+    tone.start();
+    tone.stop(audio.currentTime + 0.12);
+}
+
+// Addresses open only with Ctrl, as a plain click is for selecting text.
+function openLink(event: MouseEvent, url: string) {
+    if (event.ctrlKey && /^https?:\/\//i.test(url)) BrowserOpenURL(url);
+}
+
 function dot(colour: string) {
     const icon = make('span', 'icon dot');
     icon.style.setProperty('--swatch', colour);
@@ -89,6 +103,7 @@ export class Pane {
     private editing = false; // a label's text box is open
     popped = false; // whether the pane is in a window of its own
     private held = false; // moving to a window that has no size yet
+    private zoom = 0; // added to this pane's font size, until it closes
     private readonly slots = new Map<Position, HTMLElement>();
     private folder = ''; // where the shell is, as it last said
     private token = ''; // what this shell's reports of commands must carry
@@ -121,11 +136,7 @@ export class Pane {
         this.shell = look.shell;
         this.colour = look.colour;
         this.labels = emptyLabels(look.labelPosition);
-        this.terminal = new Terminal({
-            fontFamily: fontStack(settings.font),
-            fontSize: settings.fontSize,
-            cursorBlink: true,
-        });
+        this.terminal = new Terminal(this.terminalOptions());
         this.element.className = 'pane';
         this.body.className = 'terminal';
 
@@ -232,6 +243,8 @@ export class Pane {
         this.terminal.loadAddon(this.fit);
         this.terminal.open(this.body);
         this.refit();
+        this.setUpLinks();
+        this.setUpInput();
         this.terminal.parser.registerOscHandler(9, data => this.folderReport(data));
         this.terminal.parser.registerOscHandler(7777, data => this.commandReport(data));
         this.terminal.onData(data => {
@@ -260,7 +273,7 @@ export class Pane {
         this.token = crypto.randomUUID();
         const launch = {
             id: session, pane: this.id, label: this.labelText(), shell: this.shell,
-            folder: this.folder, token: this.token, cols, rows,
+            folder: this.folder || this.settings.startFolder, token: this.token, cols, rows,
         };
         this.send(() => Start(launch).catch(error => {
             this.running = false;
@@ -316,6 +329,11 @@ export class Pane {
         });
     }
 
+    // notice writes a line of Recli's own into the terminal.
+    notice(text: string) {
+        this.terminal.write(`\r\n${text}\r\n`);
+    }
+
     focus() {
         if (this.prompt) this.prompt.button.focus();
         else if (this.panel) this.panel.focus();
@@ -357,8 +375,11 @@ export class Pane {
     // setColour recolours this pane only: terminal, label and title bar.
     setColour(colour: string) {
         this.colour = colour;
-        this.terminal.options.theme = theme(colour);
+        const shades = terminalTheme(colour, this.settings.scheme);
+        this.terminal.options.theme = shades;
         applyColour(this.element, colour);
+        // A named scheme brings its own screen colour.
+        if (this.settings.scheme !== 'phosphor') this.element.style.setProperty('--screen', shades.background);
         this.showLook();
     }
 
@@ -402,10 +423,90 @@ export class Pane {
 
     // applySettings takes up changed settings without restarting the shell.
     applySettings() {
-        this.terminal.options.fontFamily = fontStack(this.settings.font);
-        this.terminal.options.fontSize = this.settings.fontSize;
+        Object.assign(this.terminal.options, this.terminalOptions());
+        this.setColour(this.colour);
         this.showHints();
         this.refit();
+    }
+
+    private terminalOptions() {
+        const s = this.settings;
+        return {
+            fontFamily: fontStack(s.font),
+            fontSize: Math.min(96, Math.max(6, s.fontSize + this.zoom)),
+            fontWeight: s.fontWeight as 400,
+            fontWeightBold: Math.min(900, s.fontWeight + 300) as 700,
+            lineHeight: s.lineHeight,
+            letterSpacing: s.letterSpacing,
+            cursorStyle: s.cursorStyle as 'block',
+            cursorBlink: s.cursorBlink,
+            scrollback: s.scrollback,
+            scrollOnUserInput: s.scrollOnInput,
+            wordSeparator: s.wordSeparators,
+            drawBoldTextInBrightColors: s.brightBold,
+            minimumContrastRatio: s.highContrast ? 4.5 : 1,
+            // Links that programs mark as such open the same way as addresses.
+            linkHandler: {activate: openLink},
+        };
+    }
+
+    // zoomText makes this pane's text bigger or smaller; 0 puts it back.
+    zoomText(step: number) {
+        this.zoom = step === 0 ? 0 : this.terminalOptions().fontSize + step - this.settings.fontSize;
+        this.terminal.options.fontSize = this.terminalOptions().fontSize;
+        this.refit();
+    }
+
+    private setUpLinks() {
+        this.terminal.registerLinkProvider({
+            provideLinks: (row, found) => {
+                const line = this.settings.openLinks && this.terminal.buffer.active.getLine(row - 1)?.translateToString(true);
+                found(line ? findLinks(line).map(({at, url}) => ({
+                    text: url,
+                    range: {start: {x: at + 1, y: row}, end: {x: at + url.length, y: row}},
+                    activate: openLink,
+                })) : undefined);
+            },
+        });
+    }
+
+    // paste sends text to the shell, asking first when it could do harm.
+    private async paste(text: string) {
+        if (!text) return;
+        const question = pasteWarning(text, this.settings);
+        if (question && await this.ask(question, ['Paste', 'Cancel'], 1) !== 'Paste') return;
+        this.terminal.paste(text);
+        this.focus();
+    }
+
+    private setUpInput() {
+        // Ahead of the terminal, so that it does not also paste.
+        this.body.addEventListener('paste', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            this.paste(event.clipboardData?.getData('text/plain') ?? '').catch(console.error);
+        }, true);
+        this.body.addEventListener('wheel', event => {
+            if (!event.ctrlKey) return;
+            event.preventDefault();
+            event.stopPropagation();
+            this.zoomText(event.deltaY < 0 ? 1 : -1);
+        }, {capture: true, passive: false});
+        this.terminal.onBell(() => {
+            const {bell} = this.settings;
+            if (bell === 'sound' || bell === 'both') beep();
+            if (bell === 'visual' || bell === 'both') {
+                this.element.classList.add('bell');
+                setTimeout(() => this.element.classList.remove('bell'), 150);
+            }
+        });
+        this.element.addEventListener('mouseenter', event => {
+            if (!this.settings.focusFollowsMouse || event.buttons !== 0) return;
+            // Only from a terminal, never out of a text box, list or dialog.
+            const page = this.element.ownerDocument;
+            const active = page.activeElement;
+            if (active === page.body || active?.classList.contains('xterm-helper-textarea')) this.focus();
+        });
     }
 
     private showHints() {
@@ -632,6 +733,9 @@ export class Pane {
         // Ctrl+C copies when text is selected, and otherwise interrupts as usual.
         // Ctrl+Shift+C only copies.
         this.terminal.attachCustomKeyEventHandler(event => {
+            // Left to the browser, Ctrl+V pastes here, where it can be checked.
+            // Sent to the shell, the shell would read the clipboard for itself.
+            if (event.ctrlKey && !event.altKey && event.key.toLowerCase() === 'v') return false;
             if (event.type !== 'keydown' || !event.ctrlKey || event.altKey || event.key.toLowerCase() !== 'c') return true;
             if (this.terminal.hasSelection()) copy();
             else if (!event.shiftKey) return true;
@@ -654,11 +758,13 @@ export class Pane {
                 }).catch(console.error);
             }), {once: true, capture: true});
         });
-        // Right-click on a selection copies it.
+        // Right-click copies a selection, and otherwise pastes.
         this.body.addEventListener('contextmenu', event => {
-            if (!this.terminal.hasSelection()) return;
             event.preventDefault();
-            copy();
+            if (this.terminal.hasSelection()) copy();
+            else if (this.settings.rightClickPaste) {
+                ClipboardGetText().then(text => this.paste(text)).catch(console.error);
+            }
         });
     }
 }

@@ -142,6 +142,30 @@ export namespace settings {
 	    history: boolean;
 	    restoreSession: boolean;
 	    banner: boolean;
+	    launchMode: string;
+	    windowSize: string;
+	    alwaysOnTop: boolean;
+	    startFolder: string;
+	    rightClickPaste: boolean;
+	    warnMultiLinePaste: boolean;
+	    warnLargePaste: boolean;
+	    wordSeparators: string;
+	    focusFollowsMouse: boolean;
+	    openLinks: boolean;
+	    scheme: string;
+	    fontWeight: number;
+	    lineHeight: number;
+	    letterSpacing: number;
+	    padding: number;
+	    brightBold: boolean;
+	    highContrast: boolean;
+	    cursorStyle: string;
+	    cursorBlink: boolean;
+	    scrollback: number;
+	    scrollOnInput: boolean;
+	    scrollbar: boolean;
+	    bell: string;
+	    closeOnExit: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Settings(source);
@@ -162,6 +186,30 @@ export namespace settings {
 	        this.history = source["history"];
 	        this.restoreSession = source["restoreSession"];
 	        this.banner = source["banner"];
+	        this.launchMode = source["launchMode"];
+	        this.windowSize = source["windowSize"];
+	        this.alwaysOnTop = source["alwaysOnTop"];
+	        this.startFolder = source["startFolder"];
+	        this.rightClickPaste = source["rightClickPaste"];
+	        this.warnMultiLinePaste = source["warnMultiLinePaste"];
+	        this.warnLargePaste = source["warnLargePaste"];
+	        this.wordSeparators = source["wordSeparators"];
+	        this.focusFollowsMouse = source["focusFollowsMouse"];
+	        this.openLinks = source["openLinks"];
+	        this.scheme = source["scheme"];
+	        this.fontWeight = source["fontWeight"];
+	        this.lineHeight = source["lineHeight"];
+	        this.letterSpacing = source["letterSpacing"];
+	        this.padding = source["padding"];
+	        this.brightBold = source["brightBold"];
+	        this.highContrast = source["highContrast"];
+	        this.cursorStyle = source["cursorStyle"];
+	        this.cursorBlink = source["cursorBlink"];
+	        this.scrollback = source["scrollback"];
+	        this.scrollOnInput = source["scrollOnInput"];
+	        this.scrollbar = source["scrollbar"];
+	        this.bell = source["bell"];
+	        this.closeOnExit = source["closeOnExit"];
 	    }
 	}
 

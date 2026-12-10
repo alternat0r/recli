@@ -64,6 +64,35 @@ export function theme(colour: string) {
     };
 }
 
+const named = (name: string, colours: string) => {
+    const [background, foreground, black, red, green, yellow, blue, magenta, cyan, white,
+        brightBlack, brightRed, brightGreen, brightYellow, brightBlue, brightMagenta, brightCyan, brightWhite] =
+        colours.split(' ').map(value => `#${value}`);
+    return {
+        name,
+        colours: {
+            background, foreground, cursor: foreground, cursorAccent: background, selectionBackground: `${foreground}55`,
+            black, red, green, yellow, blue, magenta, cyan, white,
+            brightBlack, brightRed, brightGreen, brightYellow, brightBlue, brightMagenta, brightCyan, brightWhite,
+        },
+    };
+};
+
+// Colour schemes as Windows Terminal has them: background, text, then the
+// sixteen ANSI colours.
+export const schemes: Record<string, ReturnType<typeof named>> = {
+    campbell: named('Campbell', '0c0c0c cccccc 0c0c0c c50f1f 13a10e c19c00 0037da 881798 3a96dd cccccc 767676 e74856 16c60c f9f1a5 3b78ff b4009e 61d6d6 f2f2f2'),
+    oneHalfDark: named('One Half Dark', '282c34 dcdfe4 282c34 e06c75 98c379 e5c07b 61afef c678dd 56b6c2 dcdfe4 5a6374 e06c75 98c379 e5c07b 61afef c678dd 56b6c2 dcdfe4'),
+    solarizedDark: named('Solarized Dark', '002b36 839496 073642 dc322f 859900 b58900 268bd2 d33682 2aa198 eee8d5 586e75 cb4b16 586e75 657b83 839496 6c71c4 93a1a1 fdf6e3'),
+    tangoDark: named('Tango Dark', '000000 d3d7cf 000000 cc0000 4e9a06 c4a000 3465a4 75507b 06989a d3d7cf 555753 ef2929 8ae234 fce94f 729fcf ad7fa8 34e2e2 eeeeec'),
+    vintage: named('Vintage', '000000 c0c0c0 000000 800000 008000 808000 000080 800080 008080 c0c0c0 808080 ff0000 00ff00 ffff00 0000ff ff00ff 00ffff ffffff'),
+};
+
+// terminalTheme is what the terminal is drawn in: the chosen scheme, or else
+// shades of the pane's own colour.
+export const terminalTheme = (colour: string, scheme: string) =>
+    Object.hasOwn(schemes, scheme) ? schemes[scheme].colours : theme(colour);
+
 // applyColour colours an element and everything in it.
 export function applyColour(element: HTMLElement, colour: string) {
     const {background, foreground} = theme(colour);

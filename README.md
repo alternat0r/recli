@@ -2,7 +2,7 @@
 
 Reincarnate Command Line Interface: a Windows terminal. See [DRAFT.md](DRAFT.md) for the plan.
 
-Version 0.15.0: split panes, each with its own shell, label and colour, in a retro look.
+Version 0.16.0: split panes, each with its own shell, label and colour, in a retro look.
 
 ## Use
 
@@ -119,4 +119,14 @@ Press **⧉** in a pane's title bar, or **Ctrl+Shift+O**, to move it to a new wi
 running. Press **↩** there, or just close that window, to merge it back. Closing the main Recli window
 ends every shell, wherever it is. The new window has the title and address strip that Windows' web
 component gives it, which Recli cannot remove.
+
+## Settings like Windows Terminal's
+
+The settings screen has five sections. **Startup** sets the shell, starting folder, window mode and size,
+and always on top. **Interaction** covers copying, right-click paste, warnings before pasting several
+lines or a lot of text, word separators, focus following the mouse and Ctrl+click links.
+**Appearance** has the Campbell, One Half Dark, Solarized Dark, Tango Dark and Vintage colour schemes,
+font, spacing and padding. **Terminal** has the cursor, scrollback, scrollbar, bell and what happens when
+a shell ends. **Ctrl+Plus**, **Ctrl+Minus**, **Ctrl+0** or Ctrl+wheel size one pane's text.
+Tabs, custom shell profiles, search, see-through windows and background pictures are not there.
 

@@ -4,6 +4,8 @@ import (
 	"os"
 
 	"recli/internal/settings"
+
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // Preferences is what the web side needs to know about the settings.
@@ -62,6 +64,11 @@ func remember(name string, value any) error {
 		return err
 	}
 	return settings.Set(path, name, value)
+}
+
+// ChooseFolder asks for a folder. "" means the choice was dropped.
+func (a *App) ChooseFolder() (string, error) {
+	return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{Title: "Starting folder"})
 }
 
 // DefaultSettings is what "Reset to defaults" shows.

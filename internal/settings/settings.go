@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -29,6 +30,35 @@ type Settings struct {
 	History        bool `json:"history"`        // record commands and terminals
 	RestoreSession bool `json:"restoreSession"` // offer the last layout at start
 	Banner         bool `json:"banner"`         // new terminals print who, when and where
+
+	// The rest follow Windows Terminal's settings of the same kind.
+	LaunchMode  string `json:"launchMode"`  // "windowed", "maximized" or "fullscreen"
+	WindowSize  string `json:"windowSize"`  // "small", "normal", "large" or "huge"
+	AlwaysOnTop bool   `json:"alwaysOnTop"` // keep the window above others
+	StartFolder string `json:"startFolder"` // where shells start; "" is the home folder
+
+	RightClickPaste    bool   `json:"rightClickPaste"`    // right-click with nothing selected pastes
+	WarnMultiLinePaste bool   `json:"warnMultiLinePaste"` // ask before pasting several lines
+	WarnLargePaste     bool   `json:"warnLargePaste"`     // ask before pasting over 5 KB
+	WordSeparators     string `json:"wordSeparators"`     // what ends a double-clicked word
+	FocusFollowsMouse  bool   `json:"focusFollowsMouse"`
+	OpenLinks          bool   `json:"openLinks"` // Ctrl+click opens a web address
+
+	Scheme        string  `json:"scheme"` // "phosphor" or a named colour scheme
+	FontWeight    int     `json:"fontWeight"`
+	LineHeight    float64 `json:"lineHeight"`
+	LetterSpacing int     `json:"letterSpacing"`
+	Padding       int     `json:"padding"`
+	BrightBold    bool    `json:"brightBold"`   // bold text also uses the bright colours
+	HighContrast  bool    `json:"highContrast"` // lift text that is hard to read
+
+	CursorStyle   string `json:"cursorStyle"` // "block", "bar" or "underline"
+	CursorBlink   bool   `json:"cursorBlink"`
+	Scrollback    int    `json:"scrollback"` // lines kept above the screen
+	ScrollOnInput bool   `json:"scrollOnInput"`
+	Scrollbar     bool   `json:"scrollbar"`
+	Bell          string `json:"bell"`        // "none", "visual", "sound" or "both"
+	CloseOnExit   string `json:"closeOnExit"` // "ask", "close" or "keep"
 }
 
 // Default returns the settings used when the file says nothing else.
@@ -41,6 +71,28 @@ func Default() Settings {
 		History:        true,
 		RestoreSession: true,
 		Banner:         true,
+
+		LaunchMode: "windowed",
+		WindowSize: "normal",
+
+		RightClickPaste:    true,
+		WarnMultiLinePaste: true,
+		WarnLargePaste:     true,
+		WordSeparators:     ` ()[]{}',"`,
+		OpenLinks:          true,
+
+		Scheme:     "phosphor",
+		FontWeight: 400,
+		LineHeight: 1,
+		BrightBold: true,
+
+		CursorStyle:   "block",
+		CursorBlink:   true,
+		Scrollback:    9001,
+		ScrollOnInput: true,
+		Scrollbar:     true,
+		Bell:          "visual",
+		CloseOnExit:   "ask",
 
 		Shell:    "powershell",
 		Font:     "VT323",
@@ -60,6 +112,10 @@ func Default() Settings {
 			"fullscreen": "F11",
 			"history":    "Ctrl+Shift+H",
 			"popout":     "Ctrl+Shift+O",
+
+			"fontBigger":  "Ctrl+Plus",
+			"fontSmaller": "Ctrl+Minus",
+			"fontReset":   "Ctrl+0",
 		},
 	}
 }
@@ -90,6 +146,7 @@ func Load(path string) (Settings, error) {
 	// Decoding over the defaults keeps them for anything the file leaves out,
 	// including single key bindings.
 	s := Default()
+	s.CloseOnExit = "" // to tell a file from before there was this choice
 	if err := json.Unmarshal(trimBOM(data), &s); err != nil {
 		return Default(), fmt.Errorf("%s is not valid, so the defaults are in use: %w", path, err)
 	}
@@ -111,6 +168,39 @@ func Load(path string) (Settings, error) {
 	if s.LabelPosition != "left" && s.LabelPosition != "center" && s.LabelPosition != "right" {
 		problems = append(problems, fmt.Sprintf("unknown labelPosition %q", s.LabelPosition))
 		s.LabelPosition = d.LabelPosition
+	}
+	if s.CloseOnExit == "" {
+		// Not asking before closing also meant closing a pane whose shell ended.
+		s.CloseOnExit = "ask"
+		if !s.ConfirmClose {
+			s.CloseOnExit = "close"
+		}
+	}
+	choice := func(name string, value *string, fallback string, allowed ...string) {
+		if !slices.Contains(allowed, *value) {
+			problems = append(problems, fmt.Sprintf("unknown %s %q", name, *value))
+			*value = fallback
+		}
+	}
+	choice("launchMode", &s.LaunchMode, d.LaunchMode, "windowed", "maximized", "fullscreen")
+	choice("windowSize", &s.WindowSize, d.WindowSize, "small", "normal", "large", "huge")
+	choice("scheme", &s.Scheme, d.Scheme, "phosphor", "campbell", "oneHalfDark", "solarizedDark", "tangoDark", "vintage")
+	choice("cursorStyle", &s.CursorStyle, d.CursorStyle, "block", "bar", "underline")
+	choice("bell", &s.Bell, d.Bell, "none", "visual", "sound", "both")
+	choice("closeOnExit", &s.CloseOnExit, d.CloseOnExit, "ask", "close", "keep")
+	number := func(name string, value *int, fallback, low, high int) {
+		if *value < low || *value > high {
+			problems = append(problems, fmt.Sprintf("%s must be from %d to %d", name, low, high))
+			*value = fallback
+		}
+	}
+	number("fontWeight", &s.FontWeight, d.FontWeight, 100, 900)
+	number("letterSpacing", &s.LetterSpacing, d.LetterSpacing, 0, 10)
+	number("padding", &s.Padding, d.Padding, 0, 32)
+	number("scrollback", &s.Scrollback, d.Scrollback, 100, 100000)
+	if s.LineHeight < 1 || s.LineHeight > 2 {
+		problems = append(problems, "lineHeight must be from 1 to 2")
+		s.LineHeight = d.LineHeight
 	}
 	if strings.TrimSpace(s.Font) == "" {
 		s.Font = d.Font

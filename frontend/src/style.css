@@ -169,6 +169,7 @@ header {
     height: auto;
     margin: 0 4px;
     padding: 2px 12px;
+    background: var(--screen);
     border: 1px solid var(--phosphor);
     color: var(--phosphor);
     font: inherit;
@@ -288,6 +289,26 @@ header input[type="color"] {
 }
 
 /* Retro effect: glow on the text, then scanlines and vignette over the screen. */
+.xterm {
+    padding: var(--padding, 0px);
+}
+
+/* Padding would uncover the terminal's spare system scrollbar, and leave a
+   black frame with its inner edge showing as a line. */
+.xterm .xterm-viewport {
+    scrollbar-width: none;
+    background-color: var(--screen);
+}
+
+.no-scrollbar .xterm .scrollbar {
+    display: none;
+}
+
+/* The bell, seen. */
+.pane.bell .terminal {
+    filter: brightness(2.2);
+}
+
 .retro .xterm-rows {
     text-shadow: 0 0 2px currentColor, 0 0 6px color-mix(in srgb, currentColor 40%, transparent);
 }
@@ -674,6 +695,7 @@ input:disabled {
 }
 
 .settings .content {
+    flex: 1;
     overflow: auto;
     padding-right: 8px;
 }
@@ -950,23 +972,13 @@ header {
         0 0 12px color-mix(in srgb, currentColor 45%, transparent);
 }
 
-/* The padding below would uncover the terminal's spare system scrollbar. */
-.crt .xterm-viewport {
-    scrollbar-width: none;
-}
-
-/* Without this the padding is plain black, and its inner edge shows as a line. */
-.crt .xterm .xterm-viewport {
-    background-color: var(--screen);
-}
-
 /* The screen reaches the edges of the pane; only the text is set in from them. */
 .crt .terminal {
     margin: 0;
 }
 
 .crt .xterm {
-    padding: 8px;
+    padding: max(8px, var(--padding, 0px));
 }
 
 .crt .terminal::before {
@@ -1230,3 +1242,34 @@ body.popout {
     display: none;
 }
 
+/* The settings screen's sections. */
+.settings .box {
+    width: 520px;
+    height: 560px;
+}
+
+.settings.quit .box {
+    height: auto;
+}
+
+.settings .sections {
+    display: flex;
+    gap: 4px;
+    margin: 8px 0 4px;
+}
+
+.settings .sections button {
+    flex: 1;
+    height: 28px;
+}
+
+.settings .sections button.current {
+    background: var(--phosphor);
+    border-color: var(--phosphor);
+    color: var(--screen);
+}
+
+.settings .row .field {
+    flex: 1;
+    min-width: 0;
+}

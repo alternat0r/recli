@@ -98,3 +98,17 @@ func TestSaveReplacesValuesAndKeepsUnknownFields(t *testing.T) {
 		}
 	}
 }
+
+func TestChoicesOutsideTheListFallBack(t *testing.T) {
+	got, err := Load(file(t, `{"scheme":"pink","scrollback":5,"lineHeight":9,"bell":"gong","padding":-1}`))
+	if err == nil || !reflect.DeepEqual(got, Default()) {
+		t.Fatalf("got %+v, %v", got, err)
+	}
+}
+
+func TestNotAskingBeforeClosingStillClosesEndedShells(t *testing.T) {
+	got, err := Load(file(t, `{"confirmClose":false}`))
+	if err != nil || got.CloseOnExit != "close" {
+		t.Errorf("got %q, %v", got.CloseOnExit, err)
+	}
+}

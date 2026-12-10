@@ -7,7 +7,7 @@ import {
     CloseAsked, DefaultSettings, HasClosePassword, LoadSession, Preferences, RememberColour, RememberCRT, RememberEffect, RememberLabelPosition, RememberShell,
     SaveSession, SaveSettings, StartAsAdministrator,
 } from '../wailsjs/go/main/App';
-import {EventsOn, WindowFullscreen, WindowIsFullscreen, WindowUnfullscreen} from '../wailsjs/runtime/runtime';
+import {WindowSetAlwaysOnTop, EventsOn, WindowFullscreen, WindowIsFullscreen, WindowUnfullscreen} from '../wailsjs/runtime/runtime';
 import {arrange, heir, neighbour, panes as layoutPanes, remove, split, type Node, type Rect, type Side, type Split} from './layout';
 import {matches, parse, type Chord} from './keys';
 import {host, Pane, type Action, type PaneLook, type Position, type Shell} from './pane';
@@ -72,6 +72,12 @@ function toggleCRT() {
 }
 
 // The last shell, colour and label position chosen are used at the next launch.
+// Settings that act on the window as a whole.
+function showLook() {
+    document.documentElement.style.setProperty('--padding', `${settings.padding}px`);
+    document.body.classList.toggle('no-scrollbar', !settings.scrollbar);
+}
+
 function createPane(look: PaneLook): Pane {
     const id = ++nextPane;
     const pane = new Pane(id, look, settings, {
@@ -245,15 +251,17 @@ function bringBack(id: number) {
 function popoutShortcut(id: number, event: KeyboardEvent) {
     const target = event.target as Element;
     if (target.closest('.popover, .panel, input[type="text"], input:not([type])')) return;
-    const action = (['close', 'rename', 'popout'] as const).find(name => {
+    const action = (['close', 'rename', 'popout', 'fontBigger', 'fontSmaller', 'fontReset'] as const).find(name => {
         const chord = parse(settings.keys[name] ?? '');
         return chord && matches(chord, event);
     });
     if (!action) return;
     event.preventDefault();
     event.stopPropagation();
-    if (action === 'rename') panes.get(id)?.rename();
-    else run(action, id);
+    const pane = panes.get(id);
+    if (action === 'rename') pane?.rename();
+    else if (action === 'close' || action === 'popout') run(action, id);
+    else pane?.zoomText({fontBigger: 1, fontSmaller: -1, fontReset: 0}[action]);
 }
 
 // closePane asks first when that would end a running shell.
@@ -275,8 +283,13 @@ async function shellExited(pane: Pane) {
     const closeOrRestart = async () => {
         if (!await removePane(pane.id)) pane.start();
     };
-    if (!settings.confirmClose) {
+    if (settings.closeOnExit === 'close') {
         await closeOrRestart();
+        return;
+    }
+    if (settings.closeOnExit === 'keep') {
+        // What the shell printed stays to be read.
+        pane.notice('The shell has ended. Close this pane, or choose a shell from its icon to start again.');
         return;
     }
     // The question must be visible.
@@ -392,6 +405,8 @@ async function apply(next: models.Settings) {
     effect = next.effect;
     document.body.classList.toggle('retro', effect);
     showCRT(next.crt);
+    showLook();
+    WindowSetAlwaysOnTop(next.alwaysOnTop);
     applyColour(document.documentElement, next.colour);
     await document.fonts.load(`${next.fontSize}px "${next.font}"`).catch(console.error);
     for (const pane of panes.values()) {
@@ -446,6 +461,9 @@ const commands: Record<string, () => void> = {
     rename: () => panes.get(focused)?.rename(),
     zoom: () => run('zoom', focused),
     popout: () => run('popout', focused),
+    fontBigger: () => panes.get(focused)?.zoomText(1),
+    fontSmaller: () => panes.get(focused)?.zoomText(-1),
+    fontReset: () => panes.get(focused)?.zoomText(0),
     close: () => run('close', focused),
     fullscreen: () => toggleFullscreen().catch(report),
     history: openHistory,
@@ -507,6 +525,9 @@ else if (unusable.length) report(`Key bindings not understood in the settings fi
 applyColour(document.documentElement, settings.colour);
 document.body.classList.toggle('retro', effect);
 showCRT(settings.crt);
+showLook();
+// Full screen has no title bar.
+if (settings.launchMode === 'fullscreen') document.body.classList.add('fullscreen');
 // The terminal measures its character cells once, so the font must be ready.
 await document.fonts.load(`${settings.fontSize}px "${settings.font}"`).catch(console.error);
 
@@ -525,7 +546,7 @@ function freshLayout(): Node {
 async function previousLayout(): Promise<Node | undefined> {
     if (!settings.restoreSession || admin || startShell) return undefined;
     const saved = session.parse(await LoadSession());
-    const fresh = {shell: settings.shell, colour: settings.colour, folder: home};
+    const fresh = {shell: settings.shell, colour: settings.colour, folder: settings.startFolder || home};
     if (!saved || !session.worthRestoring(saved, fresh)) return undefined;
     const count = session.saved(saved).length;
     const wanted = await ask({

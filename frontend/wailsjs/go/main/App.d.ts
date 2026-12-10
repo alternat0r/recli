@@ -6,6 +6,8 @@ import {main} from '../models';
 
 export function AutoStart():Promise<boolean>;
 
+export function ChooseFolder():Promise<string>;
+
 export function ClearHistory():Promise<void>;
 
 export function Close(arg1:number):Promise<void>;
