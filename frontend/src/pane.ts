@@ -11,6 +11,9 @@ import {applyColour, presets, swatch, theme} from './theme';
 import {button, closePopover, colorField, counter, make, menu, textField} from './ui';
 
 export type Shell = 'powershell' | 'cmd';
+
+// Set once at start: whether this window runs as administrator.
+export const host = {admin: false};
 const shellNames: Record<Shell, string> = {powershell: 'PowerShell', cmd: 'Command Prompt'};
 export type {Position};
 export type Action = 'splitRight' | 'splitDown' | 'zoom' | 'close';
@@ -42,9 +45,11 @@ export interface PaneLook {
 export interface PaneEvents {
     action(action: Action): void;
     shell(shell: Shell): void;
+    openAsAdministrator(shell: Shell): void;
     colour(colour: string): void;
     labelPosition(position: Position): void;
     toggleEffect(): void;
+    toggleCRT(): void;
     openSettings(): void;
 }
 
@@ -118,9 +123,24 @@ export class Pane {
         this.body.className = 'terminal';
 
         // The shell is shown as an icon that opens the list.
-        menu(this.picker, () => Object.entries(shellNames).map(([value, label]) => ({
-            value, label, icon: shellIcon(value), checked: value === this.shell,
-        })), value => this.changeShell(value as Shell, events));
+        // In a normal window it also offers administrator windows.
+        menu(this.picker, () => [
+            ...Object.entries(shellNames).map(([value, label]) => ({
+                value, label, icon: shellIcon(value), checked: value === this.shell,
+            })),
+            ...(host.admin ? [] : Object.entries(shellNames).map(([value, label], i) => ({
+                value: `admin:${value}`, label: `${label} as administrator…`,
+                icon: make('span', 'icon shield'), separated: i === 0,
+            }))),
+        ], value => {
+            const [admin, shell] = value.startsWith('admin:') ? [true, value.slice(6)] : [false, value];
+            if (!admin) {
+                this.changeShell(shell as Shell, events);
+                return;
+            }
+            events.openAsAdministrator(shell as Shell);
+            this.focus();
+        });
         this.showShell();
 
         const header = this.header;
@@ -134,7 +154,7 @@ export class Pane {
             if (!(event.target as Element).closest('button')) this.rename();
         });
 
-        this.lookMenu.title = 'Colour, label, retro effect and settings';
+        this.lookMenu.title = 'Colour, label, effects and settings';
         this.lookMenu.setAttribute('aria-label', this.lookMenu.title);
         menu(this.lookMenu, () => [
             ...Object.entries(presets).map(([value, preset]) => ({
@@ -142,6 +162,7 @@ export class Pane {
             })),
             {value: 'label', label: 'Label…', separated: true},
             {value: 'effect', label: 'Retro effect', checked: this.effect},
+            {value: 'crt', label: 'CRT screen', checked: document.body.classList.contains('crt')},
             {value: 'settings', label: 'Settings…', separated: true},
         ], value => {
             if (value === 'label') {
@@ -153,6 +174,7 @@ export class Pane {
                 return;
             }
             if (value === 'effect') events.toggleEffect();
+            else if (value === 'crt') events.toggleCRT();
             else {
                 this.setColour(value);
                 events.colour(value);
@@ -166,7 +188,14 @@ export class Pane {
         });
         this.colourPicker.element.title = 'Pick any colour for this pane';
         this.colourPicker.element.setAttribute('aria-label', this.colourPicker.element.title);
-        header.append(this.picker, this.colourPicker.element, this.lookMenu);
+        header.append(this.picker);
+        if (host.admin) {
+            const badge = make('span', 'badge');
+            badge.title = 'Running as administrator';
+            badge.append(make('span', 'icon shield'), 'Administrator');
+            header.append(badge);
+        }
+        header.append(this.colourPicker.element, this.lookMenu);
         for (const [action, glyph, title] of buttons) {
             const tool = button('tool', glyph);
             tool.addEventListener('click', () => events.action(action));
@@ -434,7 +463,7 @@ export class Pane {
         this.pending = this.pending.then(call).catch(console.error);
     }
 
-    private refit() {
+    refit() {
         // A pane hidden by zoom has no size to fit.
         if (this.body.offsetParent) this.fit.fit();
     }

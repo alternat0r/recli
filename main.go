@@ -2,10 +2,12 @@ package main
 
 import (
 	"embed"
+	"os"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/options/windows"
 )
 
 //go:embed all:frontend/dist
@@ -13,9 +15,18 @@ var assets embed.FS
 
 func main() {
 	app := NewApp()
+	app.startShell = startShell(os.Args[1:])
+
+	title := "Recli"
+	platform := &windows.Options{}
+	if isAdmin() {
+		title = "Recli (Administrator)"
+		platform.WebviewUserDataPath = protectWebView()
+	}
 
 	err := wails.Run(&options.App{
-		Title:            "Recli",
+		Title:            title,
+		Windows:          platform,
 		Width:            1024,
 		Height:           768,
 		AssetServer:      &assetserver.Options{Assets: assets},

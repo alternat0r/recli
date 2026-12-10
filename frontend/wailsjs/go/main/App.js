@@ -26,6 +26,10 @@ export function Quit(arg1) {
   return window['go']['main']['App']['Quit'](arg1);
 }
 
+export function RememberCRT(arg1) {
+  return window['go']['main']['App']['RememberCRT'](arg1);
+}
+
 export function RememberColour(arg1) {
   return window['go']['main']['App']['RememberColour'](arg1);
 }
@@ -56,6 +60,10 @@ export function SetClosePassword(arg1, arg2) {
 
 export function Start(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['Start'](arg1, arg2, arg3, arg4);
+}
+
+export function StartAsAdministrator(arg1) {
+  return window['go']['main']['App']['StartAsAdministrator'](arg1);
 }
 
 export function Write(arg1, arg2) {

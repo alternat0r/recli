@@ -15,6 +15,8 @@ export function Preferences():Promise<main.Preferences>;
 
 export function Quit(arg1:string):Promise<boolean>;
 
+export function RememberCRT(arg1:boolean):Promise<void>;
+
 export function RememberColour(arg1:string):Promise<void>;
 
 export function RememberEffect(arg1:boolean):Promise<void>;
@@ -30,5 +32,7 @@ export function SaveSettings(arg1:settings.Settings):Promise<void>;
 export function SetClosePassword(arg1:string,arg2:string):Promise<void>;
 
 export function Start(arg1:number,arg2:string,arg3:number,arg4:number):Promise<void>;
+
+export function StartAsAdministrator(arg1:string):Promise<void>;
 
 export function Write(arg1:number,arg2:string):Promise<void>;

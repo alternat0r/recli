@@ -4,13 +4,13 @@ import '@xterm/xterm/css/xterm.css';
 import './style.css';
 
 import {
-    CloseAsked, DefaultSettings, HasClosePassword, Preferences, RememberColour, RememberEffect, RememberLabelPosition, RememberShell,
-    SaveSettings,
+    CloseAsked, DefaultSettings, HasClosePassword, Preferences, RememberColour, RememberCRT, RememberEffect, RememberLabelPosition, RememberShell,
+    SaveSettings, StartAsAdministrator,
 } from '../wailsjs/go/main/App';
-import {EventsOn} from '../wailsjs/runtime/runtime';
+import {EventsOn, WindowFullscreen, WindowIsFullscreen, WindowUnfullscreen} from '../wailsjs/runtime/runtime';
 import {arrange, heir, neighbour, remove, split, type Node, type Rect, type Side, type Split} from './layout';
 import {matches, parse, type Chord} from './keys';
-import {Pane, type Action, type PaneLook, type Position, type Shell} from './pane';
+import {host, Pane, type Action, type PaneLook, type Position, type Shell} from './pane';
 import {settingsDialog} from './settingsDialog';
 import {applyColour} from './theme';
 import {confirmQuit} from './password';
@@ -29,7 +29,8 @@ let zoomed = 0; // pane filling the window, or 0
 let nextPane = 0;
 let rects = new Map<number, Rect>();
 
-const {settings, problem} = await Preferences();
+const {settings, problem, admin, startShell} = await Preferences();
+host.admin = admin;
 let effect = settings.effect;
 
 // Problems go in a bar, as shell output would wipe a message in the terminal.
@@ -50,15 +51,30 @@ function toggleEffect() {
     RememberEffect(effect).catch(report);
 }
 
+// Like the retro effect, the CRT screen covers the whole window.
+function showCRT(on: boolean) {
+    settings.crt = on;
+    document.body.classList.toggle('crt', on);
+    // Its margins change how many characters fit.
+    for (const pane of panes.values()) pane.refit();
+}
+
+function toggleCRT() {
+    showCRT(!settings.crt);
+    RememberCRT(settings.crt).catch(report);
+}
+
 // The last shell, colour and label position chosen are used at the next launch.
 function createPane(look: PaneLook): Pane {
     const id = ++nextPane;
     const pane = new Pane(id, look, settings, {
         action: action => run(action, id),
         shell: chosen => RememberShell(chosen).catch(report),
+        openAsAdministrator: chosen => StartAsAdministrator(chosen).catch(report),
         colour: chosen => RememberColour(chosen).catch(report),
         labelPosition: chosen => RememberLabelPosition(chosen).catch(report),
         toggleEffect,
+        toggleCRT,
         openSettings: () => openSettings().catch(report),
     });
     pane.setEffect(effect);
@@ -262,6 +278,7 @@ async function apply(next: models.Settings) {
     Object.assign(settings, next);
     effect = next.effect;
     document.body.classList.toggle('retro', effect);
+    showCRT(next.crt);
     applyColour(document.documentElement, next.colour);
     await document.fonts.load(`${next.fontSize}px "${next.font}"`).catch(console.error);
     for (const pane of panes.values()) {
@@ -271,6 +288,11 @@ async function apply(next: models.Settings) {
         pane.applySettings();
     }
     bindKeys();
+}
+
+async function toggleFullscreen() {
+    if (await WindowIsFullscreen()) WindowUnfullscreen();
+    else WindowFullscreen();
 }
 
 // What a key can be bound to, by the names used in the settings file.
@@ -284,6 +306,7 @@ const commands: Record<string, () => void> = {
     rename: () => panes.get(focused)?.rename(),
     zoom: () => run('zoom', focused),
     close: () => run('close', focused),
+    fullscreen: () => toggleFullscreen().catch(report),
 };
 
 let bindings: [Chord, () => void][] = [];
@@ -340,11 +363,12 @@ else if (unusable.length) report(`Key bindings not understood in the settings fi
 // The gaps between panes follow the default colour.
 applyColour(document.documentElement, settings.colour);
 document.body.classList.toggle('retro', effect);
+showCRT(settings.crt);
 // The terminal measures its character cells once, so the font must be ready.
 await document.fonts.load(`${settings.fontSize}px "${settings.font}"`).catch(console.error);
 
 const first = createPane({
-    shell: settings.shell as Shell,
+    shell: (startShell || settings.shell) as Shell,
     colour: settings.colour,
     labelPosition: settings.labelPosition as Position,
 });

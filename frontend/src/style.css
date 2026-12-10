@@ -840,3 +840,95 @@ input:disabled {
     margin: 6px 0;
     text-align: left;
 }
+
+/* Administrator windows say so in every title bar. */
+.icon.shield::before {
+    content: "";
+    position: absolute;
+    inset: 1px 2px;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1l6 2v5c0 3.500-2.500 6-6 7-3.500-1-6-3.500-6-7V3z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.badge {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 0 7px 0 3px;
+    border: 1px solid #ffb000;
+    border-radius: 3px;
+    color: #ffb000;
+    font: 12px/16px "Segoe UI", sans-serif;
+    user-select: none;
+}
+
+/* CRT screen, off unless chosen: rounded dark glass, a colour mask, colour
+   fringes, and a faint flickering band. The picture itself is not bent, as that
+   would put the mouse out of step with the text. */
+.crt .xterm-rows {
+    text-shadow:
+        -1px 0 rgb(255 40 90 / 45%),
+        1px 0 rgb(40 150 255 / 45%),
+        0 0 4px currentColor,
+        0 0 12px color-mix(in srgb, currentColor 45%, transparent);
+}
+
+/* Keeps the black surround off the title bar. */
+.crt .terminal {
+    overflow: hidden;
+}
+
+/* The padding below would uncover the terminal's spare system scrollbar. */
+.crt .xterm-viewport {
+    scrollbar-width: none;
+}
+
+/* Keeps text clear of the shaded edges. */
+.crt .xterm {
+    padding: 10px 18px;
+}
+
+.crt .terminal::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    border-radius: 22px;
+    /* Black outside the rounded glass, shade and a thin shine inside it. */
+    box-shadow:
+        0 0 0 30px #000,
+        inset 0 0 30px rgb(0 0 0 / 45%),
+        inset 0 0 3px color-mix(in srgb, var(--phosphor) 60%, transparent);
+    background:
+        linear-gradient(to bottom, transparent, rgb(255 255 255 / 3%), transparent) 0 -140px / 100% 140px no-repeat,
+        radial-gradient(ellipse at center, transparent 72%, rgb(0 0 0 / 18%) 88%, rgb(0 0 0 / 45%) 100%),
+        repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / 22%) 2px 3px),
+        repeating-linear-gradient(to right, rgb(255 0 0 / 4%) 0 1px, rgb(0 255 0 / 3%) 1px 2px, rgb(0 0 255 / 4%) 2px 3px);
+    animation:
+        crt-roll 7s linear infinite,
+        crt-flicker 0.18s steps(2, end) infinite;
+}
+
+.crt.retro .terminal::after {
+    content: none;
+}
+
+@keyframes crt-roll {
+    to {
+        background-position: 0 1600px, 0 0, 0 0, 0 0;
+    }
+}
+
+@keyframes crt-flicker {
+    50% {
+        opacity: 0.93;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .crt .terminal::before {
+        animation: none;
+    }
+}
+

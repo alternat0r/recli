@@ -2,7 +2,7 @@
 
 Reincarnate Command Line Interface: a Windows terminal. See [DRAFT.md](DRAFT.md) for the plan.
 
-Version 0.8.0: split panes, each with its own shell, label and colour, in a retro look.
+Version 0.9.0: split panes, each with its own shell, label and colour, in a retro look.
 
 ## Use
 
@@ -66,3 +66,15 @@ Set it under **Settings → Close password**. Closing the window, or the last pa
 It stops accidents and passers-by, not a determined person: Task Manager, signing out of Windows
 and editing the settings file all get round it. If you forget it, delete the `closePassword` line
 from `%APPDATA%\Recli\settings.json`.
+
+## Administrator and full screen
+
+Recli runs as a normal user. For an administrator shell, open the shell icon's list and choose
+**PowerShell as administrator…** or **Command Prompt as administrator…**. After the Windows prompt
+a second Recli window opens, marked **Administrator**; splits in that window are administrator too.
+
+**CRT screen**, in the round icon's list or in Settings, makes the window look like an old tube
+monitor. It is off unless you turn it on.
+
+**F11** switches full screen on and off. It can be changed under **Settings → Keys**.
+

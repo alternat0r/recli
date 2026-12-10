@@ -19,6 +19,7 @@ type Settings struct {
 	FontSize int               `json:"fontSize"`
 	Colour   string            `json:"colour"` // "green", "amber", "white" or "#rrggbb"
 	Effect   bool              `json:"effect"`
+	CRT      bool              `json:"crt"`  // look like an old tube screen
 	Keys     map[string]string `json:"keys"` // action name to keys; "" turns it off
 
 	ConfirmClose  bool   `json:"confirmClose"`  // ask before ending a shell or closing the window
@@ -48,6 +49,7 @@ func Default() Settings {
 			"rename":     "F2",
 			"zoom":       "Alt+Shift+Z",
 			"close":      "Ctrl+Shift+W",
+			"fullscreen": "F11",
 		},
 	}
 }

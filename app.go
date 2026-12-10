@@ -25,6 +25,8 @@ type App struct {
 	confirmClose atomic.Bool // ask before the window closes
 	quitting     atomic.Bool // the app is closing itself, so do not ask
 	unanswered   atomic.Bool // the web side was told to ask and has not yet
+
+	startShell string // the shell this window was opened for, if one was named
 }
 
 func NewApp() *App {
@@ -174,6 +176,9 @@ func (a *App) forward(id int, session *pty.PTY) {
 // shellPath turns a shell name from the web side into a program to run.
 // Only these names are accepted, so the web side cannot run arbitrary programs.
 func shellPath(name string) (string, error) {
+	if isAdmin() {
+		return adminShellPath(name)
+	}
 	switch name {
 	case "powershell":
 		// Prefer PowerShell 7 and fall back to Windows PowerShell.

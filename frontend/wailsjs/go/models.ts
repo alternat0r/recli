@@ -3,6 +3,8 @@ export namespace main {
 	export class Preferences {
 	    settings: settings.Settings;
 	    problem: string;
+	    admin: boolean;
+	    startShell: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Preferences(source);
@@ -12,6 +14,8 @@ export namespace main {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.settings = this.convertValues(source["settings"], settings.Settings);
 	        this.problem = source["problem"];
+	        this.admin = source["admin"];
+	        this.startShell = source["startShell"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -43,6 +47,7 @@ export namespace settings {
 	    fontSize: number;
 	    colour: string;
 	    effect: boolean;
+	    crt: boolean;
 	    keys: Record<string, string>;
 	    confirmClose: boolean;
 	    labelPosition: string;
@@ -59,6 +64,7 @@ export namespace settings {
 	        this.fontSize = source["fontSize"];
 	        this.colour = source["colour"];
 	        this.effect = source["effect"];
+	        this.crt = source["crt"];
 	        this.keys = source["keys"];
 	        this.confirmClose = source["confirmClose"];
 	        this.labelPosition = source["labelPosition"];

@@ -21,6 +21,7 @@ const actions: [string, string][] = [
     ['rename', 'Rename label'],
     ['zoom', 'Zoom pane'],
     ['close', 'Close pane'],
+    ['fullscreen', 'Full screen'],
 ];
 
 export function settingsDialog(options: {
@@ -61,7 +62,7 @@ export function settingsDialog(options: {
         line.append(make('span', 'name', name), ...controls);
         content.append(line);
     };
-    const toggle = (name: string, key: 'confirmClose' | 'copyOnSelect' | 'effect') => {
+    const toggle = (name: string, key: 'confirmClose' | 'copyOnSelect' | 'effect' | 'crt') => {
         const input = make('input');
         input.type = 'checkbox';
         input.checked = draft[key];
@@ -189,6 +190,7 @@ export function settingsDialog(options: {
         }, () => {});
         row('Colour', list.element, picker.element);
         toggle('Retro effect', 'effect');
+        toggle('CRT screen', 'crt');
         row('Label position', selectField(
             [{value: 'left', label: 'Top left'}, {value: 'center', label: 'Top centre'}, {value: 'right', label: 'Top right'}],
             draft.labelPosition, value => draft.labelPosition = value).element);

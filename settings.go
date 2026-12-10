@@ -8,10 +8,19 @@ import (
 type Preferences struct {
 	Settings settings.Settings `json:"settings"`
 	Problem  string            `json:"problem"` // empty when the file is fine
+	Admin    bool              `json:"admin"`   // this window runs as administrator
+	// StartShell is the shell this window was opened for. It is not saved.
+	StartShell string `json:"startShell"`
 }
 
 // Preferences reads the settings file.
 func (a *App) Preferences() Preferences {
+	p := a.readSettings()
+	p.Admin, p.StartShell = isAdmin(), a.startShell
+	return p
+}
+
+func (a *App) readSettings() Preferences {
 	path, err := settings.Path()
 	if err != nil {
 		return Preferences{Settings: settings.Default(), Problem: err.Error()}
@@ -37,6 +46,9 @@ func (a *App) RememberLabelPosition(position string) error {
 
 // RememberEffect saves whether the retro effect is on.
 func (a *App) RememberEffect(effect bool) error { return remember("effect", effect) }
+
+// RememberCRT saves whether the CRT screen effect is on.
+func (a *App) RememberCRT(on bool) error { return remember("crt", on) }
 
 func remember(name string, value any) error {
 	path, err := settings.Path()
