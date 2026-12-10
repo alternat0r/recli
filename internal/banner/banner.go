@@ -7,8 +7,9 @@ import (
 	"time"
 )
 
-// Lines gives the banner: the lettering, then the time, user and address.
-func Lines(random, admin bool) []string {
+// Lines gives the banner: the lettering, then Recli's version, the time, user
+// and address.
+func Lines(version string, random, admin bool) []string {
 	name := "unknown"
 	if current, err := user.Current(); err == nil {
 		name = current.Username
@@ -17,9 +18,10 @@ func Lines(random, admin bool) []string {
 		name += " (administrator)"
 	}
 	return append(Art(random), "",
-		" Time : "+time.Now().Format("2006-01-02 15:04:05 -07:00"),
-		" User : "+name,
-		" IP   : "+localAddress(),
+		" Version : "+version,
+		" Time    : "+time.Now().Format("2006-01-02 15:04:05 -07:00"),
+		" User    : "+name,
+		" IP      : "+localAddress(),
 		"")
 }
 

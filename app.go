@@ -128,7 +128,7 @@ func (a *App) Start(launch Launch) error {
 	}
 	var lines []string
 	if a.showBanner.Load() {
-		lines = banner.Lines(a.randomBanner.Load(), isAdmin())
+		lines = banner.Lines(version(), a.randomBanner.Load(), isAdmin())
 	}
 	args, env, err := shell.Args(launch.Shell, launch.Token, lines)
 	if err != nil {

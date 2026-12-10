@@ -25,7 +25,7 @@
 - Multi-colour `dir` and `ls` listings, errors and warnings.
 - Optional **Typing** or **Hacker decode** output animation.
 - Highlight to copy, right-click to paste, a warning before risky pastes, Ctrl+click links.
-- A start-up banner with time, user and local IP address, in one of seven ASCII styles if you like.
+- A start-up banner with the version, time, user and local IP address, in one of seven ASCII styles if you like.
 
 **Memory**
 - Command history with time, folder and duration.
