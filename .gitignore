@@ -1,5 +1,37 @@
-build/bin
-node_modules
-frontend/dist
-frontend/package.json.md5
-build/windows/installer/tmp/
+# Build output
+/build/bin/
+/build/windows/installer/tmp/
+/frontend/dist/
+/frontend/package.json.md5
+node_modules/
+*.exe
+*.exe~
+*.dll
+*.test
+*.out
+coverage/
+
+# Personal files
+/notes.txt
+.env
+.env.*
+*.pfx
+*.p12
+*.key
+*.pem
+
+# Editors, tools and Windows
+.vscode/
+.idea/
+.claude/
+*.swp
+*~
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Logs, backups and temporary files
+*.log
+*.tmp
+*.bak
+*.bundle
