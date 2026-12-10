@@ -59,10 +59,11 @@ type iconData struct {
 
 // tray is used only on its own thread, apart from window.
 var tray struct {
-	window uintptr // the hidden one, once the thread is running
-	main   uintptr // the main window, while it is hidden
-	title  string
-	icon   uintptr
+	window  uintptr // the hidden one, once the thread is running
+	main    uintptr // the main window, while it is hidden
+	title   string
+	icon    uintptr
+	bigIcon uintptr // for the balloon
 }
 
 // startTray watches for the main window, named title, being minimised.
@@ -144,6 +145,7 @@ func hideToTray(hwnd uintptr) {
 	if tray.main == 0 && addIcon() {
 		tray.main = hwnd
 		showWindowAsync.Call(hwnd, 0) // SW_HIDE
+		showBalloon()
 	}
 }
 
@@ -151,6 +153,7 @@ func showFromTray() {
 	if tray.main == 0 {
 		return
 	}
+	closeBalloon()
 	showWindowAsync.Call(tray.main, 9) // SW_RESTORE, maximised again if it was
 	setForeground.Call(tray.main)
 	removeIcon()
@@ -185,6 +188,8 @@ func createTrayWindow() uintptr {
 	}
 	small, _, _ := getSystemMetrics.Call(49)                                   // SM_CXSMICON
 	tray.icon, _, _ = loadImage.Call(uintptr(instance), 3, 1, small, small, 0) // the application's, as Wails numbers it
+	large := uintptr(48)
+	tray.bigIcon, _, _ = loadImage.Call(uintptr(instance), 3, 1, large, large, 0)
 	// Sent when Explorer starts again, having forgotten every icon.
 	taskbarCreated, _, _ := registerMessage.Call(uintptr(unsafe.Pointer(windows.StringToUTF16Ptr("TaskbarCreated"))))
 
@@ -202,6 +207,7 @@ func createTrayWindow() uintptr {
 				}
 				return 0
 			case trayQuit:
+				closeBalloon()
 				removeIcon()
 				user32.NewProc("PostQuitMessage").Call(0)
 				return 0
