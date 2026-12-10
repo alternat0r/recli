@@ -4,6 +4,8 @@ import {tip} from './tooltip';
 import {Terminal} from '@xterm/xterm';
 import {Animator, type Mode} from './animate';
 import {Colorizer} from './colorize';
+import {bang} from './gunfire';
+import {Gunner} from './shoot';
 import {remember, rest, typedOn} from './suggest';
 import {FitAddon} from '@xterm/addon-fit';
 
@@ -127,6 +129,7 @@ export class Pane {
     private readonly picker = button('shell');
     private readonly tools = new Map<Action, [HTMLButtonElement, string]>();
     private readonly body = document.createElement('div');
+    private readonly gunner = new Gunner(this.body);
     private readonly lookMenu = button('look');
     private readonly colourPicker: ReturnType<typeof colorField>;
     private effect = true;
@@ -272,6 +275,7 @@ export class Pane {
         this.setUpInput();
         this.terminal.parser.registerOscHandler(9, data => this.folderReport(data));
         this.terminal.parser.registerOscHandler(7777, data => this.commandReport(data));
+        this.terminal.onKey(({key}) => this.shoot(key));
         this.terminal.onData(data => {
             this.animator.typed(data);
             this.unseen = true;
@@ -409,7 +413,10 @@ export class Pane {
     setColour(colour: string) {
         this.colour = colour;
         const shades = terminalTheme(colour, this.settings.scheme, this.settings.colorOutput);
-        this.terminal.options.theme = shades;
+        // Over a wallpaper the terminal has no background of its own: the pane's
+        // lets the picture through.
+        this.terminal.options.theme = this.settings.wallpaper === 'none'
+            ? shades : {...shades, background: `${shades.background}00`};
         if (!this.settings.colorOutput) this.colorizer.clear();
         applyColour(this.element, colour);
         // A named scheme brings its own screen colour.
@@ -469,6 +476,7 @@ export class Pane {
         const s = this.settings;
         return {
             allowProposedApi: true, // for the colouring
+            allowTransparency: true, // for the wallpaper
             fontFamily: fontStack(s.font),
             fontSize: Math.min(96, Math.max(6, s.fontSize + this.zoom)),
             fontWeight: s.fontWeight as 400,
@@ -643,6 +651,21 @@ export class Pane {
         this.send(() => RecordCommand(session, record));
     }
 
+    // shoot fires at the cursor, if the typing effect asks for it.
+    private shoot(key: string) {
+        if (this.settings.typingEffect !== 'shooting') return;
+        const screen = this.terminal.element?.querySelector<HTMLElement>('.xterm-screen');
+        if (!screen) return;
+        const buffer = this.terminal.buffer.active;
+        const cell = screen.getBoundingClientRect();
+        const body = this.body.getBoundingClientRect();
+        const x = cell.left - body.left + (buffer.cursorX + 0.5) * cell.width / this.terminal.cols;
+        const y = cell.top - body.top + (buffer.cursorY + 0.5) * cell.height / this.terminal.rows;
+        const heavy = key === '\r';
+        this.gunner.fire(x, y, this.terminal.options.fontSize! / 18, heavy);
+        if (this.settings.typingSound) bang(this.settings.typingVolume, heavy);
+    }
+
     // offer shows the rest of a command after the cursor, if the history has one.
     private offer() {
         this.unseen = false;
@@ -734,6 +757,7 @@ export class Pane {
         this.stop();
         this.observer.disconnect();
         this.animator.clear();
+        this.gunner.stop();
         this.terminal.dispose();
         this.element.remove();
     }

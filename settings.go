@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 
+	"recli/internal/desktop"
 	"recli/internal/settings"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -72,6 +73,34 @@ func remember(name string, value any) error {
 // ChooseFolder asks for a folder. "" means the choice was dropped.
 func (a *App) ChooseFolder() (string, error) {
 	return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{Title: "Starting folder"})
+}
+
+// ChooseImage asks for a picture. "" means the choice was dropped.
+func (a *App) ChooseImage() (string, error) {
+	return runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+		Title:   "Wallpaper",
+		Filters: []runtime.FileFilter{{DisplayName: "Pictures", Pattern: "*.jpg;*.jpeg;*.png;*.gif;*.bmp;*.webp"}},
+	})
+}
+
+// Wallpaper gives the picture the saved settings ask for, as a "data:" address,
+// or "" for none.
+func (a *App) Wallpaper() (string, error) {
+	chosen := a.readSettings().Settings
+	switch chosen.Wallpaper {
+	case "desktop":
+		path, err := desktop.DesktopPicture()
+		if err != nil {
+			return "", err
+		}
+		return desktop.Picture(path)
+	case "file":
+		if chosen.WallpaperFile == "" {
+			return "", nil
+		}
+		return desktop.Picture(chosen.WallpaperFile)
+	}
+	return "", nil
 }
 
 // DefaultSettings is what "Reset to defaults" shows.

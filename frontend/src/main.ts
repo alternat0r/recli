@@ -3,7 +3,7 @@
 import '@xterm/xterm/css/xterm.css';
 import './style.css';
 
-import {EnablePopouts, CheckForUpdate, History, InstallUpdate, UpdatesAvailable, Version,
+import {EnablePopouts, CheckForUpdate, Wallpaper, History, InstallUpdate, UpdatesAvailable, Version,
     CloseAsked, DefaultSettings, HasClosePassword, LoadSession, Preferences, RememberColour, RememberCRT, RememberEffect, RememberLabelPosition, RememberShell,
     SaveSession, SaveSettings, StartAsAdministrator,
 } from '../wailsjs/go/main/App';
@@ -105,6 +105,25 @@ function toggleCRT() {
 
 // The last shell, colour and label position chosen are used at the next launch.
 // Settings that act on the window as a whole.
+// showWallpaper puts the chosen picture behind the panes. The page is handed a
+// short address for it, which windows of their own copy with the other styles.
+let wallpaper = '';
+async function showWallpaper() {
+    let address = '';
+    try {
+        const data = await Wallpaper();
+        if (data) address = URL.createObjectURL(await (await fetch(data)).blob());
+    } catch (error) {
+        report(error);
+    }
+    const root = document.documentElement.style;
+    root.setProperty('--wallpaper', address ? `url("${address}")` : 'none');
+    root.setProperty('--wallpaper-strength', `${settings.wallpaperOpacity}%`);
+    document.body.classList.toggle('wallpaper', address !== '');
+    if (wallpaper) URL.revokeObjectURL(wallpaper);
+    wallpaper = address;
+}
+
 function showLook() {
     document.documentElement.style.setProperty('--padding', `${settings.padding}px`);
     document.body.classList.toggle('no-scrollbar', !settings.scrollbar);
@@ -450,6 +469,7 @@ async function apply(next: models.Settings) {
     document.body.classList.toggle('retro', effect);
     showCRT(next.crt);
     showLook();
+    await showWallpaper(); // after the settings are saved, which it reads
     WindowSetAlwaysOnTop(next.alwaysOnTop);
     applyColour(document.documentElement, next.colour);
     await document.fonts.load(`${next.fontSize}px "${next.font}"`).catch(console.error);
@@ -581,6 +601,8 @@ if (settings.history) {
         }
     }).catch(console.warn);
 }
+
+showWallpaper().catch(console.error);
 
 if (problem) report(problem);
 else if (unusable.length) report(`Key bindings not understood in the settings file: ${unusable.join(', ')}`);

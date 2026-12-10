@@ -38,6 +38,15 @@ type Settings struct {
 	ColorOutput bool `json:"colorOutput"`
 	// Suggestions offers the rest of a command from the history; Tab takes it.
 	Suggestions bool `json:"suggestions"`
+	// Wallpaper puts a picture behind the panes: "none", the "desktop" one, or
+	// WallpaperFile ("file"). WallpaperOpacity is how strongly it shows, percent.
+	Wallpaper        string `json:"wallpaper"`
+	WallpaperFile    string `json:"wallpaperFile"`
+	WallpaperOpacity int    `json:"wallpaperOpacity"`
+	// TypingEffect is "off" or "shooting": a shot at the cursor for each key.
+	TypingEffect string `json:"typingEffect"`
+	TypingSound  bool   `json:"typingSound"`
+	TypingVolume int    `json:"typingVolume"` // 0 to 100
 	// OutputEffect animates what commands print: "off", "typing" or "decode".
 	OutputEffect string `json:"outputEffect"`
 
@@ -84,8 +93,15 @@ func Default() Settings {
 		RestoreSession: true,
 		Banner:         true,
 		OutputEffect:   "off",
-		CheckUpdates:   true,
-		Suggestions:    true,
+
+		Wallpaper:        "none",
+		WallpaperOpacity: 25,
+		TypingEffect:     "off",
+		TypingSound:      true,
+		TypingVolume:     50,
+
+		CheckUpdates: true,
+		Suggestions:  true,
 
 		LaunchMode: "windowed",
 		WindowSize: "normal",
@@ -197,6 +213,8 @@ func Load(path string) (Settings, error) {
 			*value = fallback
 		}
 	}
+	choice("wallpaper", &s.Wallpaper, d.Wallpaper, "none", "desktop", "file")
+	choice("typingEffect", &s.TypingEffect, d.TypingEffect, "off", "shooting")
 	choice("outputEffect", &s.OutputEffect, d.OutputEffect, "off", "typing", "decode")
 	choice("launchMode", &s.LaunchMode, d.LaunchMode, "windowed", "maximized", "fullscreen")
 	choice("windowSize", &s.WindowSize, d.WindowSize, "small", "normal", "large", "huge")
@@ -213,6 +231,8 @@ func Load(path string) (Settings, error) {
 	number("fontWeight", &s.FontWeight, d.FontWeight, 100, 900)
 	number("letterSpacing", &s.LetterSpacing, d.LetterSpacing, 0, 10)
 	number("padding", &s.Padding, d.Padding, 0, 32)
+	number("wallpaperOpacity", &s.WallpaperOpacity, d.WallpaperOpacity, 5, 90)
+	number("typingVolume", &s.TypingVolume, d.TypingVolume, 0, 100)
 	number("scrollback", &s.Scrollback, d.Scrollback, 100, 100000)
 	if s.LineHeight < 1 || s.LineHeight > 2 {
 		problems = append(problems, "lineHeight must be from 1 to 2")

@@ -4,7 +4,7 @@ import {format} from './keys';
 import {editPassword} from './password';
 import {presets, schemes, swatch} from './theme';
 import {button, closePopover, colorField, make, selectField, textField} from './ui';
-import {AutoStart, ChooseFolder, HasClosePassword, InExplorer, SetAutoStart, SetInExplorer} from '../wailsjs/go/main/App';
+import {AutoStart, ChooseFolder, ChooseImage, HasClosePassword, InExplorer, SetAutoStart, SetInExplorer} from '../wailsjs/go/main/App';
 import type {settings} from '../wailsjs/go/models';
 
 type Settings = settings.Settings;
@@ -279,6 +279,20 @@ export function settingsDialog(options: {
             toggle('Retro effect', 'effect');
             toggle('CRT screen', 'crt');
             toggle('Multi-colour output', 'colorOutput');
+            choose('Wallpaper', 'wallpaper', [['none', 'None'], ['desktop', 'My desktop picture'], ['file', 'My own picture']]);
+            const picture = button('plain', 'Browse…');
+            picture.addEventListener('click', async () => {
+                const file = await ChooseImage();
+                if (!file) return;
+                draft.wallpaperFile = file;
+                draft.wallpaper = 'file';
+                render();
+            });
+            text('Picture file', 'wallpaperFile', 'No picture chosen', picture);
+            slider('Wallpaper opacity', 'wallpaperOpacity', 5, 90, 5);
+            choose('Typing effect', 'typingEffect', [['off', 'Off'], ['shooting', 'Shooting']]);
+            toggle('Gunfire sound', 'typingSound');
+            slider('Gunfire volume', 'typingVolume', 0, 100, 5);
             choose('Output animation', 'outputEffect', [['off', 'Off'], ['typing', 'Typing'], ['decode', 'Hacker decode']]);
             choose('Label position', 'labelPosition', [['left', 'Top left'], ['center', 'Top centre'], ['right', 'Top right']]);
         },

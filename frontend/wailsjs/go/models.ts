@@ -148,6 +148,12 @@ export namespace settings {
 	    checkUpdates: boolean;
 	    colorOutput: boolean;
 	    suggestions: boolean;
+	    wallpaper: string;
+	    wallpaperFile: string;
+	    wallpaperOpacity: number;
+	    typingEffect: string;
+	    typingSound: boolean;
+	    typingVolume: number;
 	    outputEffect: string;
 	    launchMode: string;
 	    windowSize: string;
@@ -198,6 +204,12 @@ export namespace settings {
 	        this.checkUpdates = source["checkUpdates"];
 	        this.colorOutput = source["colorOutput"];
 	        this.suggestions = source["suggestions"];
+	        this.wallpaper = source["wallpaper"];
+	        this.wallpaperFile = source["wallpaperFile"];
+	        this.wallpaperOpacity = source["wallpaperOpacity"];
+	        this.typingEffect = source["typingEffect"];
+	        this.typingSound = source["typingSound"];
+	        this.typingVolume = source["typingVolume"];
 	        this.outputEffect = source["outputEffect"];
 	        this.launchMode = source["launchMode"];
 	        this.windowSize = source["windowSize"];

@@ -14,6 +14,10 @@ export function ChooseFolder() {
   return window['go']['main']['App']['ChooseFolder']();
 }
 
+export function ChooseImage() {
+  return window['go']['main']['App']['ChooseImage']();
+}
+
 export function ClearHistory() {
   return window['go']['main']['App']['ClearHistory']();
 }
@@ -140,6 +144,10 @@ export function UpdatesAvailable() {
 
 export function Version() {
   return window['go']['main']['App']['Version']();
+}
+
+export function Wallpaper() {
+  return window['go']['main']['App']['Wallpaper']();
 }
 
 export function Write(arg1, arg2) {

@@ -11,6 +11,8 @@ export function CheckForUpdate():Promise<update.Update>;
 
 export function ChooseFolder():Promise<string>;
 
+export function ChooseImage():Promise<string>;
+
 export function ClearHistory():Promise<void>;
 
 export function Close(arg1:number):Promise<void>;
@@ -74,5 +76,7 @@ export function StartAsAdministrator(arg1:string):Promise<void>;
 export function UpdatesAvailable():Promise<boolean>;
 
 export function Version():Promise<string>;
+
+export function Wallpaper():Promise<string>;
 
 export function Write(arg1:number,arg2:string):Promise<void>;

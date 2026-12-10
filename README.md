@@ -17,6 +17,8 @@
 - Five Windows Terminal colour schemes.
 - Cascadia Mono by default, the retro VT323 built in, or any installed font.
 - Text size per pane, plus line spacing, letter spacing, padding and cursor style.
+- A wallpaper behind the panes: your desktop picture or your own file, as faint or strong as you like.
+- A **Shooting** typing effect: each key fires at the cursor, with muzzle flash, sparks, bullet holes and gunfire sound.
 
 **Typing and output**
 - Suggests the rest of a command from your history; **Tab** completes it.
