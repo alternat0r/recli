@@ -5,12 +5,13 @@ import {FitAddon} from '@xterm/addon-fit';
 
 import {Close, Resize, Start, Write} from '../wailsjs/go/main/App';
 import {ClipboardSetText} from '../wailsjs/runtime/runtime';
+import {labelPanel, type Position} from './labelPanel';
+import {plainLabel, textOn} from './labelStyle';
 import {applyColour, presets, swatch, theme} from './theme';
 
 export type Shell = 'powershell' | 'cmd';
 const shellNames: Record<Shell, string> = {powershell: 'PowerShell', cmd: 'Command Prompt'};
-export type Position = 'left' | 'center' | 'right';
-const positions: Position[] = ['left', 'center', 'right'];
+export type {Position};
 export type Action = 'splitRight' | 'splitDown' | 'zoom' | 'close';
 
 const buttons: [Action, string, string][] = [
@@ -61,6 +62,9 @@ export class Pane {
     // The label the user gave the pane. Empty means no label is shown.
     // Titles set by programs in the terminal are deliberately not used.
     private name = '';
+    private style = plainLabel();
+    private panel?: ReturnType<typeof labelPanel>;
+    private readonly events: PaneEvents;
     private readonly labelBar = document.createElement('div');
     private readonly label = document.createElement('span');
     private readonly shellIcon = document.createElement('span');
@@ -82,6 +86,7 @@ export class Pane {
     constructor(id: number, look: PaneLook, settings: PaneSettings, events: PaneEvents) {
         this.id = id;
         this.settings = settings;
+        this.events = events;
         this.shell = look.shell;
         this.colour = look.colour;
         this.labelPosition = look.labelPosition;
@@ -120,20 +125,14 @@ export class Pane {
         this.lookMenu.title = 'Label, colour, retro effect and settings';
         this.lookMenu.addEventListener('change', () => {
             const value = this.lookMenu.value;
-            const position = positions.find(p => value === `label-${p}`);
             this.showLook(); // put the menu back on the current colour
-            if (value === 'rename') {
-                this.rename();
+            if (value === 'label') {
+                this.editLabel();
                 return;
             }
             if (value === 'effect') events.toggleEffect();
             else if (value === 'settings') events.editSettings();
-            else if (position) {
-                this.labelPosition = position;
-                this.showLabel();
-                this.showLook();
-                events.labelPosition(position);
-            } else {
+            else {
                 this.setColour(value);
                 events.colour(value);
             }
@@ -159,7 +158,12 @@ export class Pane {
 
         this.labelBar.className = 'label-bar';
         this.label.className = 'label';
+        this.label.title = 'Double-click to rename, right-click to change its style';
         this.label.addEventListener('dblclick', () => this.rename());
+        this.label.addEventListener('contextmenu', event => {
+            event.preventDefault();
+            this.editLabel();
+        });
         this.labelBar.append(this.label);
         this.showLabel();
 
@@ -188,6 +192,7 @@ export class Pane {
     // start launches the shell, replacing one that is running.
     start() {
         this.prompt?.dismiss();
+        this.closePanel();
         this.stop();
         const session = this.session = ++nextSession;
         const {cols, rows} = this.terminal;
@@ -203,6 +208,7 @@ export class Pane {
     // if the question was dropped. safe is the answer that has the keyboard first.
     ask(question: string, answers: string[], safe: number): Promise<string | null> {
         this.prompt?.dismiss();
+        this.closePanel();
         return new Promise(resolve => {
             const overlay = document.createElement('div');
             overlay.className = 'prompt';
@@ -246,7 +252,32 @@ export class Pane {
 
     focus() {
         if (this.prompt) this.prompt.button.focus();
+        else if (this.panel) this.panel.focus();
         else this.terminal.focus();
+    }
+
+    // editLabel opens the panel for the label's text and style.
+    editLabel() {
+        if (this.prompt || this.panel || !this.label.isConnected) return;
+        const values = {...this.style, text: this.name, position: this.labelPosition};
+        this.panel = labelPanel(values, swatch(this.colour), ({text, position, ...style}) => {
+            const moved = position !== this.labelPosition;
+            this.name = text;
+            this.labelPosition = position;
+            this.style = style;
+            this.showLabel();
+            if (moved) this.events.labelPosition(position);
+        }, () => {
+            this.closePanel();
+            this.focus();
+        });
+        this.element.append(this.panel.element);
+        this.panel.focus();
+    }
+
+    private closePanel() {
+        this.panel?.element.remove();
+        this.panel = undefined;
     }
 
     // setColour recolours this pane only: terminal, label and title bar.
@@ -266,7 +297,7 @@ export class Pane {
     // rename puts a text box where the label goes. Enter or clicking away keeps
     // the text, Escape drops it, and an empty box removes the label.
     rename() {
-        if (!this.label.isConnected) return; // already renaming
+        if (!this.label.isConnected || this.panel) return; // already being edited
         const input = document.createElement('input');
         input.value = this.name;
         input.placeholder = 'Label';
@@ -331,14 +362,24 @@ export class Pane {
         this.label.textContent = this.name;
         this.labelBar.hidden = !this.name;
         this.labelBar.dataset.position = this.labelPosition;
+
+        const {font, background, blink, speed} = this.style;
+        Object.assign(this.label.style, {
+            fontFamily: `"${font}", "Cascadia Mono", monospace`,
+            background,
+            color: background && textOn(background),
+            borderColor: background,
+            animationDuration: `${1 / speed}s`,
+        });
+        this.label.classList.toggle('filled', background !== '');
+        this.label.classList.toggle('blink', blink);
     }
 
     private showLook() {
         const options = Object.entries(presets).map(([value, preset]) => new Option(preset.name, value));
         if (!Object.hasOwn(presets, this.colour)) options.push(new Option('Custom', this.colour));
         options.push(
-            new Option('Rename label…', 'rename'),
-            ...positions.map(p => new Option(`Label at top ${p}${p === this.labelPosition ? ' ✓' : ''}`, `label-${p}`)),
+            new Option('Label…', 'label'),
             new Option(this.effect ? 'Turn retro effect off' : 'Turn retro effect on', 'effect'),
             new Option('Edit settings…', 'settings'),
         );

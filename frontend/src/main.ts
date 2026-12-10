@@ -245,8 +245,9 @@ for (const [name, keys] of Object.entries(settings.keys)) {
 }
 
 function shortcut(event: KeyboardEvent): (() => void) | undefined {
-    // While a label is being typed, keys belong to the text box.
-    if (event.target instanceof HTMLInputElement && event.target.type === 'text') return undefined;
+    // While a label is being edited, keys belong to its controls.
+    const target = event.target as Element;
+    if (target.closest('.panel, input[type="text"], input:not([type])')) return undefined;
     return bindings.find(([chord]) => matches(chord, event))?.[1];
 }
 

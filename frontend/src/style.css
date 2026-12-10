@@ -101,6 +101,97 @@ header {
     text-shadow: 0 0 6px color-mix(in srgb, currentColor 40%, transparent);
 }
 
+.retro .label.filled {
+    text-shadow: none;
+}
+
+.label.blink {
+    animation-name: blink;
+    animation-iteration-count: infinite;
+    animation-timing-function: steps(1, end);
+}
+
+@keyframes blink {
+    50% {
+        opacity: 0;
+    }
+}
+
+/* The label panel, over one pane. */
+.panel {
+    position: absolute;
+    inset: 28px 0 0;
+    z-index: 24;
+    display: flex;
+    overflow: auto;
+    padding: 8px;
+    background: rgb(0 0 0 / 40%);
+    font: 13px "Segoe UI", sans-serif;
+}
+
+.panel form {
+    width: 260px;
+    max-width: 100%;
+    height: max-content;
+    margin: auto;
+    padding: 10px 12px;
+    background: var(--screen);
+    border: 1px solid var(--phosphor);
+    color: var(--phosphor);
+}
+
+.panel label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+}
+
+.panel label > span {
+    width: 76px;
+    flex: none;
+}
+
+/* The title bar's icon-only styling must not apply here. */
+.panel select,
+.panel input[type="text"] {
+    appearance: auto;
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    height: 22px;
+    background: #111;
+    border: 1px solid #555;
+    color: #eee;
+    font: inherit;
+}
+
+.panel input[type="color"] {
+    width: 40px;
+    height: 22px;
+    padding: 0;
+}
+
+.panel input[type="range"] {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--phosphor);
+}
+
+.panel form > div {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.panel button {
+    width: auto;
+    padding: 0 10px;
+    border: 1px solid var(--phosphor);
+    color: var(--phosphor);
+}
+
 /* A question over one pane. */
 .prompt {
     position: absolute;

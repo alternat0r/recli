@@ -2,7 +2,7 @@
 
 Reincarnate Command Line Interface: a Windows terminal. See [DRAFT.md](DRAFT.md) for the plan.
 
-Version 0.2.0: split panes, each with its own shell, label and colour, in a retro look.
+Version 0.3.0: split panes, each with its own shell, label and colour, in a retro look.
 
 ## Use
 
@@ -16,7 +16,8 @@ Version 0.2.0: split panes, each with its own shell, label and colour, in a retr
 | Close pane | Ctrl+Shift+W |
 
 - Each title bar has buttons for splitting, zooming and closing. Drag a divider to resize.
-- To label a pane, double-click its title bar or press F2. The label shows at the top of the terminal: left, centre or right, chosen from the round icon. An empty label removes it. Programs cannot change it.
+- To label a pane, double-click its title bar or press F2. The label shows at the top of the terminal. An empty label removes it. Programs cannot change it.
+- To style a label, right-click it, or choose **Label…** from the round icon: position, font, background colour, blinking and blink speed (up to 3 a second). Styles last until the pane is closed.
 - The icon at the left of a title bar shows the shell (filled box: PowerShell, window: Command Prompt). Click it to switch.
 - Recli asks before closing a pane or the window, before switching a running shell, and when a shell ends by itself.
 - The colour swatch picks any colour for that pane. The round icon offers green, amber and white, turns the retro effect off for all panes, and opens the settings file.
@@ -35,7 +36,7 @@ The file is `%APPDATA%\Recli\settings.json`, created at first launch. Restart Re
 | `colour` | `green`, `amber`, `white` or `#rrggbb` |
 | `effect` | `true` or `false` |
 | `confirmClose` | `true` (default) or `false` to close without asking |
-| `labelPosition` | `left`, `center` or `right` |
+| `labelPosition` | `left`, `center` or `right`: where new labels go |
 | `keys` | One entry per action, such as `"zoom": "F11"`. `""` turns a key off |
 
 A key binding is `Ctrl`, `Alt` and `Shift` joined by `+` to a letter, digit, `F1` to `F12`, `Plus`, `Minus`, `Left`, `Right`, `Up`, `Down`, `Enter`, `Space` or `Tab`. Anything other than an F key needs Ctrl or Alt.
