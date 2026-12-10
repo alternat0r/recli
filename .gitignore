@@ -13,6 +13,7 @@ coverage/
 
 # Personal files
 /notes.txt
+/release.bat
 .env
 .env.*
 *.pfx
