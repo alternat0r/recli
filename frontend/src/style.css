@@ -23,6 +23,7 @@ body {
 }
 
 .pane {
+    background: var(--screen);
     position: absolute;
     display: flex;
     flex-direction: column;
@@ -59,7 +60,7 @@ header {
     user-select: none;
 }
 
-header input {
+header input:not([type="color"]) {
     width: 16em;
     min-width: 0;
     background: #000;
@@ -107,6 +108,34 @@ button:hover {
     flex: 1;
     min-height: 0;
     margin: 4px;
+}
+
+/* The colour picker is a small swatch of the pane's colour. */
+header input[type="color"] {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+#notice {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    padding: 6px 10px;
+    background: #5a1d1d;
+    color: #fff;
+    font: 13px "Segoe UI", sans-serif;
+    cursor: pointer;
+}
+
+#notice[hidden] {
+    display: none;
 }
 
 /* The look menu is a bare icon, like the buttons beside it. */

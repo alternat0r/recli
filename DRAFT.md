@@ -1,6 +1,6 @@
 # Recli: Reincarnate Command Line Interface
 
-Draft v0.3, 2026-12-10. Milestones 1 to 4 are built.
+Draft v0.3, 2026-12-10. All five milestones are built.
 
 ## 1. Goal
 
@@ -26,7 +26,7 @@ A terminal app for Windows that holds several shells in one window, lets you lab
 **Look**
 - Monospace font bundled with the app. First candidate: VT323, with Cascadia Mono for missing glyphs.
 - Retro effect on by default: glow, scanlines, vignette.
-- Colour is phosphor green by default. The user can choose amber or white.
+- Colour is phosphor green by default. The user can choose amber, white or any colour, separately for each pane.
 - One switch turns the effect off.
 
 **Settings**

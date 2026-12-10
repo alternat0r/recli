@@ -3,10 +3,12 @@
 import '@xterm/xterm/css/xterm.css';
 import './style.css';
 
+import {EditSettings, Preferences, RememberColour, RememberEffect, RememberShell} from '../wailsjs/go/main/App';
 import {EventsOn, Quit} from '../wailsjs/runtime/runtime';
 import {arrange, heir, neighbour, remove, split, type Node, type Rect, type Side, type Split} from './layout';
-import {Pane, type Action, type LookChange, type Shell} from './pane';
-import {applyToPage, loadLook, saveLook} from './theme';
+import {matches, parse, type Chord} from './keys';
+import {Pane, type Action, type Shell} from './pane';
+import {applyColour} from './theme';
 
 const MIN_WIDTH = 220;
 const MIN_HEIGHT = 100;
@@ -19,25 +21,39 @@ let focused = 0;
 let zoomed = 0; // pane filling the window, or 0
 let nextPane = 0;
 let rects = new Map<number, Rect>();
-let look = loadLook();
 
-function changeLook(change: LookChange) {
-    look = 'colour' in change ? {...look, colour: change.colour} : {...look, effect: !look.effect};
-    saveLook(look);
-    applyToPage(look);
-    for (const pane of panes.values()) pane.setLook(look);
+const {settings, problem} = await Preferences();
+let effect = settings.effect;
+
+// Problems go in a bar, as shell output would wipe a message in the terminal.
+const notice = document.getElementById('notice')!;
+function report(message: unknown) {
+    notice.textContent = `${message} (click to dismiss)`;
+    notice.hidden = false;
+}
+notice.addEventListener('click', () => {
+    notice.hidden = true;
+    panes.get(focused)?.focus();
+});
+
+function toggleEffect() {
+    effect = !effect;
+    document.body.classList.toggle('retro', effect);
+    for (const pane of panes.values()) pane.setEffect(effect);
+    RememberEffect(effect).catch(report);
 }
 
-function createPane(shell: Shell): Pane {
+// The last shell and colour chosen are used again at the next launch.
+function createPane(shell: Shell, colour: string): Pane {
     const id = ++nextPane;
-    const pane = new Pane(
-        id,
-        shell,
-        action => run(action, id),
-        chosen => localStorage.setItem('shell', chosen),
-        changeLook,
-    );
-    pane.setLook(look);
+    const pane = new Pane(id, shell, colour, settings, {
+        action: action => run(action, id),
+        shell: chosen => RememberShell(chosen).catch(report),
+        colour: chosen => RememberColour(chosen).catch(report),
+        toggleEffect,
+        editSettings: () => EditSettings().catch(report),
+    });
+    pane.setEffect(effect);
     pane.element.addEventListener('focusin', () => setFocus(id));
     pane.element.addEventListener('mousedown', () => setFocus(id));
     panes.set(id, pane);
@@ -121,7 +137,8 @@ function splitPane(id: number, direction: 'row' | 'column') {
     const row = direction === 'row';
     // Refuse when the halves would be too small to use.
     if ((row ? rect.width / 2 : rect.height / 2) < (row ? MIN_WIDTH : MIN_HEIGHT)) return;
-    const pane = createPane(panes.get(id)!.shell);
+    const source = panes.get(id)!;
+    const pane = createPane(source.shell, source.colour);
     root = split(root, id, direction, pane.id);
     focused = pane.id;
     render();
@@ -150,10 +167,10 @@ function closePane(id: number) {
 
 function run(action: Action, id: number) {
     switch (action) {
-        case 'split-right':
+        case 'splitRight':
             splitPane(id, 'row');
             break;
-        case 'split-down':
+        case 'splitDown':
             splitPane(id, 'column');
             break;
         case 'zoom':
@@ -175,26 +192,32 @@ function move(side: Side) {
     focusPane(next);
 }
 
+// What a key can be bound to, by the names used in the settings file.
+const commands: Record<string, () => void> = {
+    splitRight: () => run('splitRight', focused),
+    splitDown: () => run('splitDown', focused),
+    focusLeft: () => move('left'),
+    focusRight: () => move('right'),
+    focusUp: () => move('up'),
+    focusDown: () => move('down'),
+    rename: () => panes.get(focused)?.rename(),
+    zoom: () => run('zoom', focused),
+    close: () => run('close', focused),
+};
+
+const bindings: [Chord, () => void][] = [];
+const unusable: string[] = [];
+for (const [name, keys] of Object.entries(settings.keys)) {
+    if (keys === '') continue; // turned off
+    const chord = parse(keys);
+    if (chord && Object.hasOwn(commands, name)) bindings.push([chord, commands[name]]);
+    else unusable.push(`${name}: "${keys}"`);
+}
+
 function shortcut(event: KeyboardEvent): (() => void) | undefined {
-    const {code, altKey, ctrlKey, shiftKey} = event;
     // While a label is being typed, keys belong to the text box.
-    if (event.target instanceof HTMLInputElement) return undefined;
-    if (code === 'F2' && !altKey && !ctrlKey && !shiftKey) return () => panes.get(focused)?.rename();
-    if (ctrlKey && shiftKey && !altKey && code === 'KeyW') return () => run('close', focused);
-    // Ctrl+Alt is AltGr on many keyboards, so leave it alone.
-    if (!altKey || ctrlKey) return undefined;
-    if (shiftKey) {
-        // Plain Alt+Z is taken by the NVIDIA overlay on many machines.
-        if (code === 'KeyZ') return () => run('zoom', focused);
-        if (code === 'Equal' || code === 'NumpadAdd') return () => run('split-right', focused);
-        if (code === 'Minus' || code === 'NumpadSubtract') return () => run('split-down', focused);
-        return undefined;
-    }
-    if (code === 'ArrowLeft') return () => move('left');
-    if (code === 'ArrowRight') return () => move('right');
-    if (code === 'ArrowUp') return () => move('up');
-    if (code === 'ArrowDown') return () => move('down');
-    return undefined;
+    if (event.target instanceof HTMLInputElement && event.target.type === 'text') return undefined;
+    return bindings.find(([chord]) => matches(chord, event))?.[1];
 }
 
 // Capture phase: shortcuts must not also reach the shell.
@@ -217,12 +240,16 @@ EventsOn('exit', (session: number) => {
     if (pane) closePane(pane.id);
 });
 
-applyToPage(look);
-// The terminal measures its character cells once, so the font must be ready.
-await document.fonts.load('20px VT323').catch(console.error);
+if (problem) report(problem);
+else if (unusable.length) report(`Key bindings not understood in the settings file: ${unusable.join(', ')}`);
 
-// The last shell chosen is used again at the next launch.
-const first = createPane(localStorage.getItem('shell') === 'cmd' ? 'cmd' : 'powershell');
+// The gaps between panes follow the default colour.
+applyColour(document.documentElement, settings.colour);
+document.body.classList.toggle('retro', effect);
+// The terminal measures its character cells once, so the font must be ready.
+await document.fonts.load(`${settings.fontSize}px "${settings.font}"`).catch(console.error);
+
+const first = createPane(settings.shell as Shell, settings.colour);
 root = {pane: first.id};
 focused = first.id;
 render();

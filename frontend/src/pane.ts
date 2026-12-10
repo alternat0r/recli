@@ -5,19 +5,36 @@ import {FitAddon} from '@xterm/addon-fit';
 
 import {Close, Resize, Start, Write} from '../wailsjs/go/main/App';
 import {ClipboardSetText} from '../wailsjs/runtime/runtime';
-import {colourNames, theme, type Colour, type Look} from './theme';
+import {applyColour, presets, swatch, theme} from './theme';
 
 export type Shell = 'powershell' | 'cmd';
 const shellNames: Record<Shell, string> = {powershell: 'PowerShell', cmd: 'Command Prompt'};
-export type LookChange = {colour: Colour} | {toggleEffect: true};
-export type Action = 'split-right' | 'split-down' | 'zoom' | 'close';
+export type Action = 'splitRight' | 'splitDown' | 'zoom' | 'close';
 
 const buttons: [Action, string, string][] = [
-    ['split-right', '◫', 'Split right (Alt+Shift+Plus)'],
-    ['split-down', '⊟', 'Split down (Alt+Shift+Minus)'],
-    ['zoom', '⛶', 'Zoom (Alt+Shift+Z)'],
-    ['close', '✕', 'Close pane (Ctrl+Shift+W)'],
+    ['splitRight', '◫', 'Split right'],
+    ['splitDown', '⊟', 'Split down'],
+    ['zoom', '⛶', 'Zoom'],
+    ['close', '✕', 'Close pane'],
 ];
+
+// What a pane needs from the settings.
+export interface PaneSettings {
+    font: string;
+    fontSize: number;
+    keys: Record<string, string>;
+}
+
+// What a pane asks of the window.
+export interface PaneEvents {
+    action(action: Action): void;
+    shell(shell: Shell): void;
+    colour(colour: string): void;
+    toggleEffect(): void;
+    editSettings(): void;
+}
+
+const keyHint = (keys: string | undefined) => (keys ? ` (${keys})` : '');
 
 // Every started shell gets a new number, so late output from an old one is ignored.
 let nextSession = 0;
@@ -34,12 +51,10 @@ export class Pane {
     private readonly picker = document.createElement('select');
     private readonly body = document.createElement('div');
     private readonly lookMenu = document.createElement('select');
-    private readonly terminal = new Terminal({
-        // VT323 has no box-drawing characters; those come from Cascadia Mono.
-        fontFamily: 'VT323, "Cascadia Mono", Consolas, monospace',
-        fontSize: 20,
-        cursorBlink: true,
-    });
+    private readonly colourPicker = document.createElement('input');
+    private effect = true;
+    colour: string;
+    private readonly terminal: Terminal;
     private readonly fit = new FitAddon();
     private readonly observer = new ResizeObserver(() => this.refit());
     // Calls to Go run concurrently, so chain them to keep keystrokes in order.
@@ -47,15 +62,17 @@ export class Pane {
 
     readonly id: number;
 
-    constructor(
-        id: number,
-        shell: Shell,
-        onAction: (action: Action) => void,
-        onShell: (shell: Shell) => void,
-        onLook: (change: LookChange) => void,
-    ) {
+    constructor(id: number, shell: Shell, colour: string, settings: PaneSettings, events: PaneEvents) {
         this.id = id;
         this.shell = shell;
+        this.colour = colour;
+        this.terminal = new Terminal({
+            // Characters the chosen font lacks, such as box drawing in VT323,
+            // come from Cascadia Mono.
+            fontFamily: `"${settings.font.replace(/["\\]/g, '')}", "Cascadia Mono", Consolas, monospace`,
+            fontSize: settings.fontSize,
+            cursorBlink: true,
+        });
         this.element.className = 'pane';
         this.body.className = 'terminal';
 
@@ -64,7 +81,7 @@ export class Pane {
         this.picker.value = shell;
         this.picker.addEventListener('change', () => {
             this.shell = this.picker.value as Shell;
-            onShell(this.shell);
+            events.shell(this.shell);
             this.showLabel();
             this.start();
             this.focus();
@@ -72,7 +89,7 @@ export class Pane {
 
         const header = document.createElement('header');
         this.label.className = 'label';
-        this.label.title = 'Double-click or press F2 to rename';
+        this.label.title = 'Double-click to rename' + keyHint(settings.keys.rename);
         this.label.addEventListener('dblclick', () => this.rename());
         this.showLabel();
         // Clicking the bar itself puts the keyboard back in this pane's terminal.
@@ -84,22 +101,37 @@ export class Pane {
         header.append(this.label, this.picker);
 
         this.lookMenu.className = 'look';
-        this.lookMenu.title = 'Colour and retro effect, for all panes';
+        this.lookMenu.title = 'Colour of this pane, retro effect and settings';
         this.lookMenu.addEventListener('change', () => {
             const value = this.lookMenu.value;
-            onLook(value === 'effect' ? {toggleEffect: true} : {colour: value as Colour});
+            if (value === 'effect') events.toggleEffect();
+            else if (value === 'settings') events.editSettings();
+            else {
+                this.setColour(value);
+                events.colour(value);
+            }
+            this.showLook();
             this.focus();
         });
-        header.append(this.lookMenu);
+
+        this.colourPicker.type = 'color';
+        this.colourPicker.title = 'Pick any colour for this pane';
+        // "input" previews while picking; "change" is the final choice.
+        this.colourPicker.addEventListener('input', () => this.setColour(this.colourPicker.value));
+        this.colourPicker.addEventListener('change', () => {
+            events.colour(this.colour);
+            this.focus();
+        });
+        header.append(this.colourPicker, this.lookMenu);
         for (const [action, glyph, title] of buttons) {
             const button = document.createElement('button');
             button.textContent = glyph;
-            button.title = title;
-            button.dataset.action = action;
-            button.addEventListener('click', () => onAction(action));
+            button.title = title + keyHint(settings.keys[action]);
+            button.addEventListener('click', () => events.action(action));
             header.append(button);
         }
         this.element.append(header, this.body);
+        this.setColour(colour);
     }
 
     // open draws the terminal and starts the shell. The element must be on the page.
@@ -120,14 +152,30 @@ export class Pane {
         this.start();
     }
 
-    // setLook recolours the terminal and keeps this pane's menu in step.
-    setLook(look: Look) {
-        this.terminal.options.theme = theme(look.colour);
-        this.lookMenu.replaceChildren(
-            ...Object.entries(colourNames).map(([value, name]) => new Option(name, value)),
-            new Option(look.effect ? 'Turn retro effect off' : 'Turn retro effect on', 'effect'),
+    // setColour recolours this pane only: terminal and title bar.
+    setColour(colour: string) {
+        this.colour = colour;
+        this.terminal.options.theme = theme(colour);
+        applyColour(this.element, colour);
+        this.showLook();
+    }
+
+    // setEffect updates the menu text. The effect itself covers the whole window.
+    setEffect(effect: boolean) {
+        this.effect = effect;
+        this.showLook();
+    }
+
+    private showLook() {
+        const options = Object.entries(presets).map(([value, preset]) => new Option(preset.name, value));
+        if (!Object.hasOwn(presets, this.colour)) options.push(new Option('Custom', this.colour));
+        options.push(
+            new Option(this.effect ? 'Turn retro effect off' : 'Turn retro effect on', 'effect'),
+            new Option('Edit settings…', 'settings'),
         );
-        this.lookMenu.value = look.colour;
+        this.lookMenu.replaceChildren(...options);
+        this.lookMenu.value = this.colour;
+        this.colourPicker.value = swatch(this.colour);
     }
 
     focus() {

@@ -6,6 +6,26 @@ export function Close(arg1) {
   return window['go']['main']['App']['Close'](arg1);
 }
 
+export function EditSettings() {
+  return window['go']['main']['App']['EditSettings']();
+}
+
+export function Preferences() {
+  return window['go']['main']['App']['Preferences']();
+}
+
+export function RememberColour(arg1) {
+  return window['go']['main']['App']['RememberColour'](arg1);
+}
+
+export function RememberEffect(arg1) {
+  return window['go']['main']['App']['RememberEffect'](arg1);
+}
+
+export function RememberShell(arg1) {
+  return window['go']['main']['App']['RememberShell'](arg1);
+}
+
 export function Resize(arg1, arg2, arg3) {
   return window['go']['main']['App']['Resize'](arg1, arg2, arg3);
 }
