@@ -127,7 +127,7 @@ func Default() Settings {
 
 		Shell:    "powershell",
 		Font:     "Cascadia Mono",
-		FontSize: 20,
+		FontSize: 16,
 		Colour:   "green",
 		Effect:   true,
 		Keys: map[string]string{
