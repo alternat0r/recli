@@ -31,6 +31,8 @@ type Settings struct {
 	RestoreSession bool `json:"restoreSession"` // offer the last layout at start
 	Banner         bool `json:"banner"`         // new terminals print who, when and where
 	RandomBanner   bool `json:"randomBanner"`   // in a different lettering each time
+	// OutputEffect animates what commands print: "off", "typing" or "decode".
+	OutputEffect string `json:"outputEffect"`
 
 	// The rest follow Windows Terminal's settings of the same kind.
 	LaunchMode  string `json:"launchMode"`  // "windowed", "maximized" or "fullscreen"
@@ -74,6 +76,7 @@ func Default() Settings {
 		History:        true,
 		RestoreSession: true,
 		Banner:         true,
+		OutputEffect:   "off",
 
 		LaunchMode: "windowed",
 		WindowSize: "normal",
@@ -185,6 +188,7 @@ func Load(path string) (Settings, error) {
 			*value = fallback
 		}
 	}
+	choice("outputEffect", &s.OutputEffect, d.OutputEffect, "off", "typing", "decode")
 	choice("launchMode", &s.LaunchMode, d.LaunchMode, "windowed", "maximized", "fullscreen")
 	choice("windowSize", &s.WindowSize, d.WindowSize, "small", "normal", "large", "huge")
 	choice("scheme", &s.Scheme, d.Scheme, "phosphor", "campbell", "oneHalfDark", "solarizedDark", "tangoDark", "vintage")

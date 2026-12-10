@@ -143,6 +143,7 @@ export namespace settings {
 	    restoreSession: boolean;
 	    banner: boolean;
 	    randomBanner: boolean;
+	    outputEffect: string;
 	    launchMode: string;
 	    windowSize: string;
 	    alwaysOnTop: boolean;
@@ -189,6 +190,7 @@ export namespace settings {
 	        this.restoreSession = source["restoreSession"];
 	        this.banner = source["banner"];
 	        this.randomBanner = source["randomBanner"];
+	        this.outputEffect = source["outputEffect"];
 	        this.launchMode = source["launchMode"];
 	        this.windowSize = source["windowSize"];
 	        this.alwaysOnTop = source["alwaysOnTop"];

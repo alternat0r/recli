@@ -260,6 +260,7 @@ export function settingsDialog(options: {
             toggle('Raise low contrast', 'highContrast');
             toggle('Retro effect', 'effect');
             toggle('CRT screen', 'crt');
+            choose('Output animation', 'outputEffect', [['off', 'Off'], ['typing', 'Typing'], ['decode', 'Hacker decode']]);
             choose('Label position', 'labelPosition', [['left', 'Top left'], ['center', 'Top centre'], ['right', 'Top right']]);
         },
         Terminal() {

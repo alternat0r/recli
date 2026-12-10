@@ -2,6 +2,7 @@
 
 import {tip} from './tooltip';
 import {Terminal} from '@xterm/xterm';
+import {Animator, type Mode} from './animate';
 import {FitAddon} from '@xterm/addon-fit';
 
 import {Close, Describe, RecordCommand, Resize, Start, Write} from '../wailsjs/go/main/App';
@@ -102,6 +103,7 @@ export class Pane {
     private editing = false; // a label's text box is open
     popped = false; // whether the pane is in a window of its own
     private held = false; // moving to a window that has no size yet
+    private readonly animator: Animator;
     private zoom = 0; // added to this pane's font size, until it closes
     private readonly unzoom = button('unzoom'); // shown while zoom is not 0
     private readonly slots = new Map<Position, HTMLElement>();
@@ -137,6 +139,12 @@ export class Pane {
         this.colour = look.colour;
         this.labels = emptyLabels(look.labelPosition);
         this.terminal = new Terminal(this.terminalOptions());
+        this.animator = new Animator({
+            write: (data, done) => this.terminal.write(data, done),
+            cursorX: () => this.terminal.buffer.active.cursorX,
+            cols: () => this.terminal.cols,
+            fullScreen: () => this.terminal.buffer.active.type === 'alternate',
+        }, () => this.outputEffect());
         this.element.className = 'pane';
         this.body.className = 'terminal';
 
@@ -252,11 +260,13 @@ export class Pane {
         this.terminal.parser.registerOscHandler(9, data => this.folderReport(data));
         this.terminal.parser.registerOscHandler(7777, data => this.commandReport(data));
         this.terminal.onData(data => {
+            this.animator.typed(data);
             if (data === '\r' && this.shell === 'cmd' && this.running) this.noteEntered();
             const session = this.session;
             this.send(() => Write(session, data));
         });
         this.terminal.onResize(({cols, rows}) => {
+            this.animator.flush(); // stand-ins would be left where lines moved
             const session = this.session;
             this.send(() => Resize(session, cols, rows));
         });
@@ -272,6 +282,7 @@ export class Pane {
         this.stop();
         const session = this.session = ++nextSession;
         const {cols, rows} = this.terminal;
+        this.animator.clear();
         this.terminal.reset();
         this.running = true;
         this.token = crypto.randomUUID();
@@ -335,6 +346,7 @@ export class Pane {
 
     // notice writes a line of Recli's own into the terminal.
     notice(text: string) {
+        this.animator.flush();
         this.terminal.write(`\r\n${text}\r\n`);
     }
 
@@ -643,7 +655,14 @@ export class Pane {
     }
 
     write(data: Uint8Array) {
-        this.terminal.write(data);
+        this.animator.push(data);
+    }
+
+    // Timers all but stop in a window that is not showing, so nothing is
+    // animated there.
+    private outputEffect(): Mode {
+        const hidden = this.element.ownerDocument.visibilityState === 'hidden';
+        return hidden ? 'off' : this.settings.outputEffect as Mode;
     }
 
     dispose() {
@@ -651,6 +670,7 @@ export class Pane {
         closePopover();
         this.stop();
         this.observer.disconnect();
+        this.animator.clear();
         this.terminal.dispose();
         this.element.remove();
     }
