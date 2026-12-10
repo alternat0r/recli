@@ -2,7 +2,7 @@
 
 Reincarnate Command Line Interface: a Windows terminal. See [DRAFT.md](DRAFT.md) for the plan.
 
-Version 0.16.2: split panes, each with its own shell, label and colour, in a retro look.
+Version 0.16.3: split panes, each with its own shell, label and colour, in a retro look.
 
 ## Use
 

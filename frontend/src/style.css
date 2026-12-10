@@ -964,7 +964,8 @@ header {
 /* CRT screen, off unless chosen: scanlines, a colour mask, colour fringes and a
    faint flicker, evenly to the edges of the pane, with no frame or shading. The picture itself is not bent, as that
    would put the mouse out of step with the text. */
-.crt .xterm-rows {
+.crt .xterm-rows,
+.crt .label-bar .label {
     text-shadow:
         -1px 0 rgb(255 40 90 / 45%),
         1px 0 rgb(40 150 255 / 45%),
@@ -981,10 +982,11 @@ header {
     padding: max(8px, var(--padding, 0px));
 }
 
-.crt .terminal::before {
+/* One screen from under the title bar down, labels and all. */
+.crt .pane::before {
     content: "";
     position: absolute;
-    inset: 0;
+    inset: 28px 0 0;
     z-index: 20;
     pointer-events: none;
     background:
