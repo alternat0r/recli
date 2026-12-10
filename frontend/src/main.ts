@@ -3,7 +3,7 @@
 import '@xterm/xterm/css/xterm.css';
 import './style.css';
 
-import {
+import {EnablePopouts, 
     CloseAsked, DefaultSettings, HasClosePassword, LoadSession, Preferences, RememberColour, RememberCRT, RememberEffect, RememberLabelPosition, RememberShell,
     SaveSession, SaveSettings, StartAsAdministrator,
 } from '../wailsjs/go/main/App';
@@ -28,6 +28,7 @@ const MIN_HEIGHT = 100;
 
 const workspace = document.getElementById('workspace')!;
 const panes = new Map<number, Pane>();
+const ownWindows = await EnablePopouts(); // panes move to windows without an address bar
 const dividers = new Map<Split, HTMLElement>();
 const popped = new Map<number, Popout>(); // panes in windows of their own, not in the layout
 let root: Node;
@@ -200,6 +201,8 @@ function sendOut(id: number) {
     Object.assign(pane.element.style, {left: '0', top: '0', width: '100%', height: '100%'});
     pane.hold();
     const popout = popOut(pane.element, {
+        id,
+        own: ownWindows,
         title: `Recli: ${pane.title()}`,
         width: Math.max(rect.width, 640),
         height: Math.max(rect.height, 400),
@@ -251,6 +254,14 @@ function bringBack(id: number) {
 
 // In a window of its own a pane has only these keys.
 function popoutShortcut(id: number, event: KeyboardEvent) {
+    // The terminal would take Alt+F4 for the shell; here it closes the window,
+    // which merges the pane back.
+    if (event.altKey && event.key === 'F4') {
+        event.preventDefault();
+        event.stopPropagation();
+        bringBack(id);
+        return;
+    }
     const target = event.target as Element;
     if (target.closest('.popover, .panel, input[type="text"], input:not([type])')) return;
     const action = (['close', 'rename', 'popout', 'fontBigger', 'fontSmaller', 'fontReset'] as const).find(name => {
@@ -512,6 +523,9 @@ EventsOn('exit', (session: number) => {
     const pane = paneRunning(session);
     if (pane) shellExited(pane);
 });
+
+// A pane's own window was closed from the taskbar or by keys.
+EventsOn('popout-close', (id: number) => bringBack(id));
 
 // The window's X was pressed.
 EventsOn('close-requested', () => {

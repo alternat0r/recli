@@ -3,9 +3,11 @@
 // shell and the code stay where they are, so nothing running is disturbed.
 
 import terminalStyles from '@xterm/xterm/css/xterm.css?inline';
+import {PopoutControl, PopoutMaximised, PopoutTitle} from '../wailsjs/go/main/App';
 import iconUrl from './assets/icon.png';
 import styles from './style.css?inline';
-import {watchTips} from './tooltip';
+import {tip, watchTips} from './tooltip';
+import {button, make} from './ui';
 
 export interface Popout {
     window: Window;
@@ -13,9 +15,43 @@ export interface Popout {
     close(): void; // closes it without calling returned
 }
 
+const BAR = 32; // the height of the title bar, as in the style sheet
+
+// titleBar is the main window's, for a window with one pane: closing it merges
+// the pane back.
+function titleBar(id: number, title: string, merge: () => void) {
+    const bar = make('div');
+    bar.id = 'titlebar';
+    const control = (kind: string, name: string, act: () => void) => {
+        const element = button(kind);
+        tip(element, name);
+        element.addEventListener('mousedown', event => event.preventDefault());
+        element.addEventListener('click', act);
+        return element;
+    };
+    const send = (action: string) => PopoutControl(id, action).catch(console.error);
+    const maximise = control('maximise', 'Maximise', () => send('maximise'));
+    bar.append(make('span', 'logo'), make('span', 'title', title),
+        control('minimise', 'Minimise', () => send('minimise')), maximise,
+        control('close', 'Close and merge back', merge));
+    // Windows does the moving, as for any title bar.
+    bar.addEventListener('mousedown', event => {
+        if (event.button !== 0 || (event.target as Element).closest('button')) return;
+        event.preventDefault();
+        send(event.detail === 2 ? 'maximise' : 'drag');
+    });
+    const resized = () => PopoutMaximised(id).then(full => {
+        maximise.classList.toggle('maximised', full);
+        tip(maximise, full ? 'Restore' : 'Maximise');
+    }).catch(console.error);
+    return {bar, resized};
+}
+
 // popOut moves element into a new window. keydown sees that window's keys, and
 // returned is called if the user closes it. null means no window could open.
 export function popOut(element: HTMLElement, options: {
+    id: number;
+    own: boolean; // Recli makes the window, so the page draws its title bar
     title: string;
     width: number;
     height: number;
@@ -23,7 +59,11 @@ export function popOut(element: HTMLElement, options: {
     resized(): void;
     returned(): void;
 }): Popout | null {
-    const view = window.open('', '', `width=${Math.round(options.width)},height=${Math.round(options.height)}`);
+    const {id, own} = options;
+    const width = Math.round(options.width);
+    const height = Math.round(options.height) + (own ? BAR : 0);
+    // The address tells the Go side which pane's window this is, and its size.
+    const view = window.open(own ? `about:blank#recli-${id}-${width}x${height}` : '', '', `width=${width},height=${height}`);
     if (!view) return null;
     const page = view.document;
     page.title = options.title;
@@ -47,6 +87,14 @@ export function popOut(element: HTMLElement, options: {
 
     page.body.append(element);
     watchTips(page);
+    if (own) {
+        element.style.top = `${BAR}px`;
+        element.style.height = `calc(100% - ${BAR}px)`;
+        const {bar, resized} = titleBar(id, options.title, options.returned);
+        page.body.prepend(bar);
+        view.addEventListener('resize', resized);
+        PopoutTitle(id, options.title).catch(console.error);
+    }
 
     let over = false;
     const finish = () => {
@@ -77,7 +125,9 @@ export function popOut(element: HTMLElement, options: {
             view.requestAnimationFrame(wait);
         }),
         close() {
-            if (finish()) view.close();
+            if (!finish()) return;
+            if (own) PopoutControl(id, 'close').catch(console.error);
+            else view.close();
         },
     };
 }

@@ -30,6 +30,10 @@ export function Describe(arg1, arg2, arg3) {
   return window['go']['main']['App']['Describe'](arg1, arg2, arg3);
 }
 
+export function EnablePopouts() {
+  return window['go']['main']['App']['EnablePopouts']();
+}
+
 export function HasClosePassword() {
   return window['go']['main']['App']['HasClosePassword']();
 }
@@ -40,6 +44,18 @@ export function History() {
 
 export function LoadSession() {
   return window['go']['main']['App']['LoadSession']();
+}
+
+export function PopoutControl(arg1, arg2) {
+  return window['go']['main']['App']['PopoutControl'](arg1, arg2);
+}
+
+export function PopoutMaximised(arg1) {
+  return window['go']['main']['App']['PopoutMaximised'](arg1);
+}
+
+export function PopoutTitle(arg1, arg2) {
+  return window['go']['main']['App']['PopoutTitle'](arg1, arg2);
 }
 
 export function Preferences() {

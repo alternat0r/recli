@@ -18,11 +18,19 @@ export function DefaultSettings():Promise<settings.Settings>;
 
 export function Describe(arg1:number,arg2:string,arg3:string):Promise<void>;
 
+export function EnablePopouts():Promise<boolean>;
+
 export function HasClosePassword():Promise<boolean>;
 
 export function History():Promise<Array<history.Record>>;
 
 export function LoadSession():Promise<string>;
+
+export function PopoutControl(arg1:number,arg2:string):Promise<void>;
+
+export function PopoutMaximised(arg1:number):Promise<boolean>;
+
+export function PopoutTitle(arg1:number,arg2:string):Promise<void>;
 
 export function Preferences():Promise<main.Preferences>;
 
