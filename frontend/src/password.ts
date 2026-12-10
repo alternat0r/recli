@@ -14,6 +14,7 @@ export function ask(options: {
     refuse?: string; // the other button, if not "Cancel"
     ready?: boolean; // Enter takes the action, as there is nothing to lose by it
     fields: string[]; // one password box for each
+    working?: string; // said while submit is busy, if it may take a while
     submit(values: string[]): Promise<string>;
 }): Promise<boolean> {
     closePopover();
@@ -49,6 +50,7 @@ export function ask(options: {
         const submit = async () => {
             if (busy) return;
             busy = true;
+            message.textContent = options.working ?? '';
             let problem: string;
             try {
                 problem = await options.submit(inputs.map(input => input.value));

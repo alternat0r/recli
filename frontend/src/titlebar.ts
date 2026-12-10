@@ -5,7 +5,9 @@ import {tip} from './tooltip';
 import {Quit, WindowIsMaximised, WindowMinimise, WindowToggleMaximise} from '../wailsjs/runtime/runtime';
 import {button, make} from './ui';
 
-export function titleBar(title: string, openHistory: () => void, openSettings: () => void) {
+// titleBar returns offer, which shows or, given '', hides the button for a
+// newer version.
+export function titleBar(title: string, openHistory: () => void, openSettings: () => void, update: () => void) {
     const bar = make('div');
     bar.id = 'titlebar';
 
@@ -17,6 +19,8 @@ export function titleBar(title: string, openHistory: () => void, openSettings: (
         element.addEventListener('click', act);
         return element;
     };
+    const upgrade = control('upgrade', 'A newer Recli is available', update);
+    upgrade.hidden = true;
     const clock = control('clock', 'History', openHistory);
     const gear = control('gear', 'Settings', openSettings);
     const minimise = control('minimise', 'Minimise', WindowMinimise);
@@ -24,7 +28,7 @@ export function titleBar(title: string, openHistory: () => void, openSettings: (
     // Quit asks first, just as the Windows close button did.
     const close = control('close', 'Close', Quit);
 
-    bar.append(make('span', 'logo'), make('span', 'title', title), clock, gear, minimise, maximise, close);
+    bar.append(make('span', 'logo'), make('span', 'title', title), upgrade, clock, gear, minimise, maximise, close);
     bar.addEventListener('mousedown', event => event.preventDefault());
     bar.addEventListener('dblclick', event => {
         if (!(event.target as Element).closest('button')) WindowToggleMaximise();
@@ -40,4 +44,8 @@ export function titleBar(title: string, openHistory: () => void, openSettings: (
     show();
 
     document.body.prepend(bar);
+    return (version: string) => {
+        upgrade.hidden = !version;
+        upgrade.textContent = `Update ${version}`;
+    };
 }

@@ -2,7 +2,7 @@
 
 Reincarnate Command Line Interface: a Windows terminal. See [DRAFT.md](DRAFT.md) for the plan.
 
-Version 0.19.0: split panes, each with its own shell, label and colour, in a retro look.
+Version 0.20.0: split panes, each with its own shell, label and colour, in a retro look.
 
 ## Use
 
@@ -143,4 +143,19 @@ icon by the clock, perhaps behind the **^** arrow. A note above the clock says s
 **Settings → Appearance → Output animation** makes command output arrive as if **Typing**, or as a
 **Hacker decode** where random characters turn into the real text. What you type is never delayed, any
 key shows the rest at once, and very large output and full-screen programs are not animated.
+
+## Updates
+
+Recli looks at the latest release of [alternat0r/recli](https://github.com/alternat0r/recli) when it
+starts and once a day. If it is newer, an **Update** button appears in the title bar; nothing is
+downloaded or installed until you choose to. Turn the check off, or run it by hand, under
+**Settings → Startup**. The repository must be public for this to work.
+
+### Publishing a release
+
+1. Raise `productVersion` in `wails.json`, and run `build.bat installer`.
+2. On GitHub, create a release tagged `v` and that version, such as `v0.20.0`.
+3. Attach `build/bin/recli-amd64-installer.exe` without renaming it, then publish.
+
+Drafts and pre-releases are not offered.
 

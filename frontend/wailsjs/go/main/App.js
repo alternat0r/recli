@@ -6,6 +6,10 @@ export function AutoStart() {
   return window['go']['main']['App']['AutoStart']();
 }
 
+export function CheckForUpdate() {
+  return window['go']['main']['App']['CheckForUpdate']();
+}
+
 export function ChooseFolder() {
   return window['go']['main']['App']['ChooseFolder']();
 }
@@ -40,6 +44,10 @@ export function HasClosePassword() {
 
 export function History() {
   return window['go']['main']['App']['History']();
+}
+
+export function InstallUpdate(arg1) {
+  return window['go']['main']['App']['InstallUpdate'](arg1);
 }
 
 export function LoadSession() {
@@ -116,6 +124,14 @@ export function Start(arg1) {
 
 export function StartAsAdministrator(arg1) {
   return window['go']['main']['App']['StartAsAdministrator'](arg1);
+}
+
+export function UpdatesAvailable() {
+  return window['go']['main']['App']['UpdatesAvailable']();
+}
+
+export function Version() {
+  return window['go']['main']['App']['Version']();
 }
 
 export function Write(arg1, arg2) {

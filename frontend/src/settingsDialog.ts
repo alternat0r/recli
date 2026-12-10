@@ -38,6 +38,8 @@ export function settingsDialog(options: {
     defaults(): Promise<Settings>;
     save(next: Settings): Promise<void>;
     closed(): void;
+    version: string;
+    checkForUpdate(): Promise<string>; // says what was found
 }) {
     let draft: Settings = structuredClone(options.current);
     // Starting with Windows is kept by Windows, not in the settings file.
@@ -215,6 +217,13 @@ export function settingsDialog(options: {
             toggle('Always on top', 'alwaysOnTop');
             toggle('Minimise to tray', 'minimiseToTray');
             toggle('Offer to restore session', 'restoreSession');
+            toggle('Check for updates', 'checkUpdates');
+            const check = button('plain', 'Check now');
+            check.addEventListener('click', async () => {
+                message.textContent = 'Checking…';
+                message.textContent = await options.checkForUpdate();
+            });
+            row(`Version ${options.version}`, check);
             toggle('Banner in new terminals', 'banner');
             toggle('Random banner style', 'randomBanner');
         },

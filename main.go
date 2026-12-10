@@ -47,6 +47,7 @@ func main() {
 		BackgroundColour: &options.RGBA{R: 0, G: 0, B: 0, A: 255},
 		OnStartup: func(ctx context.Context) {
 			app.startup(ctx)
+			go removeOldDownloads()
 			app.startTray(title)
 		},
 		OnBeforeClose: app.beforeClose,

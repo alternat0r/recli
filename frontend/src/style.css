@@ -1350,3 +1350,31 @@ body.popout {
     opacity: 1;
 }
 
+/* A newer version is waiting. */
+#titlebar button.upgrade {
+    width: auto;
+    padding: 0 10px;
+    margin-right: 6px;
+    height: 22px;
+    align-self: center;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    font: 15px/18px VT323, "Cascadia Mono", monospace;
+    white-space: nowrap;
+}
+
+#titlebar button.upgrade::before {
+    content: none;
+}
+
+#titlebar button.upgrade[hidden] {
+    display: none;
+}
+
+/* Release notes keep their lines. */
+.quit .box > p:not(.message) {
+    white-space: pre-line;
+    max-height: 40vh;
+    overflow: auto;
+}
+

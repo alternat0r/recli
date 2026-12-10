@@ -3,7 +3,7 @@
 import '@xterm/xterm/css/xterm.css';
 import './style.css';
 
-import {EnablePopouts, 
+import {EnablePopouts, CheckForUpdate, InstallUpdate, UpdatesAvailable, Version,
     CloseAsked, DefaultSettings, HasClosePassword, LoadSession, Preferences, RememberColour, RememberCRT, RememberEffect, RememberLabelPosition, RememberShell,
     SaveSession, SaveSettings, StartAsAdministrator,
 } from '../wailsjs/go/main/App';
@@ -40,7 +40,35 @@ let rects = new Map<number, Rect>();
 watchTips(document);
 const {settings, problem, admin, startShell, home} = await Preferences();
 host.admin = admin;
-titleBar(admin ? 'Recli (Administrator)' : 'Recli', () => openHistory(), () => openSettings().catch(report));
+const offerUpdate = titleBar(admin ? 'Recli (Administrator)' : 'Recli', () => openHistory(),
+    () => openSettings().catch(report), () => installUpdate().catch(report));
+
+const [version, updatable] = await Promise.all([Version(), UpdatesAvailable()]);
+let newer: {version: string; notes: string} | undefined;
+
+// findUpdate looks for a newer release and says what it found.
+async function findUpdate(): Promise<string> {
+    if (!updatable) return 'This build has no place to get updates from.';
+    const found = await CheckForUpdate();
+    newer = found.version ? found : undefined;
+    offerUpdate(found.version);
+    return found.version ? `Version ${found.version} is available: use the button in the title bar.` : 'Recli is up to date.';
+}
+
+async function installUpdate() {
+    if (!newer || settingsOpen || document.querySelector('.quit')) return;
+    const locked = await HasClosePassword();
+    saveSession();
+    await ask({
+        title: `Install Recli ${newer.version}?`,
+        text: `${newer.notes ? `${newer.notes}\n\n` : ''}Recli will close, ending everything in its panes, and the installer will open.`,
+        action: 'Download and install',
+        fields: locked ? ['Password'] : [],
+        working: 'Downloading…',
+        submit: async ([password = '']) => await InstallUpdate(password) ? '' : 'Wrong password.',
+    });
+    panes.get(focused)?.focus();
+}
 let effect = settings.effect;
 
 // Problems go in a bar, as shell output would wipe a message in the terminal.
@@ -399,6 +427,8 @@ async function openSettings() {
         current,
         problem,
         defaults: DefaultSettings,
+        version,
+        checkForUpdate: () => findUpdate().catch(error => `Could not check: ${String(error).replace(/^Error: /, '')}`),
         save: async next => {
             await SaveSettings(next);
             await apply(next);
@@ -533,6 +563,13 @@ EventsOn('close-requested', () => {
     saveSession();
     confirmQuit().catch(report);
 });
+
+// Looking quietly: being offline, or nothing published yet, is not worth saying.
+const lookQuietly = async () => {
+    if (updatable && (await Preferences()).settings.checkUpdates) await findUpdate();
+};
+lookQuietly().catch(console.warn);
+setInterval(() => lookQuietly().catch(console.warn), 24 * 60 * 60 * 1000);
 
 if (problem) report(problem);
 else if (unusable.length) report(`Key bindings not understood in the settings file: ${unusable.join(', ')}`);

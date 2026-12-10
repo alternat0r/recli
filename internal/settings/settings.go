@@ -31,6 +31,8 @@ type Settings struct {
 	RestoreSession bool `json:"restoreSession"` // offer the last layout at start
 	Banner         bool `json:"banner"`         // new terminals print who, when and where
 	RandomBanner   bool `json:"randomBanner"`   // in a different lettering each time
+	// CheckUpdates looks for a newer release at startup and once a day.
+	CheckUpdates bool `json:"checkUpdates"`
 	// OutputEffect animates what commands print: "off", "typing" or "decode".
 	OutputEffect string `json:"outputEffect"`
 
@@ -77,6 +79,7 @@ func Default() Settings {
 		RestoreSession: true,
 		Banner:         true,
 		OutputEffect:   "off",
+		CheckUpdates:   true,
 
 		LaunchMode: "windowed",
 		WindowSize: "normal",

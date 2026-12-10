@@ -123,6 +123,20 @@ export namespace main {
 		    return a;
 		}
 	}
+	export class Update {
+	    version: string;
+	    notes: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Update(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.version = source["version"];
+	        this.notes = source["notes"];
+	    }
+	}
 
 }
 
@@ -143,6 +157,7 @@ export namespace settings {
 	    restoreSession: boolean;
 	    banner: boolean;
 	    randomBanner: boolean;
+	    checkUpdates: boolean;
 	    outputEffect: string;
 	    launchMode: string;
 	    windowSize: string;
@@ -190,6 +205,7 @@ export namespace settings {
 	        this.restoreSession = source["restoreSession"];
 	        this.banner = source["banner"];
 	        this.randomBanner = source["randomBanner"];
+	        this.checkUpdates = source["checkUpdates"];
 	        this.outputEffect = source["outputEffect"];
 	        this.launchMode = source["launchMode"];
 	        this.windowSize = source["windowSize"];
