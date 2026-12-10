@@ -40,7 +40,15 @@
 
 ## Install
 
-Download `recli-amd64-installer.exe` from the [latest release](https://github.com/alternat0r/recli/releases/latest), or [build it](#build). Recli needs 64-bit Windows 10 (1809 or later) or Windows 11. The installer is not code-signed, so Windows may warn you.
+In PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/alternat0r/recli/main/install.ps1 | iex
+```
+
+[The script](install.ps1) downloads the latest release, checks it against GitHub's SHA-256 fingerprint and runs the installer; Windows asks before anything is installed. Close Recli first if you have it open. Running a script straight from the internet means trusting it, so read it first if you like.
+
+Or download `recli-amd64-installer.exe` from the [latest release](https://github.com/alternat0r/recli/releases/latest), or [build it](#build). Recli needs 64-bit Windows 10 (1809 or later) or Windows 11. The installer is not code-signed, so Windows may warn you.
 
 ## Keys
 
@@ -93,7 +101,7 @@ You need [Go](https://go.dev/dl/), [Node.js](https://nodejs.org/) and Wails (`go
 2. On GitHub, create a release tagged `v` plus that version, such as `v1.0.0`.
 3. Attach `build/bin/recli-amd64-installer.exe` without renaming it, and publish.
 
-Installed copies then offer the update. Drafts and pre-releases are ignored, and the repository must be public.
+Installed copies then offer the update, and the `irm` line installs it. Drafts and pre-releases are ignored, and the repository must be public.
 
 ## Licence
 
