@@ -35,7 +35,9 @@ type Settings struct {
 	LaunchMode  string `json:"launchMode"`  // "windowed", "maximized" or "fullscreen"
 	WindowSize  string `json:"windowSize"`  // "small", "normal", "large" or "huge"
 	AlwaysOnTop bool   `json:"alwaysOnTop"` // keep the window above others
-	StartFolder string `json:"startFolder"` // where shells start; "" is the home folder
+	// MinimiseToTray hides a minimised window, leaving an icon by the clock.
+	MinimiseToTray bool   `json:"minimiseToTray"`
+	StartFolder    string `json:"startFolder"` // where shells start; "" is the home folder
 
 	RightClickPaste    bool   `json:"rightClickPaste"`    // right-click with nothing selected pastes
 	WarnMultiLinePaste bool   `json:"warnMultiLinePaste"` // ask before pasting several lines

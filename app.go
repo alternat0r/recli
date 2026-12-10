@@ -33,6 +33,7 @@ type App struct {
 	startShell  string      // the shell this window was opened for, if one was named
 	keepHistory atomic.Bool // commands and terminals are being recorded
 	showBanner  atomic.Bool // new terminals print the banner
+	toTray      atomic.Bool // minimising hides the window by the clock
 }
 
 func NewApp() *App {

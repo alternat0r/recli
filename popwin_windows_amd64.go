@@ -289,15 +289,17 @@ func newWindowRequested(args uintptr) {
 
 const popClass = "RecliPane"
 
+// windowClass is what Windows is told about a kind of window.
+type windowClass struct {
+	size, style                        uint32
+	procedure                          uintptr
+	classExtra, windowExtra            int32
+	instance, icon, cursor, background uintptr
+	menu, name                         *uint16
+	smallIcon                          uintptr
+}
+
 func registerPopClass() error {
-	type windowClass struct {
-		size, style                        uint32
-		procedure                          uintptr
-		classExtra, windowExtra            int32
-		instance, icon, cursor, background uintptr
-		menu, name                         *uint16
-		smallIcon                          uintptr
-	}
 	var instance windows.Handle
 	if err := windows.GetModuleHandleEx(0, nil, &instance); err != nil {
 		return err

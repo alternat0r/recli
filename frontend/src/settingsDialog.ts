@@ -213,6 +213,7 @@ export function settingsDialog(options: {
             choose('Window opens', 'launchMode', [['windowed', 'In a window'], ['maximized', 'Maximised'], ['fullscreen', 'Full screen']]);
             choose('Window size', 'windowSize', [['small', 'Small (800 × 600)'], ['normal', 'Normal (1024 × 768)'], ['large', 'Large (1280 × 900)'], ['huge', 'Very large (1600 × 1000)']]);
             toggle('Always on top', 'alwaysOnTop');
+            toggle('Minimise to tray', 'minimiseToTray');
             toggle('Offer to restore session', 'restoreSession');
             toggle('Banner in new terminals', 'banner');
         },

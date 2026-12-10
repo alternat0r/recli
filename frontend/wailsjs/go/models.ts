@@ -145,6 +145,7 @@ export namespace settings {
 	    launchMode: string;
 	    windowSize: string;
 	    alwaysOnTop: boolean;
+	    minimiseToTray: boolean;
 	    startFolder: string;
 	    rightClickPaste: boolean;
 	    warnMultiLinePaste: boolean;
@@ -189,6 +190,7 @@ export namespace settings {
 	        this.launchMode = source["launchMode"];
 	        this.windowSize = source["windowSize"];
 	        this.alwaysOnTop = source["alwaysOnTop"];
+	        this.minimiseToTray = source["minimiseToTray"];
 	        this.startFolder = source["startFolder"];
 	        this.rightClickPaste = source["rightClickPaste"];
 	        this.warnMultiLinePaste = source["warnMultiLinePaste"];

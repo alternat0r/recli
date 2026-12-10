@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"embed"
 	"os"
 
@@ -44,10 +45,16 @@ func main() {
 		AlwaysOnTop:      chosen.AlwaysOnTop,
 		AssetServer:      &assetserver.Options{Assets: assets},
 		BackgroundColour: &options.RGBA{R: 0, G: 0, B: 0, A: 255},
-		OnStartup:        app.startup,
-		OnBeforeClose:    app.beforeClose,
-		OnShutdown:       app.shutdown,
-		Bind:             []interface{}{app},
+		OnStartup: func(ctx context.Context) {
+			app.startup(ctx)
+			app.startTray(title)
+		},
+		OnBeforeClose: app.beforeClose,
+		OnShutdown: func(ctx context.Context) {
+			stopTray()
+			app.shutdown(ctx)
+		},
+		Bind: []interface{}{app},
 	})
 	if err != nil {
 		println("Error:", err.Error())

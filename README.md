@@ -2,7 +2,7 @@
 
 Reincarnate Command Line Interface: a Windows terminal. See [DRAFT.md](DRAFT.md) for the plan.
 
-Version 0.16.4: split panes, each with its own shell, label and colour, in a retro look.
+Version 0.17.0: split panes, each with its own shell, label and colour, in a retro look.
 
 ## Use
 
@@ -130,4 +130,10 @@ font, spacing and padding. **Terminal** has the cursor, scrollback, scrollbar, b
 a shell ends. **Ctrl+Plus**, **Ctrl+Minus**, **Ctrl+0** or Ctrl+wheel size one pane's text; a small button
 in its corner shows the size and puts it back.
 Tabs, custom shell profiles, search, see-through windows and background pictures are not there.
+
+## Minimise to the system tray
+
+Turn on **Settings → Startup → Minimise to tray**. Minimising then hides the window and puts Recli's
+icon by the clock, perhaps behind the **^** arrow. Click it to bring the window back, or right-click for
+**Show Recli** and **Quit Recli**. Shells keep running while the window is hidden.
 
