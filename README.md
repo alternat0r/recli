@@ -49,8 +49,8 @@ The font is VT323 ([licence](frontend/src/assets/VT323-OFL.txt)), with Cascadia 
 
 Needs Go, Node and the Wails command line tool (`go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2`).
 
-    wails build        # writes build/bin/recli.exe
-    wails build -nsis  # also writes the installer; needs NSIS, with makensis on PATH
-    wails dev          # run with live reload
-    go test ./...
-    npm test --prefix frontend
+    build.bat             # writes build\bin\recli.exe
+    build.bat installer   # also writes the installer; needs NSIS
+    build.bat test        # builds, then runs all tests
+
+`wails dev` runs the app with live reload.
