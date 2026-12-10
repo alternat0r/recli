@@ -22,6 +22,7 @@ const actions: [string, string][] = [
     ['zoom', 'Zoom pane'],
     ['close', 'Close pane'],
     ['fullscreen', 'Full screen'],
+    ['history', 'History'],
 ];
 
 export function settingsDialog(options: {
@@ -62,7 +63,7 @@ export function settingsDialog(options: {
         line.append(make('span', 'name', name), ...controls);
         content.append(line);
     };
-    const toggle = (name: string, key: 'confirmClose' | 'copyOnSelect' | 'effect' | 'crt') => {
+    const toggle = (name: string, key: 'confirmClose' | 'copyOnSelect' | 'effect' | 'crt' | 'history' | 'restoreSession') => {
         const input = make('input');
         input.type = 'checkbox';
         input.checked = draft[key];
@@ -160,6 +161,8 @@ export function settingsDialog(options: {
         toggle('Ask before closing', 'confirmClose');
         passwordRow();
         toggle('Copy highlighted text', 'copyOnSelect');
+        toggle('Keep command history', 'history');
+        toggle('Offer to restore session', 'restoreSession');
 
         section('Appearance');
         const fonts = terminalFonts.includes(draft.font) ? terminalFonts : [...terminalFonts, draft.font];

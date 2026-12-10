@@ -1,10 +1,96 @@
+export namespace history {
+	
+	export class Record {
+	    time: string;
+	    kind: string;
+	    pane: number;
+	    label?: string;
+	    shell: string;
+	    folder?: string;
+	    command?: string;
+	    seconds?: number;
+	    failed?: boolean;
+	    exitCode?: number;
+	    admin?: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new Record(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.time = source["time"];
+	        this.kind = source["kind"];
+	        this.pane = source["pane"];
+	        this.label = source["label"];
+	        this.shell = source["shell"];
+	        this.folder = source["folder"];
+	        this.command = source["command"];
+	        this.seconds = source["seconds"];
+	        this.failed = source["failed"];
+	        this.exitCode = source["exitCode"];
+	        this.admin = source["admin"];
+	    }
+	}
+
+}
+
 export namespace main {
 	
+	export class Command {
+	    command: string;
+	    folder: string;
+	    started: string;
+	    seconds: number;
+	    failed: boolean;
+	    exitCode: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new Command(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.command = source["command"];
+	        this.folder = source["folder"];
+	        this.started = source["started"];
+	        this.seconds = source["seconds"];
+	        this.failed = source["failed"];
+	        this.exitCode = source["exitCode"];
+	    }
+	}
+	export class Launch {
+	    id: number;
+	    pane: number;
+	    label: string;
+	    shell: string;
+	    folder: string;
+	    token: string;
+	    cols: number;
+	    rows: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new Launch(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.pane = source["pane"];
+	        this.label = source["label"];
+	        this.shell = source["shell"];
+	        this.folder = source["folder"];
+	        this.token = source["token"];
+	        this.cols = source["cols"];
+	        this.rows = source["rows"];
+	    }
+	}
 	export class Preferences {
 	    settings: settings.Settings;
 	    problem: string;
 	    admin: boolean;
 	    startShell: string;
+	    home: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Preferences(source);
@@ -16,6 +102,7 @@ export namespace main {
 	        this.problem = source["problem"];
 	        this.admin = source["admin"];
 	        this.startShell = source["startShell"];
+	        this.home = source["home"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -52,6 +139,8 @@ export namespace settings {
 	    confirmClose: boolean;
 	    labelPosition: string;
 	    copyOnSelect: boolean;
+	    history: boolean;
+	    restoreSession: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new Settings(source);
@@ -69,6 +158,8 @@ export namespace settings {
 	        this.confirmClose = source["confirmClose"];
 	        this.labelPosition = source["labelPosition"];
 	        this.copyOnSelect = source["copyOnSelect"];
+	        this.history = source["history"];
+	        this.restoreSession = source["restoreSession"];
 	    }
 	}
 

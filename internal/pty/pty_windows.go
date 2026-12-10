@@ -22,7 +22,7 @@ type PTY struct {
 }
 
 // Start runs the program at path in dir with a console of cols by rows.
-func Start(path, dir string, cols, rows int) (*PTY, error) {
+func Start(path, dir string, cols, rows int, args ...string) (*PTY, error) {
 	size, err := coord(cols, rows)
 	if err != nil {
 		return nil, err
@@ -51,7 +51,7 @@ func Start(path, dir string, cols, rows int) (*PTY, error) {
 		return nil, fmt.Errorf("create pseudo console: %w", err)
 	}
 
-	process, err := spawn(path, dir, p.console)
+	process, err := spawn(append([]string{path}, args...), dir, p.console)
 	if err != nil {
 		p.Close()
 		return nil, fmt.Errorf("start %s: %w", path, err)
@@ -67,7 +67,7 @@ func Start(path, dir string, cols, rows int) (*PTY, error) {
 	return p, nil
 }
 
-func spawn(path, dir string, console windows.Handle) (windows.Handle, error) {
+func spawn(command []string, dir string, console windows.Handle) (windows.Handle, error) {
 	attributes, err := windows.NewProcThreadAttributeList(1)
 	if err != nil {
 		return 0, err
@@ -87,7 +87,7 @@ func spawn(path, dir string, console windows.Handle) (windows.Handle, error) {
 	// Stops the program inheriting redirected handles from our own process.
 	startup.Flags = windows.STARTF_USESTDHANDLES
 
-	commandLine, err := windows.UTF16PtrFromString(windows.EscapeArg(path))
+	commandLine, err := windows.UTF16PtrFromString(windows.ComposeCommandLine(command))
 	if err != nil {
 		return 0, err
 	}

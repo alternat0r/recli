@@ -1043,3 +1043,90 @@ input:disabled {
     opacity: 1;
 }
 
+/* The history, over the whole window. */
+#titlebar .clock::before {
+    width: 16px;
+    height: 16px;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='6.5'/%3E%3Cpath d='M8 4.5V8l2.5 1.5'/%3E%3C/svg%3E");
+}
+
+.mark.search {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='M10.5 10.5L14 14'/%3E%3C/svg%3E");
+}
+
+.settings.history .box {
+    width: 760px;
+    height: 100%;
+}
+
+.history .only {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.history .entries {
+    flex: 1;
+    min-height: 0;
+    margin-top: 8px;
+    border-top: 1px solid var(--line);
+}
+
+.history .entry {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 6px 4px;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--phosphor) 20%, var(--screen));
+    border-radius: 0;
+    text-align: left;
+}
+
+.history .entry.event {
+    opacity: 0.65;
+}
+
+.history .head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+.history .tag {
+    padding: 0 6px;
+    border: 1px solid #ffb000;
+    border-radius: 3px;
+    color: #ffb000;
+}
+
+.history .tag.failed {
+    border-color: #ff6b5f;
+    color: #ff6b5f;
+}
+
+.history .what {
+    margin: 2px 0;
+    font: 13px/1.4 "Cascadia Mono", Consolas, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.history .details {
+    overflow: hidden;
+    font-size: 11px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    opacity: 0.6;
+}
+
+/* The message must show over the screen it was copied from. */
+#toast {
+    z-index: 65;
+}
+

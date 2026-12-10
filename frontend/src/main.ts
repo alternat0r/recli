@@ -4,16 +4,18 @@ import '@xterm/xterm/css/xterm.css';
 import './style.css';
 
 import {
-    CloseAsked, DefaultSettings, HasClosePassword, Preferences, RememberColour, RememberCRT, RememberEffect, RememberLabelPosition, RememberShell,
-    SaveSettings, StartAsAdministrator,
+    CloseAsked, DefaultSettings, HasClosePassword, LoadSession, Preferences, RememberColour, RememberCRT, RememberEffect, RememberLabelPosition, RememberShell,
+    SaveSession, SaveSettings, StartAsAdministrator,
 } from '../wailsjs/go/main/App';
 import {EventsOn, WindowFullscreen, WindowIsFullscreen, WindowUnfullscreen} from '../wailsjs/runtime/runtime';
-import {arrange, heir, neighbour, remove, split, type Node, type Rect, type Side, type Split} from './layout';
+import {arrange, heir, neighbour, panes as layoutPanes, remove, split, type Node, type Rect, type Side, type Split} from './layout';
 import {matches, parse, type Chord} from './keys';
 import {host, Pane, type Action, type PaneLook, type Position, type Shell} from './pane';
 import {settingsDialog} from './settingsDialog';
 import {applyColour} from './theme';
-import {confirmQuit} from './password';
+import {historyDialog} from './historyDialog';
+import {ask, confirmQuit} from './password';
+import * as session from './session';
 import {titleBar} from './titlebar';
 import {closePopover} from './ui';
 import type {settings as models} from '../wailsjs/go/models';
@@ -30,9 +32,9 @@ let zoomed = 0; // pane filling the window, or 0
 let nextPane = 0;
 let rects = new Map<number, Rect>();
 
-const {settings, problem, admin, startShell} = await Preferences();
+const {settings, problem, admin, startShell, home} = await Preferences();
 host.admin = admin;
-titleBar(admin ? 'Recli (Administrator)' : 'Recli', () => openSettings().catch(report));
+titleBar(admin ? 'Recli (Administrator)' : 'Recli', () => openHistory(), () => openSettings().catch(report));
 let effect = settings.effect;
 
 // Problems go in a bar, as shell output would wipe a message in the terminal.
@@ -252,6 +254,18 @@ function move(side: Side) {
 
 let settingsOpen = false;
 
+function openHistory() {
+    if (settingsOpen || document.querySelector('.quit')) return;
+    settingsOpen = true;
+    historyDialog({
+        recording: settings.history,
+        closed: () => {
+            settingsOpen = false;
+            panes.get(focused)?.focus();
+        },
+    });
+}
+
 async function openSettings() {
     if (settingsOpen || document.querySelector('.quit')) return;
     settingsOpen = true;
@@ -290,6 +304,25 @@ async function apply(next: models.Settings) {
         pane.applySettings();
     }
     bindKeys();
+    // Turning the offer off also forgets what was kept for it.
+    if (!next.restoreSession) {
+        lastSession = '';
+        await SaveSession('');
+    }
+}
+
+// The layout is saved as it changes, so that it is there to offer again even
+// after Recli was ended without warning. Not before the question at start has
+// been answered, or the old one would be lost.
+let keeping = false;
+let lastSession = '';
+
+function saveSession() {
+    if (!keeping || !settings.restoreSession || admin) return;
+    const text = JSON.stringify(session.save(root, id => panes.get(id)!.state()));
+    if (text === lastSession) return;
+    lastSession = text;
+    SaveSession(text).catch(console.error);
 }
 
 async function toggleFullscreen() {
@@ -312,6 +345,7 @@ const commands: Record<string, () => void> = {
     zoom: () => run('zoom', focused),
     close: () => run('close', focused),
     fullscreen: () => toggleFullscreen().catch(report),
+    history: openHistory,
 };
 
 let bindings: [Chord, () => void][] = [];
@@ -359,6 +393,7 @@ EventsOn('exit', (session: number) => {
 // The window's X was pressed.
 EventsOn('close-requested', () => {
     CloseAsked().catch(console.error);
+    saveSession();
     confirmQuit().catch(report);
 });
 
@@ -372,14 +407,47 @@ showCRT(settings.crt);
 // The terminal measures its character cells once, so the font must be ready.
 await document.fonts.load(`${settings.fontSize}px "${settings.font}"`).catch(console.error);
 
-const first = createPane({
-    shell: (startShell || settings.shell) as Shell,
-    colour: settings.colour,
-    labelPosition: settings.labelPosition as Position,
-});
-root = {pane: first.id};
-focused = first.id;
+// freshLayout is one pane with the shell and colour chosen last.
+function freshLayout(): Node {
+    const first = createPane({
+        shell: (startShell || settings.shell) as Shell,
+        colour: settings.colour,
+        labelPosition: settings.labelPosition as Position,
+    });
+    return {pane: first.id};
+}
+
+// previousLayout offers the saved session. Programs that were running are gone,
+// so only the panes, their labels and their folders come back.
+async function previousLayout(): Promise<Node | undefined> {
+    if (!settings.restoreSession || admin || startShell) return undefined;
+    const saved = session.parse(await LoadSession());
+    const fresh = {shell: settings.shell, colour: settings.colour, folder: home};
+    if (!saved || !session.worthRestoring(saved, fresh)) return undefined;
+    const count = session.saved(saved).length;
+    const wanted = await ask({
+        title: 'Restore last session?',
+        text: `${count === 1 ? '1 pane' : `${count} panes`}, with labels and folders. ` +
+            'Programs that were running are not started again.',
+        action: 'Restore',
+        refuse: 'Start fresh',
+        ready: true,
+        fields: [],
+        submit: async () => '',
+    });
+    if (!wanted) return undefined;
+    return session.restore(saved, kept => {
+        const pane = createPane(kept);
+        pane.restore(kept);
+        return pane.id;
+    });
+}
+
+root = await previousLayout() ?? freshLayout();
+focused = layoutPanes(root)[0];
 render();
-first.open();
-first.focus();
+for (const id of layoutPanes(root)) panes.get(id)!.open();
+panes.get(focused)!.focus();
 new ResizeObserver(render).observe(workspace);
+keeping = true;
+setInterval(saveSession, 2000);

@@ -7,10 +7,12 @@ import {button, closePopover, make, revealButton, textField} from './ui';
 // A question over everything else. submit runs when the first button or Enter is
 // used; it returns what is wrong, to keep the box open, or '' to close it.
 // The result is false if the question was cancelled.
-function ask(options: {
+export function ask(options: {
     title: string;
     text: string;
     action: string;
+    refuse?: string; // the other button, if not "Cancel"
+    ready?: boolean; // Enter takes the action, as there is nothing to lose by it
     fields: string[]; // one password box for each
     submit(values: string[]): Promise<string>;
 }): Promise<boolean> {
@@ -29,7 +31,7 @@ function ask(options: {
     const message = make('p', 'message');
     message.setAttribute('role', 'status');
     const accept = button('primary', options.action);
-    const cancel = button('plain', 'Cancel');
+    const cancel = button('plain', options.refuse ?? 'Cancel');
     const footer = make('div', 'footer');
     footer.append(accept, cancel);
     const box = make('div', 'box');
@@ -82,7 +84,7 @@ function ask(options: {
         });
 
         document.body.append(overlay);
-        (inputs[0] ?? cancel).focus();
+        (inputs[0] ?? (options.ready ? accept : cancel)).focus();
     });
 }
 

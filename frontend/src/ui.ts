@@ -18,7 +18,7 @@ export function button(className = '', text = '') {
 
 // textField frames a text box, with a picture of what goes in it and anything
 // that belongs at the other end.
-export function textField(input: HTMLInputElement, mark: 'tag' | 'lock' | 'colour', ...after: HTMLElement[]) {
+export function textField(input: HTMLInputElement, mark: 'tag' | 'lock' | 'colour' | 'search', ...after: HTMLElement[]) {
     const field = make('div', 'field');
     field.append(make('span', `mark ${mark}`), input, ...after);
     // A click anywhere in the frame is a click on the box, and does not leave it.

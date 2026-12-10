@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+
 	"recli/internal/settings"
 )
 
@@ -11,12 +13,14 @@ type Preferences struct {
 	Admin    bool              `json:"admin"`   // this window runs as administrator
 	// StartShell is the shell this window was opened for. It is not saved.
 	StartShell string `json:"startShell"`
+	Home       string `json:"home"` // where shells start by default
 }
 
 // Preferences reads the settings file.
 func (a *App) Preferences() Preferences {
 	p := a.readSettings()
 	p.Admin, p.StartShell = isAdmin(), a.startShell
+	p.Home, _ = os.UserHomeDir()
 	return p
 }
 
@@ -27,6 +31,7 @@ func (a *App) readSettings() Preferences {
 	}
 	loaded, err := settings.Load(path)
 	a.confirmClose.Store(loaded.ConfirmClose)
+	a.keepHistory.Store(loaded.History)
 	if err != nil {
 		return Preferences{Settings: loaded, Problem: err.Error()}
 	}
@@ -71,5 +76,6 @@ func (a *App) SaveSettings(next settings.Settings) error {
 		return err
 	}
 	a.confirmClose.Store(next.ConfirmClose)
+	a.keepHistory.Store(next.History)
 	return nil
 }

@@ -6,11 +6,14 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
+	"recli/internal/history"
 	"recli/internal/pty"
 )
 
@@ -21,17 +24,20 @@ type App struct {
 
 	mu       sync.Mutex
 	sessions map[int]*pty.PTY
+	info     map[int]*paneInfo // for the history, by the same ids
 
 	confirmClose atomic.Bool // ask before the window closes
 	quitting     atomic.Bool // the app is closing itself, so do not ask
 	unanswered   atomic.Bool // the web side was told to ask and has not yet
 
-	startShell string // the shell this window was opened for, if one was named
+	startShell  string      // the shell this window was opened for, if one was named
+	keepHistory atomic.Bool // commands and terminals are being recorded
 }
 
 func NewApp() *App {
-	a := &App{sessions: map[int]*pty.PTY{}}
+	a := &App{sessions: map[int]*pty.PTY{}, info: map[int]*paneInfo{}}
 	a.confirmClose.Store(true)
+	a.keepHistory.Store(true)
 	return a
 }
 
@@ -84,43 +90,76 @@ func (a *App) startup(ctx context.Context) {
 
 func (a *App) shutdown(context.Context) {
 	a.mu.Lock()
-	sessions := a.sessions
-	a.sessions = map[int]*pty.PTY{}
+	sessions, info := a.sessions, a.info
+	a.sessions, a.info = map[int]*pty.PTY{}, map[int]*paneInfo{}
 	a.mu.Unlock()
+	for _, pane := range info {
+		a.ended(*pane, "ended")
+	}
 	for _, session := range sessions {
 		session.Close()
 	}
 }
 
+// Launch is what the web side asks for when it starts a shell.
+type Launch struct {
+	ID     int    `json:"id"`
+	Pane   int    `json:"pane"`
+	Label  string `json:"label"`
+	Shell  string `json:"shell"`
+	Folder string `json:"folder"` // "" or a folder that is gone means home
+	Token  string `json:"token"`  // proves that a reported command is from the shell
+	Cols   int    `json:"cols"`
+	Rows   int    `json:"rows"`
+}
+
 // Start launches the named shell at the given size.
-func (a *App) Start(id int, shell string, cols, rows int) error {
-	path, err := shellPath(shell)
+func (a *App) Start(launch Launch) error {
+	id := launch.ID
+	path, err := shellPath(launch.Shell)
 	if err != nil {
 		return err
 	}
-	home, err := os.UserHomeDir()
+	args, err := shellArgs(launch.Shell, launch.Token)
 	if err != nil {
 		return err
 	}
-	session, err := pty.Start(path, home, cols, rows)
+	folder, err := os.UserHomeDir()
 	if err != nil {
 		return err
 	}
+	if stat, err := os.Stat(launch.Folder); err == nil && stat.IsDir() && filepath.IsAbs(launch.Folder) {
+		folder = launch.Folder
+	}
+	session, err := pty.Start(path, folder, launch.Cols, launch.Rows, args...)
+	if err != nil {
+		return err
+	}
+	info := paneInfo{pane: launch.Pane, label: launch.Label, shell: launch.Shell, folder: folder, started: time.Now()}
 
 	a.Close(id) // The id is only in use if the web side was reloaded.
 	a.mu.Lock()
 	a.sessions[id] = session
+	copied := info
+	a.info[id] = &copied
 	a.mu.Unlock()
+	a.record(info, history.Record{Time: info.started.UTC().Format(time.RFC3339), Kind: "opened"})
 	go a.forward(id, session)
 	return nil
 }
 
 // Close ends the shell with this id, if it is running.
-func (a *App) Close(id int) {
+func (a *App) Close(id int) { a.end(id, "closed") }
+
+func (a *App) end(id int, why string) {
 	a.mu.Lock()
-	session := a.sessions[id]
+	session, info := a.sessions[id], a.info[id]
 	delete(a.sessions, id)
+	delete(a.info, id)
 	a.mu.Unlock()
+	if info != nil {
+		a.ended(*info, why)
+	}
 	// Closed outside the lock: closing can wait for forward to drain the output,
 	// and forward takes the same lock.
 	if session != nil {
@@ -168,7 +207,7 @@ func (a *App) forward(id int, session *pty.PTY) {
 	}
 	// Report only a shell that ended by itself, not one we closed.
 	if a.session(id) == session {
-		a.Close(id)
+		a.end(id, "exited")
 		runtime.EventsEmit(a.ctx, "exit", id)
 	}
 }

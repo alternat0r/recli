@@ -2,7 +2,7 @@
 
 Reincarnate Command Line Interface: a Windows terminal. See [DRAFT.md](DRAFT.md) for the plan.
 
-Version 0.12.1: split panes, each with its own shell, label and colour, in a retro look.
+Version 0.13.0: split panes, each with its own shell, label and colour, in a retro look.
 
 ## Use
 
@@ -77,4 +77,24 @@ a second Recli window opens, marked **Administrator**; splits in that window are
 monitor. It is off unless you turn it on.
 
 **F11** switches full screen on and off. It can be changed under **Settings → Keys**.
+
+## Restoring the last session
+
+Recli saves the layout as you work. At the next start it offers it back: the panes, their shells,
+colours, labels and folders. It cannot bring back programs that were running, text that was on screen,
+or variables set in a shell. With two Recli windows open, the one that changed last is the one saved.
+Administrator windows are not saved. Turn it off under **Settings → Offer to restore session**.
+
+## History
+
+The clock in the title bar (or **Ctrl+Shift+H**) lists commands and terminals opening and closing,
+with time, label, shell, folder and duration. Click a command to copy it.
+
+- PowerShell reports a command when it finishes, so one still running when Recli closes is not listed.
+- Command Prompt reports nothing, so Recli reads the line you entered. It has no pass or fail result,
+  its times are approximate, and several lines pasted at once are not listed.
+- If Recli is ended without warning, no closing entry is written for its terminals.
+- Text typed into a program running in a shell is not recorded. A command typed after a space is left out.
+- It is kept as plain text in `%APPDATA%\Recli\history.jsonl`, so do not type passwords as part of a
+  command. Turn it off under **Settings → Keep command history**.
 

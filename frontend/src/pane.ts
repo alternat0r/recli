@@ -3,10 +3,11 @@
 import {Terminal} from '@xterm/xterm';
 import {FitAddon} from '@xterm/addon-fit';
 
-import {Close, Resize, Start, Write} from '../wailsjs/go/main/App';
+import {Close, Describe, RecordCommand, Resize, Start, Write} from '../wailsjs/go/main/App';
 import {ClipboardSetText} from '../wailsjs/runtime/runtime';
 import {labelPanel, type Position} from './labelPanel';
 import {plainLabel, textOn} from './labelStyle';
+import type {SavedPane} from './session';
 import {applyColour, presets, swatch, theme} from './theme';
 import {button, closePopover, colorField, counter, make, menu, textField, toast} from './ui';
 
@@ -85,6 +86,10 @@ export class Pane {
     // The label the user gave the pane. Empty means no label is shown.
     // Titles set by programs in the terminal are deliberately not used.
     private name = '';
+    private folder = ''; // where the shell is, as it last said
+    private token = ''; // what this shell's reports of commands must carry
+    // A Command Prompt line that has been entered and not yet finished.
+    private entered?: {command: string; at: number};
     private style = plainLabel();
     private panel?: ReturnType<typeof labelPanel>;
     private readonly events: PaneEvents;
@@ -224,7 +229,10 @@ export class Pane {
         this.terminal.loadAddon(this.fit);
         this.terminal.open(this.body);
         this.refit();
+        this.terminal.parser.registerOscHandler(9, data => this.folderReport(data));
+        this.terminal.parser.registerOscHandler(7777, data => this.commandReport(data));
         this.terminal.onData(data => {
+            if (data === '\r' && this.shell === 'cmd' && this.running) this.noteEntered();
             const session = this.session;
             this.send(() => Write(session, data));
         });
@@ -246,7 +254,12 @@ export class Pane {
         const {cols, rows} = this.terminal;
         this.terminal.reset();
         this.running = true;
-        this.send(() => Start(session, this.shell, cols, rows).catch(error => {
+        this.token = crypto.randomUUID();
+        const launch = {
+            id: session, pane: this.id, label: this.name, shell: this.shell,
+            folder: this.folder, token: this.token, cols, rows,
+        };
+        this.send(() => Start(launch).catch(error => {
             this.running = false;
             this.terminal.write(`Could not start the shell: ${error}\r\n`);
         }));
@@ -316,6 +329,7 @@ export class Pane {
             this.labelPosition = position;
             this.style = style;
             this.showLabel();
+            this.describe();
             if (moved) this.events.labelPosition(position);
         }, () => {
             this.closePanel();
@@ -363,6 +377,82 @@ export class Pane {
         for (const [action, [tool, title]] of this.tools) tool.title = title + keyHint(keys[action]);
     }
 
+    // state is what is kept about the pane for the next start.
+    state(): SavedPane {
+        const {shell, colour, labelPosition, name, style, folder} = this;
+        return {shell, colour, labelPosition, name, style: {...style}, folder};
+    }
+
+    // restore takes on a saved label and folder. Call before open.
+    restore(saved: SavedPane) {
+        this.name = saved.name;
+        this.style = {...saved.style};
+        this.folder = saved.folder;
+        this.showLabel();
+    }
+
+    private describe() {
+        const session = this.session;
+        if (session) this.send(() => Describe(session, this.name, this.folder));
+    }
+
+    // Both shells say which folder they are in before each prompt, as "9;<path>".
+    private folderReport(data: string): boolean {
+        if (!data.startsWith('9;')) return false;
+        this.finishEntered();
+        const folder = data.slice(2).replace(/^"|"$/g, '');
+        if (folder !== this.folder) {
+            this.folder = folder;
+            this.describe();
+        }
+        return true;
+    }
+
+    // PowerShell reports each command that has finished.
+    private commandReport(data: string): boolean {
+        const [token, encoded] = data.split(';');
+        if (token !== this.token || !encoded) return true;
+        try {
+            const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+            const report = JSON.parse(new TextDecoder().decode(bytes));
+            const session = this.session;
+            this.send(() => RecordCommand(session, {...report, folder: this.folder}));
+        } catch (error) {
+            console.error(error);
+        }
+        return true;
+    }
+
+    // Command Prompt reports no commands, so the line is read off the screen: it
+    // is one if it starts with the prompt, "folder>".
+    private noteEntered() {
+        const buffer = this.terminal.buffer.active;
+        let row = buffer.baseY + buffer.cursorY;
+        while (row > 0 && buffer.getLine(row)?.isWrapped) row--;
+        let line = '';
+        do {
+            line += buffer.getLine(row)?.translateToString(false) ?? '';
+        } while (buffer.getLine(++row)?.isWrapped);
+        const prompt = `${this.folder}>`;
+        const command = line.trimEnd().slice(prompt.length);
+        if (!this.folder || !line.startsWith(prompt) || !command.trim()) return;
+        this.entered = {command, at: Date.now()};
+    }
+
+    // finishEntered records the Command Prompt line, once the prompt is back or
+    // the shell is gone.
+    private finishEntered() {
+        const entered = this.entered;
+        if (!entered) return;
+        this.entered = undefined;
+        const session = this.session;
+        const record = {
+            command: entered.command, folder: this.folder, started: new Date(entered.at).toISOString(),
+            seconds: (Date.now() - entered.at) / 1000, failed: false, exitCode: 0,
+        };
+        this.send(() => RecordCommand(session, record));
+    }
+
     // rename puts a text box where the label goes. Enter or clicking away keeps
     // the text, Escape drops it, and an empty box removes the label.
     rename() {
@@ -382,7 +472,10 @@ export class Pane {
         const finish = (keep: boolean) => {
             if (done) return;
             done = true;
-            if (keep) this.name = input.value.trim();
+            if (keep) {
+                this.name = input.value.trim();
+                this.describe();
+            }
             field.replaceWith(this.label);
             this.showLabel();
         };
@@ -456,6 +549,7 @@ export class Pane {
     private stop() {
         const session = this.session;
         this.running = false;
+        this.finishEntered();
         if (session) this.send(() => Close(session));
     }
 

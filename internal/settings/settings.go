@@ -25,6 +25,9 @@ type Settings struct {
 	ConfirmClose  bool   `json:"confirmClose"`  // ask before ending a shell or closing the window
 	LabelPosition string `json:"labelPosition"` // "left", "center" or "right"
 	CopyOnSelect  bool   `json:"copyOnSelect"`  // highlighting text copies it
+
+	History        bool `json:"history"`        // record commands and terminals
+	RestoreSession bool `json:"restoreSession"` // offer the last layout at start
 }
 
 // Default returns the settings used when the file says nothing else.
@@ -33,6 +36,9 @@ func Default() Settings {
 		ConfirmClose:  true,
 		LabelPosition: "center",
 		CopyOnSelect:  true,
+
+		History:        true,
+		RestoreSession: true,
 
 		Shell:    "powershell",
 		Font:     "VT323",
@@ -50,6 +56,7 @@ func Default() Settings {
 			"zoom":       "Alt+Shift+Z",
 			"close":      "Ctrl+Shift+W",
 			"fullscreen": "F11",
+			"history":    "Ctrl+Shift+H",
 		},
 	}
 }
