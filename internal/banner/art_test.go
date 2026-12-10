@@ -29,12 +29,12 @@ func TestTheBannerGivesTheVersion(t *testing.T) {
 func TestASmallPaneHasNoLettering(t *testing.T) {
 	for _, size := range [][2]int{{20, 30}, {120, 10}, {0, 0}} {
 		got, width := Lines("1.2.3", false, false, size[0], size[1])
-		if got[0] != " RECLI" || width != 0 || !strings.HasPrefix(got[2], " Version") {
+		if strings.Join(got, "|") != " Version : 1.2.3|" || width != 0 {
 			t.Errorf("%v: %d, %q", size, width, got)
 		}
 	}
 	got, width := Lines("1.2.3", false, false, 120, 30)
-	if got[0] == " RECLI" || width < 20 || width > 120 {
+	if len(got) < 8 || width < 20 || width > 120 {
 		t.Errorf("a large pane has no lettering: %d, %q", width, got[0])
 	}
 }

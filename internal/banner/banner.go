@@ -9,8 +9,8 @@ import (
 )
 
 // Lines gives the banner: the lettering, then Recli's version, the time, user
-// and address. In a pane too small for the lettering the name is just written.
-// width is the columns the lettering needs, or 0 if there is none.
+// and address. A pane too small for all that gets the version alone. width is
+// the columns the full banner needs, or 0 if it was left out.
 func Lines(version string, random, admin bool, cols, rows int) (lines []string, width int) {
 	name := "unknown"
 	if current, err := user.Current(); err == nil {
@@ -25,25 +25,15 @@ func Lines(version string, random, admin bool, cols, rows int) (lines []string, 
 		" User    : " + name,
 		" IP      : " + localAddress(),
 		""}
-	art := Art(random)
-	// One more row is needed for the prompt.
-	if !fits(art, cols, rows-len(details)-1) {
-		return append([]string{" RECLI"}, details...), 0
-	}
-	for _, line := range art {
+	lines = append(Art(random), details...)
+	for _, line := range lines {
 		width = max(width, utf8.RuneCountInString(line))
 	}
-	return append(art, details...), width
-}
-
-// fits reports whether art can be shown whole, without wrapping.
-func fits(art []string, cols, rows int) bool {
-	for _, line := range art {
-		if utf8.RuneCountInString(line) > cols {
-			return false
-		}
+	// One more row is needed for the prompt.
+	if width > cols || len(lines) >= rows {
+		return []string{" Version : " + version, ""}, 0
 	}
-	return len(art) <= rows
+	return lines, width
 }
 
 // localAddress is this computer's address on its own network, not the one the
