@@ -2,7 +2,7 @@
 
 import {tip} from './tooltip';
 import {Terminal} from '@xterm/xterm';
-import {Animator, type Mode} from './animate';
+import {Animator, type Mode, isReply} from './animate';
 import {Colorizer} from './colorize';
 import {bang} from './gunfire';
 import {Gunner} from './shoot';
@@ -135,6 +135,9 @@ export class Pane {
     private effect = true;
     private readonly terminal: Terminal;
     private readonly fit = new FitAddon();
+    private used = false; // something has been typed or pasted since the start
+    private lettering = 0; // columns the banner needs, or 0
+    private restart?: ReturnType<typeof setTimeout>;
     private readonly observer = new ResizeObserver(() => this.refit());
     // Calls to Go run concurrently, so chain them to keep keystrokes in order.
     private pending: Promise<unknown> = Promise.resolve();
@@ -277,6 +280,7 @@ export class Pane {
         this.terminal.parser.registerOscHandler(7777, data => this.commandReport(data));
         this.terminal.onKey(({key}) => this.shoot(key));
         this.terminal.onData(data => {
+            if (!isReply(data)) this.used = true;
             this.animator.typed(data);
             this.unseen = true;
             if (data === '\r' && this.shell === 'cmd' && this.running) this.noteEntered();
@@ -287,6 +291,7 @@ export class Pane {
             this.animator.flush(); // stand-ins would be left where lines moved
             const session = this.session;
             this.send(() => Resize(session, cols, rows));
+            this.keepLetteringWhole();
         });
         this.setUpCopy();
         this.observer.observe(this.body);
@@ -304,14 +309,29 @@ export class Pane {
         this.terminal.reset();
         this.running = true;
         this.token = crypto.randomUUID();
+        this.used = false;
+        this.lettering = 0;
         const launch = {
             id: session, pane: this.id, label: this.labelText(), shell: this.shell,
             folder: this.folder || this.settings.startFolder, token: this.token, cols, rows,
         };
-        this.send(() => Start(launch).catch(error => {
+        this.send(() => Start(launch).then(width => {
+            if (this.session !== session) return;
+            this.lettering = width;
+            this.keepLetteringWhole(); // it may have been made narrower meanwhile
+        }).catch(error => {
             this.running = false;
             this.terminal.write(`Could not start the shell: ${error}\r\n`);
         }));
+    }
+
+    // A pane made too narrow for its banner's lettering would show it broken up.
+    // One nothing has been typed in loses nothing by starting again without it.
+    private keepLetteringWhole() {
+        clearTimeout(this.restart);
+        const narrow = () => this.running && !this.used && this.terminal.cols < this.lettering;
+        // Not until the size has settled, as a divider being dragged does not.
+        if (narrow()) this.restart = setTimeout(() => narrow() && this.start(), 400);
     }
 
     // ask shows a question over this pane. It resolves with the answer, or null
@@ -755,6 +775,7 @@ export class Pane {
         this.prompt?.dismiss();
         closePopover();
         this.stop();
+        clearTimeout(this.restart);
         this.observer.disconnect();
         this.animator.clear();
         this.gunner.stop();

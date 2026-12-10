@@ -29,7 +29,8 @@ func TestPowerShellReportsCommands(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	args, env, err := Args("powershell", "token-1", banner.Lines("0.0.0", false, false))
+	lines, _ := banner.Lines("0.0.0", false, false, 120, 30)
+	args, env, err := Args("powershell", "token-1", lines)
 	if err != nil {
 		t.Fatal(err)
 	}

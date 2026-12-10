@@ -120,31 +120,33 @@ type Launch struct {
 	Rows   int    `json:"rows"`
 }
 
-// Start launches the named shell at the given size.
-func (a *App) Start(launch Launch) error {
+// Start launches the named shell at the given size. It gives the columns the
+// banner's lettering needs to stay whole, or 0 if there is none.
+func (a *App) Start(launch Launch) (int, error) {
 	id := launch.ID
 	path, err := shell.Path(launch.Shell, isAdmin())
 	if err != nil {
-		return err
+		return 0, err
 	}
 	var lines []string
+	var lettering int
 	if a.showBanner.Load() {
-		lines = banner.Lines(version(), a.randomBanner.Load(), isAdmin())
+		lines, lettering = banner.Lines(version(), a.randomBanner.Load(), isAdmin(), launch.Cols, launch.Rows)
 	}
 	args, env, err := shell.Args(launch.Shell, launch.Token, lines)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	folder, err := os.UserHomeDir()
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if stat, err := os.Stat(launch.Folder); err == nil && stat.IsDir() && filepath.IsAbs(launch.Folder) {
 		folder = launch.Folder
 	}
 	session, err := pty.Start(path, folder, launch.Cols, launch.Rows, env, args...)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	info := paneInfo{pane: launch.Pane, label: launch.Label, shell: launch.Shell, folder: folder, started: time.Now()}
 
@@ -156,7 +158,7 @@ func (a *App) Start(launch Launch) error {
 	a.mu.Unlock()
 	a.record(info, history.Record{Time: info.started.UTC().Format(time.RFC3339), Kind: "opened"})
 	go a.forward(id, session)
-	return nil
+	return lettering, nil
 }
 
 // Close ends the shell with this id, if it is running.

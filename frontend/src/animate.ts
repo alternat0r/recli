@@ -28,6 +28,9 @@ interface Token {
 
 // An escape sequence: CSI, OSC (and the like) ending in BEL or ST, or two bytes.
 const SEQUENCE = /^\x1b(?:\[[0-?]*[ -/]*[@-~]|[\]P_^X][^\x07\x1b]*(?:\x07|\x1b\\)|(?![\[\]P_^X])[ -/]*[0-~])/;
+// The terminal answers the shell's questions as if typed; that is not typing.
+export const isReply = (data: string) => /^\x1b(?:\[[?>]?[\d;]*[Rcn]|\[[IO]|\]|P)/.test(data);
+
 // Printable ASCII can be stood in for; other text is revealed but not replaced,
 // as a character may be two cells wide.
 const PIECE = /^(?:[ -~]+|[^\x00-\x1f\x7f -~]+)/;
@@ -109,8 +112,7 @@ export class Animator {
     // typed is told what the user sends to the shell. What comes back while a
     // line is being typed is its echo, which must not lag.
     typed(data: string) {
-        // The terminal also answers the shell's questions this way; that is not typing.
-        if (/^\x1b(?:\[[?>]?[\d;]*[Rcn]|\[[IO]|\]|P)/.test(data)) return;
+        if (isReply(data)) return;
         this.typing = !data.includes('\r') && !data.includes('\x03');
         this.flush();
     }

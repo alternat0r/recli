@@ -69,7 +69,7 @@ export function SetClosePassword(arg1:string,arg2:string):Promise<void>;
 
 export function SetInExplorer(arg1:boolean):Promise<void>;
 
-export function Start(arg1:main.Launch):Promise<void>;
+export function Start(arg1:main.Launch):Promise<number>;
 
 export function StartAsAdministrator(arg1:string):Promise<void>;
 

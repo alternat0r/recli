@@ -20,7 +20,21 @@ func TestARandomBannerIsNotTheLastOne(t *testing.T) {
 }
 
 func TestTheBannerGivesTheVersion(t *testing.T) {
-	if got := strings.Join(Lines("1.2.3", false, false), "\n"); !strings.Contains(got, " Version : 1.2.3\n") {
+	lines, _ := Lines("1.2.3", false, false, 120, 30)
+	if got := strings.Join(lines, "\n"); !strings.Contains(got, " Version : 1.2.3\n") {
 		t.Errorf("no version in:\n%s", got)
+	}
+}
+
+func TestASmallPaneHasNoLettering(t *testing.T) {
+	for _, size := range [][2]int{{20, 30}, {120, 10}, {0, 0}} {
+		got, width := Lines("1.2.3", false, false, size[0], size[1])
+		if got[0] != " RECLI" || width != 0 || !strings.HasPrefix(got[2], " Version") {
+			t.Errorf("%v: %d, %q", size, width, got)
+		}
+	}
+	got, width := Lines("1.2.3", false, false, 120, 30)
+	if got[0] == " RECLI" || width < 20 || width > 120 {
+		t.Errorf("a large pane has no lettering: %d, %q", width, got[0])
 	}
 }
