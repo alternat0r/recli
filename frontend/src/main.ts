@@ -14,6 +14,7 @@ import {host, Pane, type Action, type PaneLook, type Position, type Shell} from 
 import {settingsDialog} from './settingsDialog';
 import {applyColour} from './theme';
 import {confirmQuit} from './password';
+import {titleBar} from './titlebar';
 import {closePopover} from './ui';
 import type {settings as models} from '../wailsjs/go/models';
 
@@ -31,6 +32,7 @@ let rects = new Map<number, Rect>();
 
 const {settings, problem, admin, startShell} = await Preferences();
 host.admin = admin;
+titleBar(admin ? 'Recli (Administrator)' : 'Recli');
 let effect = settings.effect;
 
 // Problems go in a bar, as shell output would wipe a message in the terminal.
@@ -291,8 +293,11 @@ async function apply(next: models.Settings) {
 }
 
 async function toggleFullscreen() {
-    if (await WindowIsFullscreen()) WindowUnfullscreen();
-    else WindowFullscreen();
+    const full = !await WindowIsFullscreen();
+    // Full screen has no title bar.
+    document.body.classList.toggle('fullscreen', full);
+    if (full) WindowFullscreen();
+    else WindowUnfullscreen();
 }
 
 // What a key can be bound to, by the names used in the settings file.

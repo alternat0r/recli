@@ -26,6 +26,7 @@ func main() {
 
 	err := wails.Run(&options.App{
 		Title:            title,
+		Frameless:        true, // the web side draws the title bar
 		Windows:          platform,
 		Width:            1024,
 		Height:           768,

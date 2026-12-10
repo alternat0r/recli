@@ -20,9 +20,17 @@ body {
     font-variant-ligatures: none;
 }
 
+:root {
+    --titlebar: 32px;
+}
+
+body.fullscreen {
+    --titlebar: 0px;
+}
+
 #workspace {
     position: absolute;
-    inset: 0;
+    inset: var(--titlebar, 32px) 0 0;
 }
 
 .pane {
@@ -608,7 +616,7 @@ input:disabled {
 /* The settings screen, over the whole window. */
 .settings {
     position: fixed;
-    inset: 0;
+    inset: var(--titlebar, 32px) 0 0; /* the window can still be moved */
     z-index: 50;
     display: flex;
     padding: 16px;
@@ -915,5 +923,87 @@ input:disabled {
     .crt .terminal::before {
         animation: none;
     }
+}
+
+/* The title bar. --wails-draggable marks what moves the window. */
+#titlebar {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    height: var(--titlebar, 32px);
+    background: color-mix(in srgb, var(--phosphor) 10%, var(--screen));
+    border-bottom: 1px solid color-mix(in srgb, var(--phosphor) 30%, var(--screen));
+    box-sizing: border-box;
+    color: var(--phosphor);
+    user-select: none;
+    --wails-draggable: drag;
+}
+
+.fullscreen #titlebar {
+    display: none;
+}
+
+#titlebar .logo {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    margin: 0 8px;
+    background: url('./assets/icon.png') center / contain no-repeat;
+}
+
+#titlebar .title {
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    font: 19px VT323, "Cascadia Mono", monospace;
+    letter-spacing: 1px;
+}
+
+#titlebar button {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    width: 46px;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    --wails-draggable: no-drag;
+}
+
+#titlebar button::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    background: currentColor;
+}
+
+#titlebar button:hover {
+    background: color-mix(in srgb, var(--phosphor) 25%, var(--screen));
+}
+
+#titlebar button.close:hover {
+    background: #c42b1c;
+    color: #fff;
+}
+
+#titlebar .minimise::before {
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black'%3E%3Cpath d='M0 5.5h10'/%3E%3C/svg%3E");
+}
+
+#titlebar .maximise::before {
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black'%3E%3Cpath d='M.5.5h9v9h-9z'/%3E%3C/svg%3E");
+}
+
+#titlebar .maximise.maximised::before {
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black'%3E%3Cpath d='M.5 2.5h7v7h-7zM2.5 2.5v-2h7v7h-2'/%3E%3C/svg%3E");
+}
+
+#titlebar .close::before {
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black'%3E%3Cpath d='M0 0l10 10M10 0L0 10'/%3E%3C/svg%3E");
 }
 

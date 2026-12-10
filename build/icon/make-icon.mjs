@@ -200,5 +200,6 @@ function ico(images) {
 
 writeFileSync(join(build, 'icon', 'recli.svg'), full.trim() + '\n');
 writeFileSync(join(build, 'appicon.png'), pngs[1024]);
+writeFileSync(join(build, '..', 'frontend', 'src', 'assets', 'icon.png'), pngs[48]); // for the title bar
 writeFileSync(join(build, 'windows', 'icon.ico'), ico(sizes.filter(s => s <= 256).map(s => [s, pngs[s]])));
 console.log('Wrote build/appicon.png, build/windows/icon.ico and build/icon/recli.svg');
