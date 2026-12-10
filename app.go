@@ -59,7 +59,8 @@ func (a *App) beforeClose(ctx context.Context) bool {
 	if !a.unanswered.Swap(true) || locked {
 		// Not on this thread: it is the one that has to carry these out.
 		go func() {
-			runtime.WindowUnminimise(ctx)
+			// This brings back a minimised window too. WindowUnminimise would
+			// also shrink a maximised one.
 			runtime.WindowShow(ctx)
 			runtime.EventsEmit(ctx, "close-requested")
 		}()

@@ -1396,6 +1396,31 @@ body.popout {
     content: none;
 }
 
+/* It glows gently, to be noticed. */
+#titlebar button.upgrade {
+    animation: upgrade-glow 2s ease-in-out infinite;
+}
+
+@keyframes upgrade-glow {
+    0%,
+    100% {
+        box-shadow: 0 0 2px color-mix(in srgb, currentColor 30%, transparent);
+        text-shadow: none;
+    }
+
+    50% {
+        box-shadow: 0 0 10px 1px currentColor, inset 0 0 6px color-mix(in srgb, currentColor 50%, transparent);
+        text-shadow: 0 0 6px currentColor;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #titlebar button.upgrade {
+        animation: none;
+        box-shadow: 0 0 6px currentColor;
+    }
+}
+
 #titlebar button.upgrade[hidden] {
     display: none;
 }
