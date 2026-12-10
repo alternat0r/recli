@@ -14,12 +14,20 @@ export function Preferences() {
   return window['go']['main']['App']['Preferences']();
 }
 
+export function Quit() {
+  return window['go']['main']['App']['Quit']();
+}
+
 export function RememberColour(arg1) {
   return window['go']['main']['App']['RememberColour'](arg1);
 }
 
 export function RememberEffect(arg1) {
   return window['go']['main']['App']['RememberEffect'](arg1);
+}
+
+export function RememberLabelPosition(arg1) {
+  return window['go']['main']['App']['RememberLabelPosition'](arg1);
 }
 
 export function RememberShell(arg1) {

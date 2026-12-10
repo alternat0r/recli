@@ -39,13 +39,14 @@ func TestPartialFileKeepsOtherDefaults(t *testing.T) {
 	if got.Colour != "#ff00aa" || got.Effect || got.Keys["zoom"] != "F11" {
 		t.Errorf("own values lost: %+v", got)
 	}
-	if got.Shell != "powershell" || got.FontSize != 20 || got.Keys["rename"] != "F2" {
+	if got.Shell != "powershell" || got.FontSize != 20 || got.Keys["rename"] != "F2" ||
+		!got.ConfirmClose || got.LabelPosition != "center" {
 		t.Errorf("defaults lost: %+v", got)
 	}
 }
 
 func TestBadValuesFallBackAndAreReported(t *testing.T) {
-	got, err := Load(file(t, `{"shell":"bash","colour":"pink","fontSize":500}`))
+	got, err := Load(file(t, `{"shell":"bash","colour":"pink","fontSize":500,"labelPosition":"top"}`))
 	if err == nil || !reflect.DeepEqual(got, Default()) {
 		t.Fatalf("got %+v, %v", got, err)
 	}

@@ -19,6 +19,7 @@ func (a *App) Preferences() Preferences {
 		return Preferences{Settings: settings.Default(), Problem: err.Error()}
 	}
 	loaded, err := settings.Load(path)
+	a.confirmClose.Store(loaded.ConfirmClose)
 	if err != nil {
 		return Preferences{Settings: loaded, Problem: err.Error()}
 	}
@@ -30,6 +31,11 @@ func (a *App) RememberShell(shell string) error { return remember("shell", shell
 
 // RememberColour saves the colour to start with next time.
 func (a *App) RememberColour(colour string) error { return remember("colour", colour) }
+
+// RememberLabelPosition saves where new labels go.
+func (a *App) RememberLabelPosition(position string) error {
+	return remember("labelPosition", position)
+}
 
 // RememberEffect saves whether the retro effect is on.
 func (a *App) RememberEffect(effect bool) error { return remember("effect", effect) }

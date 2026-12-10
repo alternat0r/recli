@@ -20,11 +20,17 @@ type Settings struct {
 	Colour   string            `json:"colour"` // "green", "amber", "white" or "#rrggbb"
 	Effect   bool              `json:"effect"`
 	Keys     map[string]string `json:"keys"` // action name to keys; "" turns it off
+
+	ConfirmClose  bool   `json:"confirmClose"`  // ask before ending a shell or closing the window
+	LabelPosition string `json:"labelPosition"` // "left", "center" or "right"
 }
 
 // Default returns the settings used when the file says nothing else.
 func Default() Settings {
 	return Settings{
+		ConfirmClose:  true,
+		LabelPosition: "center",
+
 		Shell:    "powershell",
 		Font:     "VT323",
 		FontSize: 20,
@@ -87,6 +93,10 @@ func Load(path string) (Settings, error) {
 	if s.FontSize < 8 || s.FontSize > 72 {
 		problems = append(problems, "fontSize must be from 8 to 72")
 		s.FontSize = d.FontSize
+	}
+	if s.LabelPosition != "left" && s.LabelPosition != "center" && s.LabelPosition != "right" {
+		problems = append(problems, fmt.Sprintf("unknown labelPosition %q", s.LabelPosition))
+		s.LabelPosition = d.LabelPosition
 	}
 	if strings.TrimSpace(s.Font) == "" {
 		s.Font = d.Font

@@ -44,6 +44,8 @@ export namespace settings {
 	    colour: string;
 	    effect: boolean;
 	    keys: Record<string, string>;
+	    confirmClose: boolean;
+	    labelPosition: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Settings(source);
@@ -57,6 +59,8 @@ export namespace settings {
 	        this.colour = source["colour"];
 	        this.effect = source["effect"];
 	        this.keys = source["keys"];
+	        this.confirmClose = source["confirmClose"];
+	        this.labelPosition = source["labelPosition"];
 	    }
 	}
 

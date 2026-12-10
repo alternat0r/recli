@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"sync"
+	"sync/atomic"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
@@ -20,10 +21,36 @@ type App struct {
 
 	mu       sync.Mutex
 	sessions map[int]*pty.PTY
+
+	confirmClose atomic.Bool // ask before the window closes
+	quitting     atomic.Bool // the app is closing itself, so do not ask
 }
 
 func NewApp() *App {
-	return &App{sessions: map[int]*pty.PTY{}}
+	a := &App{sessions: map[int]*pty.PTY{}}
+	a.confirmClose.Store(true)
+	return a
+}
+
+// beforeClose runs when the window is about to close. True keeps it open.
+func (a *App) beforeClose(ctx context.Context) bool {
+	if a.quitting.Load() || !a.confirmClose.Load() {
+		return false
+	}
+	answer, err := runtime.MessageDialog(ctx, runtime.MessageDialogOptions{
+		Type:          runtime.QuestionDialog,
+		Title:         "Close Recli?",
+		Message:       "Close Recli? Everything running in its panes will end.",
+		DefaultButton: "No",
+	})
+	// If the question cannot be shown, do not trap the user in the window.
+	return err == nil && answer != "Yes"
+}
+
+// Quit closes the window without asking: the last pane has been closed.
+func (a *App) Quit() {
+	a.quitting.Store(true)
+	runtime.Quit(a.ctx)
 }
 
 func (a *App) startup(ctx context.Context) {

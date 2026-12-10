@@ -8,9 +8,13 @@ export function EditSettings():Promise<void>;
 
 export function Preferences():Promise<main.Preferences>;
 
+export function Quit():Promise<void>;
+
 export function RememberColour(arg1:string):Promise<void>;
 
 export function RememberEffect(arg1:boolean):Promise<void>;
+
+export function RememberLabelPosition(arg1:string):Promise<void>;
 
 export function RememberShell(arg1:string):Promise<void>;
 

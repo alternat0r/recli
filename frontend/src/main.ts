@@ -3,11 +3,13 @@
 import '@xterm/xterm/css/xterm.css';
 import './style.css';
 
-import {EditSettings, Preferences, RememberColour, RememberEffect, RememberShell} from '../wailsjs/go/main/App';
-import {EventsOn, Quit} from '../wailsjs/runtime/runtime';
+import {
+    EditSettings, Preferences, Quit, RememberColour, RememberEffect, RememberLabelPosition, RememberShell,
+} from '../wailsjs/go/main/App';
+import {EventsOn} from '../wailsjs/runtime/runtime';
 import {arrange, heir, neighbour, remove, split, type Node, type Rect, type Side, type Split} from './layout';
 import {matches, parse, type Chord} from './keys';
-import {Pane, type Action, type Shell} from './pane';
+import {Pane, type Action, type PaneLook, type Position, type Shell} from './pane';
 import {applyColour} from './theme';
 
 const MIN_WIDTH = 220;
@@ -43,13 +45,14 @@ function toggleEffect() {
     RememberEffect(effect).catch(report);
 }
 
-// The last shell and colour chosen are used again at the next launch.
-function createPane(shell: Shell, colour: string): Pane {
+// The last shell, colour and label position chosen are used at the next launch.
+function createPane(look: PaneLook): Pane {
     const id = ++nextPane;
-    const pane = new Pane(id, shell, colour, settings, {
+    const pane = new Pane(id, look, settings, {
         action: action => run(action, id),
         shell: chosen => RememberShell(chosen).catch(report),
         colour: chosen => RememberColour(chosen).catch(report),
+        labelPosition: chosen => RememberLabelPosition(chosen).catch(report),
         toggleEffect,
         editSettings: () => EditSettings().catch(report),
     });
@@ -137,8 +140,8 @@ function splitPane(id: number, direction: 'row' | 'column') {
     const row = direction === 'row';
     // Refuse when the halves would be too small to use.
     if ((row ? rect.width / 2 : rect.height / 2) < (row ? MIN_WIDTH : MIN_HEIGHT)) return;
-    const source = panes.get(id)!;
-    const pane = createPane(source.shell, source.colour);
+    const {shell, colour, labelPosition} = panes.get(id)!;
+    const pane = createPane({shell, colour, labelPosition});
     root = split(root, id, direction, pane.id);
     focused = pane.id;
     render();
@@ -146,7 +149,34 @@ function splitPane(id: number, direction: 'row' | 'column') {
     pane.focus();
 }
 
-function closePane(id: number) {
+// closePane asks first when that would end a running shell.
+async function closePane(id: number) {
+    const pane = panes.get(id);
+    if (!pane) return;
+    if (settings.confirmClose && pane.running) {
+        const answer = await pane.ask('Close this pane? What is running in it will end.', ['Close pane', 'Cancel'], 1);
+        if (answer !== 'Close pane') return;
+    }
+    removePane(id);
+}
+
+async function shellExited(pane: Pane) {
+    pane.running = false;
+    if (!settings.confirmClose) {
+        removePane(pane.id);
+        return;
+    }
+    // The question must be visible.
+    if (zoomed !== 0 && zoomed !== pane.id) {
+        zoomed = 0;
+        render();
+    }
+    const answer = await pane.ask('The shell has ended.', ['Close pane', 'Restart shell'], 0);
+    if (answer === 'Close pane') removePane(pane.id);
+    else if (answer === 'Restart shell') pane.start();
+}
+
+function removePane(id: number) {
     const pane = panes.get(id);
     if (!pane) return;
     const next = id === focused ? heir(root, id) : focused;
@@ -237,7 +267,7 @@ EventsOn('output', (session: number, data: string) => {
 });
 EventsOn('exit', (session: number) => {
     const pane = paneRunning(session);
-    if (pane) closePane(pane.id);
+    if (pane) shellExited(pane);
 });
 
 if (problem) report(problem);
@@ -249,7 +279,11 @@ document.body.classList.toggle('retro', effect);
 // The terminal measures its character cells once, so the font must be ready.
 await document.fonts.load(`${settings.fontSize}px "${settings.font}"`).catch(console.error);
 
-const first = createPane(settings.shell as Shell, settings.colour);
+const first = createPane({
+    shell: settings.shell as Shell,
+    colour: settings.colour,
+    labelPosition: settings.labelPosition as Position,
+});
 root = {pane: first.id};
 focused = first.id;
 render();

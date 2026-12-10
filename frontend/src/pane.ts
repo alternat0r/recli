@@ -1,4 +1,4 @@
-// One pane: a title bar and a terminal connected to its own shell.
+// One pane: a title bar, an optional label and a terminal with its own shell.
 
 import {Terminal} from '@xterm/xterm';
 import {FitAddon} from '@xterm/addon-fit';
@@ -9,6 +9,8 @@ import {applyColour, presets, swatch, theme} from './theme';
 
 export type Shell = 'powershell' | 'cmd';
 const shellNames: Record<Shell, string> = {powershell: 'PowerShell', cmd: 'Command Prompt'};
+export type Position = 'left' | 'center' | 'right';
+const positions: Position[] = ['left', 'center', 'right'];
 export type Action = 'splitRight' | 'splitDown' | 'zoom' | 'close';
 
 const buttons: [Action, string, string][] = [
@@ -23,6 +25,14 @@ export interface PaneSettings {
     font: string;
     fontSize: number;
     keys: Record<string, string>;
+    confirmClose: boolean;
+}
+
+// How a new pane starts out.
+export interface PaneLook {
+    shell: Shell;
+    colour: string;
+    labelPosition: Position;
 }
 
 // What a pane asks of the window.
@@ -30,6 +40,7 @@ export interface PaneEvents {
     action(action: Action): void;
     shell(shell: Shell): void;
     colour(colour: string): void;
+    labelPosition(position: Position): void;
     toggleEffect(): void;
     editSettings(): void;
 }
@@ -42,30 +53,38 @@ let nextSession = 0;
 export class Pane {
     readonly element = document.createElement('section');
     session = 0;
+    running = false; // whether the shell is alive
     shell: Shell;
+    colour: string;
+    labelPosition: Position;
 
-    // The name the user gave the pane. Empty means the label follows the shell.
+    // The label the user gave the pane. Empty means no label is shown.
     // Titles set by programs in the terminal are deliberately not used.
     private name = '';
+    private readonly labelBar = document.createElement('div');
     private readonly label = document.createElement('span');
+    private readonly shellIcon = document.createElement('span');
     private readonly picker = document.createElement('select');
     private readonly body = document.createElement('div');
     private readonly lookMenu = document.createElement('select');
     private readonly colourPicker = document.createElement('input');
     private effect = true;
-    colour: string;
     private readonly terminal: Terminal;
     private readonly fit = new FitAddon();
     private readonly observer = new ResizeObserver(() => this.refit());
     // Calls to Go run concurrently, so chain them to keep keystrokes in order.
     private pending: Promise<unknown> = Promise.resolve();
+    private prompt?: {button: HTMLButtonElement; dismiss(): void};
 
     readonly id: number;
+    private readonly settings: PaneSettings;
 
-    constructor(id: number, shell: Shell, colour: string, settings: PaneSettings, events: PaneEvents) {
+    constructor(id: number, look: PaneLook, settings: PaneSettings, events: PaneEvents) {
         this.id = id;
-        this.shell = shell;
-        this.colour = colour;
+        this.settings = settings;
+        this.shell = look.shell;
+        this.colour = look.colour;
+        this.labelPosition = look.labelPosition;
         this.terminal = new Terminal({
             // Characters the chosen font lacks, such as box drawing in VT323,
             // come from Cascadia Mono.
@@ -76,41 +95,48 @@ export class Pane {
         this.element.className = 'pane';
         this.body.className = 'terminal';
 
-        this.picker.title = 'Changing the shell ends the one running in this pane';
+        // The shell is shown as an icon, with an invisible list over it.
+        this.shellIcon.className = 'shell';
         for (const [value, text] of Object.entries(shellNames)) this.picker.add(new Option(text, value));
-        this.picker.value = shell;
-        this.picker.addEventListener('change', () => {
-            this.shell = this.picker.value as Shell;
-            events.shell(this.shell);
-            this.showLabel();
-            this.start();
-            this.focus();
-        });
+        this.picker.value = this.shell;
+        this.picker.addEventListener('change', () => this.changeShell(events));
+        this.shellIcon.append(this.picker);
+        this.showShell();
 
         const header = document.createElement('header');
-        this.label.className = 'label';
-        this.label.title = 'Double-click to rename' + keyHint(settings.keys.rename);
-        this.label.addEventListener('dblclick', () => this.rename());
-        this.showLabel();
+        header.title = 'Double-click to label this pane' + keyHint(settings.keys.rename);
         // Clicking the bar itself puts the keyboard back in this pane's terminal.
         header.addEventListener('mousedown', event => {
             if ((event.target as Element).closest('select, button, input')) return;
             event.preventDefault();
             this.focus();
         });
-        header.append(this.label, this.picker);
+        header.addEventListener('dblclick', event => {
+            if (!(event.target as Element).closest('select, button, input')) this.rename();
+        });
+        header.append(this.shellIcon);
 
         this.lookMenu.className = 'look';
-        this.lookMenu.title = 'Colour of this pane, retro effect and settings';
+        this.lookMenu.title = 'Label, colour, retro effect and settings';
         this.lookMenu.addEventListener('change', () => {
             const value = this.lookMenu.value;
+            const position = positions.find(p => value === `label-${p}`);
+            this.showLook(); // put the menu back on the current colour
+            if (value === 'rename') {
+                this.rename();
+                return;
+            }
             if (value === 'effect') events.toggleEffect();
             else if (value === 'settings') events.editSettings();
-            else {
+            else if (position) {
+                this.labelPosition = position;
+                this.showLabel();
+                this.showLook();
+                events.labelPosition(position);
+            } else {
                 this.setColour(value);
                 events.colour(value);
             }
-            this.showLook();
             this.focus();
         });
 
@@ -130,8 +156,15 @@ export class Pane {
             button.addEventListener('click', () => events.action(action));
             header.append(button);
         }
-        this.element.append(header, this.body);
-        this.setColour(colour);
+
+        this.labelBar.className = 'label-bar';
+        this.label.className = 'label';
+        this.label.addEventListener('dblclick', () => this.rename());
+        this.labelBar.append(this.label);
+        this.showLabel();
+
+        this.element.append(header, this.labelBar, this.body);
+        this.setColour(this.colour);
     }
 
     // open draws the terminal and starts the shell. The element must be on the page.
@@ -152,7 +185,71 @@ export class Pane {
         this.start();
     }
 
-    // setColour recolours this pane only: terminal and title bar.
+    // start launches the shell, replacing one that is running.
+    start() {
+        this.prompt?.dismiss();
+        this.stop();
+        const session = this.session = ++nextSession;
+        const {cols, rows} = this.terminal;
+        this.terminal.reset();
+        this.running = true;
+        this.send(() => Start(session, this.shell, cols, rows).catch(error => {
+            this.running = false;
+            this.terminal.write(`Could not start the shell: ${error}\r\n`);
+        }));
+    }
+
+    // ask shows a question over this pane. It resolves with the answer, or null
+    // if the question was dropped. safe is the answer that has the keyboard first.
+    ask(question: string, answers: string[], safe: number): Promise<string | null> {
+        this.prompt?.dismiss();
+        return new Promise(resolve => {
+            const overlay = document.createElement('div');
+            overlay.className = 'prompt';
+            overlay.setAttribute('role', 'alertdialog');
+            const box = document.createElement('div');
+            const text = document.createElement('p');
+            text.textContent = question;
+            box.append(text);
+            overlay.append(box);
+
+            const finish = (answer: string | null) => {
+                const hadFocus = overlay.contains(document.activeElement);
+                this.prompt = undefined;
+                overlay.remove();
+                if (hadFocus) this.terminal.focus();
+                resolve(answer);
+            };
+            const choices = answers.map(answer => {
+                const button = document.createElement('button');
+                button.textContent = answer;
+                button.addEventListener('click', () => finish(answer));
+                box.append(button);
+                return button;
+            });
+            overlay.addEventListener('keydown', event => {
+                const step = {ArrowLeft: -1, ArrowRight: 1, Tab: event.shiftKey ? -1 : 1}[event.key];
+                if (event.key === 'Escape') finish(null);
+                else if (step) {
+                    const at = choices.indexOf(document.activeElement as HTMLButtonElement);
+                    choices[(at + step + choices.length) % choices.length].focus();
+                } else return;
+                event.preventDefault();
+            });
+
+            this.prompt = {button: choices[safe], dismiss: () => finish(null)};
+            this.element.append(overlay);
+            // Never take the keyboard from another pane the user is typing in.
+            if (this.element.classList.contains('focused')) choices[safe].focus();
+        });
+    }
+
+    focus() {
+        if (this.prompt) this.prompt.button.focus();
+        else this.terminal.focus();
+    }
+
+    // setColour recolours this pane only: terminal, label and title bar.
     setColour(colour: string) {
         this.colour = colour;
         this.terminal.options.theme = theme(colour);
@@ -166,42 +263,26 @@ export class Pane {
         this.showLook();
     }
 
-    private showLook() {
-        const options = Object.entries(presets).map(([value, preset]) => new Option(preset.name, value));
-        if (!Object.hasOwn(presets, this.colour)) options.push(new Option('Custom', this.colour));
-        options.push(
-            new Option(this.effect ? 'Turn retro effect off' : 'Turn retro effect on', 'effect'),
-            new Option('Edit settings…', 'settings'),
-        );
-        this.lookMenu.replaceChildren(...options);
-        this.lookMenu.value = this.colour;
-        this.colourPicker.value = swatch(this.colour);
-    }
-
-    focus() {
-        this.terminal.focus();
-    }
-
-    // rename swaps the label for a text box. Enter or clicking away keeps the
-    // new name, Escape drops it, and an empty name restores the shell name.
+    // rename puts a text box where the label goes. Enter or clicking away keeps
+    // the text, Escape drops it, and an empty box removes the label.
     rename() {
         if (!this.label.isConnected) return; // already renaming
         const input = document.createElement('input');
-        const before = this.label.textContent!;
-        input.value = before;
+        input.value = this.name;
+        input.placeholder = 'Label';
         input.maxLength = 40;
         input.spellcheck = false;
         this.label.replaceWith(input);
+        this.labelBar.hidden = false;
         input.select();
 
         let done = false;
         const finish = (keep: boolean) => {
             if (done) return;
             done = true;
-            // Accepting the name unchanged must not stop it following the shell.
-            if (keep && input.value !== before) this.name = input.value.trim();
-            this.showLabel();
+            if (keep) this.name = input.value.trim();
             input.replaceWith(this.label);
+            this.showLabel();
         };
         input.addEventListener('keydown', event => {
             if (event.isComposing || (event.key !== 'Enter' && event.key !== 'Escape')) return;
@@ -217,28 +298,58 @@ export class Pane {
     }
 
     dispose() {
+        this.prompt?.dismiss();
         this.stop();
         this.observer.disconnect();
         this.terminal.dispose();
         this.element.remove();
     }
 
-    private showLabel() {
-        this.label.textContent = this.name || shellNames[this.shell];
+    private async changeShell(events: PaneEvents) {
+        const chosen = this.picker.value as Shell;
+        if (this.settings.confirmClose && this.running) {
+            this.picker.value = this.shell; // unchanged until confirmed
+            const answer = await this.ask(
+                `Switch to ${shellNames[chosen]}? What is running in this pane will end.`,
+                ['Switch', 'Cancel'], 1);
+            if (answer !== 'Switch') return;
+            this.picker.value = chosen;
+        }
+        this.shell = chosen;
+        this.showShell();
+        events.shell(chosen);
+        this.start();
+        this.focus();
     }
 
-    private start() {
-        this.stop();
-        const session = this.session = ++nextSession;
-        const {cols, rows} = this.terminal;
-        this.terminal.reset();
-        this.send(() => Start(session, this.shell, cols, rows).catch(error => {
-            this.terminal.write(`Could not start the shell: ${error}\r\n`);
-        }));
+    private showShell() {
+        this.shellIcon.dataset.shell = this.shell;
+        this.picker.title = `${shellNames[this.shell]}. Click to change the shell.`;
+    }
+
+    private showLabel() {
+        this.label.textContent = this.name;
+        this.labelBar.hidden = !this.name;
+        this.labelBar.dataset.position = this.labelPosition;
+    }
+
+    private showLook() {
+        const options = Object.entries(presets).map(([value, preset]) => new Option(preset.name, value));
+        if (!Object.hasOwn(presets, this.colour)) options.push(new Option('Custom', this.colour));
+        options.push(
+            new Option('Rename label…', 'rename'),
+            ...positions.map(p => new Option(`Label at top ${p}${p === this.labelPosition ? ' ✓' : ''}`, `label-${p}`)),
+            new Option(this.effect ? 'Turn retro effect off' : 'Turn retro effect on', 'effect'),
+            new Option('Edit settings…', 'settings'),
+        );
+        this.lookMenu.replaceChildren(...options);
+        this.lookMenu.value = this.colour;
+        this.colourPicker.value = swatch(this.colour);
     }
 
     private stop() {
         const session = this.session;
+        this.running = false;
         if (session) this.send(() => Close(session));
     }
 

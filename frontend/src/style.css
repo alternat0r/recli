@@ -52,35 +52,150 @@ header {
     color: var(--phosphor);
 }
 
+/* The label sits at the top of the terminal screen, in the pane's colour. */
+.label-bar {
+    display: flex;
+    justify-content: center;
+    flex: none;
+    min-width: 0;
+    padding: 3px 6px 0;
+    font: 18px VT323, "Cascadia Mono", monospace;
+    color: var(--phosphor);
+}
+
+.label-bar[hidden] {
+    display: none;
+}
+
+.label-bar[data-position="left"] {
+    justify-content: flex-start;
+}
+
+.label-bar[data-position="right"] {
+    justify-content: flex-end;
+}
+
+.label,
+.label-bar input {
+    padding: 0 8px;
+    border: 1px solid color-mix(in srgb, var(--phosphor) 60%, transparent);
+}
+
 .label {
     overflow: hidden;
-    padding: 0 4px;
     white-space: nowrap;
     text-overflow: ellipsis;
     user-select: none;
 }
 
-header input:not([type="color"]) {
-    width: 16em;
+.label-bar input {
+    width: 20em;
     min-width: 0;
-    background: #000;
-    color: #eee;
-    border: 1px solid #777;
+    background: var(--screen);
+    color: inherit;
+    font: inherit;
+    outline: none;
+}
+
+.retro .label {
+    text-shadow: 0 0 6px color-mix(in srgb, currentColor 40%, transparent);
+}
+
+/* A question over one pane. */
+.prompt {
+    position: absolute;
+    inset: 28px 0 0;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    background: rgb(0 0 0 / 70%);
+}
+
+.prompt > div {
+    max-width: 100%;
+    padding: 12px 16px;
+    background: var(--screen);
+    border: 1px solid var(--phosphor);
+    color: var(--phosphor);
+    font: 20px VT323, "Cascadia Mono", monospace;
+    text-align: center;
+}
+
+.prompt p {
+    margin: 0 0 10px;
+}
+
+.prompt button {
+    width: auto;
+    height: auto;
+    margin: 0 4px;
+    padding: 2px 12px;
+    border: 1px solid var(--phosphor);
+    color: var(--phosphor);
     font: inherit;
 }
 
-/* A bare arrow: the label beside it already names the shell. */
+.prompt button:hover,
+.prompt button:focus {
+    background: var(--phosphor);
+    color: var(--screen);
+    outline: none;
+}
+
+/* The shell, as an icon: PowerShell is a filled box, Command Prompt a window. */
+.shell {
+    position: relative;
+    width: 30px;
+    height: 20px;
+    flex: none;
+    margin-right: auto;
+}
+
+.shell::before {
+    content: "";
+    position: absolute;
+    inset: 3px 12px 3px 2px;
+    background: currentColor;
+    mask: var(--icon) center / contain no-repeat;
+}
+
+.shell::after {
+    content: "";
+    position: absolute;
+    top: 9px;
+    right: 2px;
+    border: 3.5px solid transparent;
+    border-top-color: currentColor;
+}
+
+.shell[data-shell="powershell"] {
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'%3E%3Cpath fill-rule='evenodd' d='M2 0h12l2 2v10l-2 2H2l-2-2V2zM4.4 2.1L3 3.5 6.5 7 3 10.5l1.4 1.4L9.3 7zM8.5 9.5v2h5v-2z'/%3E%3C/svg%3E");
+}
+
+.shell[data-shell="cmd"] {
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'%3E%3Cpath fill-rule='evenodd' d='M0 0h16v14H0zM1.5 4v8.5h13V4z'/%3E%3Cpath d='M7.5 6H3v5h4.5V9.6H4.6V7.4h2.9zM9 9.6h4V11H9z'/%3E%3C/svg%3E");
+}
+
+/* Lists are shown as icons only. */
 select {
     appearance: none;
     width: 20px;
     height: 20px;
     flex: none;
-    margin-right: auto;
     padding: 0;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23aaa'/%3E%3C/svg%3E") center no-repeat;
     border: 0;
     color: transparent;
     cursor: pointer;
+}
+
+.shell select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
 }
 
 option {
@@ -140,7 +255,6 @@ header input[type="color"] {
 
 /* The look menu is a bare icon, like the buttons beside it. */
 select.look {
-    margin-right: 0;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Ccircle cx='6' cy='6' r='5' fill='none' stroke='%23aaa'/%3E%3Cpath d='M6 1a5 5 0 0 1 0 10z' fill='%23aaa'/%3E%3C/svg%3E");
 }
 
