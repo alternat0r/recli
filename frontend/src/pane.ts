@@ -11,6 +11,7 @@ import {Close, Describe, RecordCommand, Resize, Start, Write} from '../wailsjs/g
 import {BrowserOpenURL, ClipboardGetText, ClipboardSetText} from '../wailsjs/runtime/runtime';
 import {labelPanel, type Position} from './labelPanel';
 import {emptyLabels, MAX_LENGTH, textOn} from './labelStyle';
+import {arrange, nearest, places, preset, snap} from './labelDrag';
 import {findLinks, pasteWarning} from './paste';
 import type {SavedPane} from './session';
 import {applyColour, presets, swatch, terminalTheme} from './theme';
@@ -57,6 +58,7 @@ export interface PaneEvents {
 
 // Characters the chosen font lacks, such as box drawing in VT323, come from
 // Cascadia Mono.
+const LABEL_GAP = 6; // pixels between labels, as in the style sheet
 const fontStack = (font: string) => `"${font.replace(/["\\]/g, '')}", "Cascadia Mono", Consolas, monospace`;
 
 function shellIcon(shell: string) {
@@ -382,7 +384,10 @@ export class Pane {
         }};
         this.panel = labelPanel(this.labels[at], which, swatch(this.colour), values => {
             const moved = at === 0 && values.position !== this.labelPosition;
-            this.labels[at] = values;
+            // The panel does not slide labels: choosing a position there ends that.
+            const {at: _, ...chosen} = values;
+            const before = this.labels[at];
+            this.labels[at] = chosen.position === before.position ? {...chosen, at: before.at} : chosen;
             this.showLabels();
             this.describe();
             if (moved) this.events.labelPosition(values.position);
@@ -446,7 +451,8 @@ export class Pane {
     setLabelPosition(position: Position) {
         // Labels not yet used move out of its way.
         const spare = emptyLabels(position);
-        this.labels = this.labels.map((label, i) => (i === 0 ? {...label, position} : label.text ? label : spare[i]));
+        this.labels = this.labels.map((label, i) =>
+            (i === 0 ? {...label, position, at: undefined} : label.text ? label : spare[i]));
         this.showLabels();
     }
 
@@ -764,16 +770,24 @@ export class Pane {
         return this.labels.map(label => label.text).filter(Boolean).join(' · ');
     }
 
-    // showLabels draws the labels, leaving out one that is being renamed.
+    // showLabels draws the labels, leaving out one that is being renamed. They
+    // sit in three slots until one has been dragged; then each is placed by gaps
+    // that share out the spare width.
     private showLabels(renaming = -1) {
-        for (const slot of this.slots.values()) slot.querySelectorAll(':scope > .label').forEach(label => label.remove());
+        this.labelBar.querySelectorAll('.label, .gap').forEach(element => element.remove());
+        const free = renaming < 0 && this.labels.some(label => label.text && label.at !== undefined);
+        this.labelBar.classList.toggle('free', free);
+        const drawn: {element: HTMLElement; place: number}[] = [];
         let shown = renaming >= 0 ? 1 : 0;
         this.labels.forEach((label, at) => {
             if (!label.text || at === renaming) return;
             shown++;
             const {font, background, blink, speed} = label;
             const element = make('span', 'label', label.text);
-            tip(element, 'Double-click to rename, right-click to change its style');
+            element.dataset.label = String(at);
+            tip(element, 'Drag to move, double-click to rename, right-click to change its style');
+            element.addEventListener('mousedown', event => event.preventDefault()); // the keyboard stays put
+            element.addEventListener('pointerdown', event => this.drag(event, at));
             element.addEventListener('dblclick', () => this.rename(at));
             element.addEventListener('contextmenu', event => {
                 event.preventDefault();
@@ -788,11 +802,64 @@ export class Pane {
             });
             element.classList.toggle('filled', background !== '');
             element.classList.toggle('blink', blink);
-            this.slots.get(label.position)!.append(element);
+            if (free) drawn.push({element, place: label.at ?? preset[label.position]});
+            else this.slots.get(label.position)!.append(element);
         });
         this.labelBar.hidden = shown === 0;
         // One label has the whole width; several share it.
-        this.labelBar.classList.toggle('single', shown === 1);
+        this.labelBar.classList.toggle('single', shown === 1 && !free);
+        if (!free) return;
+        let last = 0;
+        const gap = (share: number, between: boolean) => {
+            const element = make('span', between ? 'gap between' : 'gap');
+            element.style.flexGrow = String(Math.max(0, share) * 1000);
+            this.labelBar.append(element);
+        };
+        drawn.sort((a, b) => a.place - b.place).forEach(({element, place}, i) => {
+            gap(place - last, i > 0);
+            this.labelBar.append(element);
+            last = place;
+        });
+        gap(1 - last, false);
+    }
+
+    // drag slides a label along the bar while the button is held.
+    private drag(down: PointerEvent, dragged: number) {
+        if (down.button !== 0) return;
+        const view = this.element.ownerDocument.defaultView!; // a pane may be in a window of its own
+        const bar = this.labelBar.getBoundingClientRect();
+        const style = view.getComputedStyle(this.labelBar);
+        const origin = bar.left + parseFloat(style.paddingLeft);
+        const room = bar.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const shown = Array.from(this.labelBar.querySelectorAll<HTMLElement>('.label'));
+        const which = shown.map(element => Number(element.dataset.label));
+        const boxes = shown.map(element => element.getBoundingClientRect());
+        const widths = boxes.map(box => box.width);
+        const start = boxes.map(box => box.left - origin);
+        const own = which.indexOf(dragged);
+        let moved = false;
+
+        const move = (event: PointerEvent) => {
+            const by = event.clientX - down.clientX;
+            if (!moved && Math.abs(by) < 4) return; // a click, not a drag
+            moved = true;
+            const wanted = [...start];
+            wanted[own] = snap(start[own] + by, widths[own], room);
+            const lefts = arrange(widths, wanted, room, LABEL_GAP, {index: own, rightwards: by > 0});
+            places(widths, lefts, room, LABEL_GAP).forEach((place, i) => {
+                const position = nearest((lefts[i] + widths[i] / 2) / room);
+                this.labels[which[i]] = {...this.labels[which[i]], at: place, position};
+            });
+            this.showLabels();
+        };
+        const up = () => {
+            view.removeEventListener('pointermove', move);
+            view.removeEventListener('pointerup', up);
+            view.removeEventListener('pointercancel', up);
+        };
+        view.addEventListener('pointermove', move);
+        view.addEventListener('pointerup', up);
+        view.addEventListener('pointercancel', up);
     }
 
     private showLook() {

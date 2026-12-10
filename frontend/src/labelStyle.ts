@@ -24,6 +24,7 @@ export const MAX_LENGTH = 40;
 export interface Label extends LabelStyle {
     text: string; // "" means this label is not shown
     position: Position;
+    at?: number; // where it was dragged to, from 0 to 1; see labelDrag
 }
 
 // emptyLabels gives a pane's labels before anything is typed: the first where

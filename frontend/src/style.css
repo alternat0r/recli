@@ -106,6 +106,35 @@ header {
     display: none;
 }
 
+/* Once one has been dragged: gaps share the spare width, and labels give way
+   to each other rather than overlap. */
+.label-bar.free {
+    display: flex;
+    gap: 0;
+}
+
+.label-bar.free .slot {
+    display: none;
+}
+
+.label-bar .gap {
+    flex: 0 0 0;
+}
+
+.label-bar .gap.between {
+    flex-basis: 6px;
+}
+
+.label-bar.free .label {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.label {
+    cursor: ew-resize;
+    touch-action: none;
+}
+
 .label {
     padding: 0 8px;
     border: 1px solid color-mix(in srgb, var(--phosphor) 60%, transparent);

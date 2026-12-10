@@ -55,6 +55,7 @@ function label(raw: Raw, empty: Label): Label {
         background: isHex(background) ? background : '',
         blink: raw.blink === true,
         speed: between(raw.speed, MIN_SPEED, MAX_SPEED, 1),
+        ...(typeof raw.at === 'number' ? {at: between(raw.at, 0, 1, 0)} : {}),
     };
 }
 
