@@ -14,7 +14,7 @@
     !define INFO_PRODUCTNAME "Recli"
 !endif
 !ifndef INFO_PRODUCTVERSION
-    !define INFO_PRODUCTVERSION "0.26.3"
+    !define INFO_PRODUCTVERSION "0.27.0"
 !endif
 !ifndef INFO_COPYRIGHT
     !define INFO_COPYRIGHT ""

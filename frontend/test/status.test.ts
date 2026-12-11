@@ -1,0 +1,40 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+
+import {clock, count, duration, isCharacter, items, size, type Choices, type Readings} from '../src/statusText.ts';
+
+test('times, sizes and counts are written plainly', () => {
+    const at = new Date(2026, 11, 11, 0, 5, 9);
+    assert.equal(clock(at, '24', true), '00:05:09');
+    assert.equal(clock(at, '12', false), '12:05 AM');
+    assert.equal(size(1536 * 1024 ** 2), '1.5 GB');
+    assert.equal(size(900 * 1024 ** 2), '900 MB');
+    assert.equal(duration(59), '0m');
+    assert.equal(duration(3 * 3600 + 120), '3h 2m');
+    assert.equal(duration(50 * 3600), '2d 2h');
+    assert.equal(count(1234567), '1,234,567');
+});
+
+const none: Choices = {
+    statusClock: false, statusDate: false, statusCPU: false, statusMemory: false, statusGPU: false,
+    statusTyped: false, statusUptime: false, statusFolder: false, statusHours: '24', statusSeconds: false,
+};
+const readings: Readings = {
+    now: new Date(2026, 11, 11, 9, 30), cpu: 12.4, gpu: -1, memoryFree: 8 * 1024 ** 3, memoryTotal: 16 * 1024 ** 3,
+    uptime: 60, typed: 5, folder: 'C:\\work',
+};
+
+test('only what is turned on is shown', () => {
+    assert.deepEqual(items(none, readings), []);
+    const shown = items({...none, statusCPU: true, statusGPU: true, statusTyped: true, statusClock: true}, readings);
+    assert.deepEqual(shown.map(item => item.text), ['CPU 12%', 'GPU –', 'Typed 5', '09:30']);
+    assert.equal(items({...none, statusTyped: true}, {...readings, typedEver: 2000})[0].text, 'Typed 5 (2,000 all time)');
+});
+
+test('characters are counted, keys that only do something are not', () => {
+    const key = (name: string, held: Partial<{ctrlKey: boolean; altKey: boolean; graph: boolean}> = {}) => isCharacter({
+        key: name, ctrlKey: !!held.ctrlKey, altKey: !!held.altKey, metaKey: false, getModifierState: () => !!held.graph,
+    });
+    assert.ok(key('a') && key(' ') && key('é') && key('@', {ctrlKey: true, altKey: true, graph: true}));
+    assert.ok(!key('Enter') && !key('ArrowUp') && !key('c', {ctrlKey: true}));
+});

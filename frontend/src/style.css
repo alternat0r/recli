@@ -1547,3 +1547,47 @@ body.wallpaper.popout {
 body.fullscreen:not(.popout) .grip {
     display: none;
 }
+
+/* The status bars: one along the bottom of the window, or one in each pane. */
+.statusbar {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 16px;
+    flex: none;
+    height: 22px;
+    padding: 0 18px 0 10px; /* clear of the corner the window is resized by */
+    overflow: hidden;
+    white-space: nowrap;
+    background: color-mix(in srgb, var(--phosphor) 10%, var(--screen));
+    border-top: 1px solid color-mix(in srgb, var(--phosphor) 30%, var(--screen));
+    color: var(--phosphor);
+    font: 15px/1 VT323, "Cascadia Mono", monospace;
+    user-select: none;
+}
+
+.statusbar[hidden] {
+    display: none;
+}
+
+.statusbar .folder {
+    margin-right: auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#statusbar {
+    position: absolute;
+    inset: auto 0 0;
+    box-sizing: border-box;
+}
+
+body.statusbar-on #workspace {
+    bottom: 22px;
+}
+
+.pane:has(> .statusbar:not([hidden])) > .unzoom {
+    bottom: 30px;
+}
+

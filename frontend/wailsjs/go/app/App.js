@@ -138,6 +138,10 @@ export function StartAsAdministrator(arg1) {
   return window['go']['app']['App']['StartAsAdministrator'](arg1);
 }
 
+export function SystemStats(arg1) {
+  return window['go']['app']['App']['SystemStats'](arg1);
+}
+
 export function TutorialSeen() {
   return window['go']['app']['App']['TutorialSeen']();
 }

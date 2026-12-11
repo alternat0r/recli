@@ -6,6 +6,8 @@ import {Animator, type Mode, isReply} from './animate';
 import {Colorizer} from './colorize';
 import {bang} from './gunfire';
 import {Gunner} from './shoot';
+import {StatusBar} from './status';
+import {isCharacter} from './statusText';
 import {remember, rest, typedOn} from './suggest';
 import {FitAddon} from '@xterm/addon-fit';
 
@@ -52,6 +54,7 @@ export interface PaneEvents {
     shell(shell: Shell): void;
     openAsAdministrator(shell: Shell): void;
     colour(colour: string): void;
+    typed(): void; // a character was typed in this pane
     labelPosition(position: Position): void;
     toggleEffect(): void;
     toggleCRT(): void;
@@ -130,6 +133,8 @@ export class Pane {
     private readonly tools = new Map<Action, [HTMLButtonElement, string]>();
     private readonly body = document.createElement('div');
     private readonly gunner = new Gunner(this.body);
+    readonly status = new StatusBar();
+    typed = 0; // characters, for the status bar
     private readonly lookMenu = button('look');
     private readonly colourPicker: ReturnType<typeof colorField>;
     private effect = true;
@@ -265,7 +270,7 @@ export class Pane {
             this.focus();
         });
         this.showZoom();
-        this.element.append(header, this.labelBar, this.body, this.unzoom);
+        this.element.append(header, this.labelBar, this.body, this.unzoom, this.status.element);
         this.setColour(this.colour);
     }
 
@@ -278,7 +283,12 @@ export class Pane {
         this.setUpInput();
         this.terminal.parser.registerOscHandler(9, data => this.folderReport(data));
         this.terminal.parser.registerOscHandler(7777, data => this.commandReport(data));
-        this.terminal.onKey(({key}) => this.shoot(key));
+        this.terminal.onKey(({key, domEvent}) => {
+            this.shoot(key);
+            if (!isCharacter(domEvent)) return;
+            this.typed++;
+            this.events.typed();
+        });
         this.terminal.onData(data => {
             if (!isReply(data)) this.used = true;
             this.animator.typed(data);
@@ -484,6 +494,11 @@ export class Pane {
     }
 
     // applySettings takes up changed settings without restarting the shell.
+    // currentFolder is where the shell last said it was.
+    get currentFolder(): string {
+        return this.folder;
+    }
+
     applySettings() {
         Object.assign(this.terminal.options, this.terminalOptions());
         this.setColour(this.colour);

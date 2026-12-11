@@ -45,7 +45,7 @@ function steps(keys: Record<string, string>): Step[] {
             title: 'History and settings',
             text: [
                 `The clock shows what you ran before${key('history')}.`,
-                'The gear holds the settings: fonts, colours, wallpaper, the shooting effect and keys.',
+                'The gear holds the settings: fonts, colours, wallpaper, a status bar, the shooting effect and keys.',
             ],
             target: '#titlebar .clock, #titlebar .gear',
         },

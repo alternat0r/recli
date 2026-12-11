@@ -4,6 +4,7 @@ import {update} from '../models';
 import {settings} from '../models';
 import {history} from '../models';
 import {app} from '../models';
+import {sysinfo} from '../models';
 
 export function AutoStart():Promise<boolean>;
 
@@ -72,6 +73,8 @@ export function SetInExplorer(arg1:boolean):Promise<void>;
 export function Start(arg1:app.Launch):Promise<number>;
 
 export function StartAsAdministrator(arg1:string):Promise<void>;
+
+export function SystemStats(arg1:boolean):Promise<sysinfo.Stats>;
 
 export function TutorialSeen():Promise<void>;
 

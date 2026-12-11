@@ -3,7 +3,7 @@
 import '@xterm/xterm/css/xterm.css';
 import './style.css';
 
-import {EnablePopouts, CheckForUpdate, TutorialSeen, Wallpaper, History, InstallUpdate, UpdatesAvailable, Version,
+import {EnablePopouts, CheckForUpdate, SystemStats, TutorialSeen, Wallpaper, History, InstallUpdate, UpdatesAvailable, Version,
     CloseAsked, DefaultSettings, HasClosePassword, LoadSession, Preferences, RememberColour, RememberCRT, RememberEffect, RememberLabelPosition, RememberShell,
     SaveSession, SaveSettings, StartAsAdministrator,
 } from '../wailsjs/go/app/App';
@@ -17,6 +17,8 @@ import {historyDialog} from './historyDialog';
 import {ask, confirmQuit} from './password';
 import {popOut, type Popout} from './popout';
 import * as session from './session';
+import {StatusBar} from './status';
+import {items} from './statusText';
 import {tutorial} from './tutorial';
 import {watchTips} from './tooltip';
 import {remember} from './suggest';
@@ -38,6 +40,14 @@ let focused = 0;
 let zoomed = 0; // pane filling the window, or 0
 let nextPane = 0;
 let rects = new Map<number, Rect>();
+
+// What the status bars show.
+let stats = {cpu: -1, gpu: -1, memoryFree: 0, memoryTotal: 0, uptime: 0};
+let typedHere = 0; // since Recli started
+let typedEver = Number(localStorage.getItem('recli.typed')) || 0;
+const windowBar = new StatusBar();
+windowBar.element.id = 'statusbar';
+document.body.append(windowBar.element);
 
 watchTips(document);
 const {settings, problem, admin, startShell, openFolder, home} = await Preferences();
@@ -134,6 +144,11 @@ function createPane(look: PaneLook): Pane {
     const id = ++nextPane;
     const pane = new Pane(id, look, settings, {
         action: action => run(action, id),
+        typed: () => {
+            typedHere++;
+            localStorage.setItem('recli.typed', String(++typedEver));
+            showStatus();
+        },
         shell: chosen => RememberShell(chosen).catch(report),
         openAsAdministrator: chosen => StartAsAdministrator(chosen).catch(report),
         colour: chosen => RememberColour(chosen).catch(report),
@@ -159,7 +174,33 @@ function position(element: HTMLElement, rect: Rect) {
     });
 }
 
+function showStatus() {
+    const mode = settings.statusBar;
+    const read = (typed: number, folder: string) => ({...stats, now: new Date(), typed, folder});
+    document.body.classList.toggle('statusbar-on', mode === 'window');
+    windowBar.show(mode === 'window'
+        ? items(settings, {...read(typedHere, panes.get(focused)?.currentFolder ?? ''), typedEver}) : undefined);
+    for (const pane of panes.values()) {
+        pane.status.show(mode === 'pane' ? items(settings, read(pane.typed, pane.currentFolder)) : undefined);
+    }
+}
+
+// Once a second for the clock; the computer is asked every other time.
+let ticks = 0;
+let asking = false;
+async function tick() {
+    if (settings.statusBar === 'off' || asking) return;
+    const {statusCPU, statusGPU, statusMemory, statusUptime} = settings;
+    if ((statusCPU || statusGPU || statusMemory || statusUptime) && ticks++ % 2 === 0) {
+        asking = true;
+        stats = await SystemStats(statusGPU).catch(() => stats);
+        asking = false;
+    }
+    showStatus();
+}
+
 function render() {
+    showStatus(); // before the panes are measured: a bar takes some of their room
     const area = {x: 0, y: 0, width: workspace.clientWidth, height: workspace.clientHeight};
     const layout = arrange(root, area);
     rects = layout.rects;
@@ -494,6 +535,8 @@ async function apply(next: models.Settings) {
         pane.applySettings();
     }
     bindKeys();
+    ticks = 0; // ask at once for what has just been turned on
+    showStatus();
     // Turning the offer off also forgets what was kept for it.
     if (!next.restoreSession) {
         lastSession = '';
@@ -676,5 +719,6 @@ for (const id of layoutPanes(root)) panes.get(id)!.open();
 panes.get(focused)!.focus();
 new ResizeObserver(render).observe(workspace);
 keeping = true;
+setInterval(() => tick().catch(console.warn), 1000);
 setInterval(saveSession, 2000);
 if (!settings.tutorialSeen) showTutorial();

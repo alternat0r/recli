@@ -10,7 +10,7 @@ import type {settings} from '../wailsjs/go/models';
 type Settings = settings.Settings;
 type Key<T> = {[K in keyof Settings]: Settings[K] extends T ? K : never}[keyof Settings];
 
-const sections = ['Startup', 'Interaction', 'Appearance', 'Terminal', 'Keys'] as const;
+const sections = ['Startup', 'Interaction', 'Appearance', 'Terminal', 'Status bar', 'Keys'] as const;
 
 const terminalFonts = ['VT323', 'Cascadia Mono', 'Cascadia Code', 'Consolas', 'Courier New', 'Lucida Console'];
 
@@ -312,6 +312,19 @@ export function settingsDialog(options: {
             toggle('Scrollbar', 'scrollbar');
             choose('Bell', 'bell', [['none', 'Off'], ['visual', 'Flash the pane'], ['sound', 'Sound'], ['both', 'Flash and sound']]);
             choose('When a shell ends', 'closeOnExit', [['ask', 'Ask what to do'], ['close', 'Close the pane'], ['keep', 'Keep the pane']]);
+        },
+        'Status bar'() {
+            choose('Status bar', 'statusBar', [['off', 'Off'], ['window', 'One for the window'], ['pane', 'On every terminal']]);
+            toggle('Time', 'statusClock');
+            choose('Clock', 'statusHours', [['24', '24-hour'], ['12', '12-hour']]);
+            toggle('Show seconds', 'statusSeconds');
+            toggle('Date', 'statusDate');
+            toggle('Processor (CPU)', 'statusCPU');
+            toggle('Graphics card (GPU)', 'statusGPU');
+            toggle('Free memory', 'statusMemory');
+            toggle('Characters typed', 'statusTyped');
+            toggle('Time since Windows started', 'statusUptime');
+            toggle('Current folder', 'statusFolder');
         },
         Keys: keyRows,
     };

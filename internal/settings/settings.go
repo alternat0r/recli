@@ -38,6 +38,19 @@ type Settings struct {
 	ColorOutput bool `json:"colorOutput"`
 	// Suggestions offers the rest of a command from the history; Tab takes it.
 	Suggestions bool `json:"suggestions"`
+	// StatusBar is "off", one for the "window", or one on every "pane"; the
+	// rest say what it shows.
+	StatusBar     string `json:"statusBar"`
+	StatusClock   bool   `json:"statusClock"`
+	StatusHours   string `json:"statusHours"` // "24" or "12"
+	StatusSeconds bool   `json:"statusSeconds"`
+	StatusDate    bool   `json:"statusDate"`
+	StatusCPU     bool   `json:"statusCPU"`
+	StatusGPU     bool   `json:"statusGPU"`
+	StatusMemory  bool   `json:"statusMemory"`
+	StatusTyped   bool   `json:"statusTyped"`
+	StatusUptime  bool   `json:"statusUptime"`
+	StatusFolder  bool   `json:"statusFolder"`
 	// TutorialSeen is set once the tour for new users has been closed.
 	TutorialSeen bool `json:"tutorialSeen"`
 	// Wallpaper puts a picture behind the panes: "none", the "desktop" one, or
@@ -95,6 +108,14 @@ func Default() Settings {
 		RestoreSession: true,
 		Banner:         true,
 		OutputEffect:   "off",
+
+		StatusBar:    "off",
+		StatusClock:  true,
+		StatusHours:  "24",
+		StatusCPU:    true,
+		StatusGPU:    true,
+		StatusMemory: true,
+		StatusTyped:  true,
 
 		Wallpaper:        "none",
 		WallpaperOpacity: 25,
@@ -218,6 +239,8 @@ func Load(path string) (Settings, error) {
 			*value = fallback
 		}
 	}
+	choice("statusBar", &s.StatusBar, d.StatusBar, "off", "window", "pane")
+	choice("statusHours", &s.StatusHours, d.StatusHours, "24", "12")
 	choice("wallpaper", &s.Wallpaper, d.Wallpaper, "none", "desktop", "file")
 	choice("typingEffect", &s.TypingEffect, d.TypingEffect, "off", "shooting")
 	choice("outputEffect", &s.OutputEffect, d.OutputEffect, "off", "typing", "decode")

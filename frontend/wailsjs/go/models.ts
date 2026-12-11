@@ -148,6 +148,17 @@ export namespace settings {
 	    checkUpdates: boolean;
 	    colorOutput: boolean;
 	    suggestions: boolean;
+	    statusBar: string;
+	    statusClock: boolean;
+	    statusHours: string;
+	    statusSeconds: boolean;
+	    statusDate: boolean;
+	    statusCPU: boolean;
+	    statusGPU: boolean;
+	    statusMemory: boolean;
+	    statusTyped: boolean;
+	    statusUptime: boolean;
+	    statusFolder: boolean;
 	    tutorialSeen: boolean;
 	    wallpaper: string;
 	    wallpaperFile: string;
@@ -205,6 +216,17 @@ export namespace settings {
 	        this.checkUpdates = source["checkUpdates"];
 	        this.colorOutput = source["colorOutput"];
 	        this.suggestions = source["suggestions"];
+	        this.statusBar = source["statusBar"];
+	        this.statusClock = source["statusClock"];
+	        this.statusHours = source["statusHours"];
+	        this.statusSeconds = source["statusSeconds"];
+	        this.statusDate = source["statusDate"];
+	        this.statusCPU = source["statusCPU"];
+	        this.statusGPU = source["statusGPU"];
+	        this.statusMemory = source["statusMemory"];
+	        this.statusTyped = source["statusTyped"];
+	        this.statusUptime = source["statusUptime"];
+	        this.statusFolder = source["statusFolder"];
 	        this.tutorialSeen = source["tutorialSeen"];
 	        this.wallpaper = source["wallpaper"];
 	        this.wallpaperFile = source["wallpaperFile"];
@@ -238,6 +260,31 @@ export namespace settings {
 	        this.scrollbar = source["scrollbar"];
 	        this.bell = source["bell"];
 	        this.closeOnExit = source["closeOnExit"];
+	    }
+	}
+
+}
+
+export namespace sysinfo {
+	
+	export class Stats {
+	    cpu: number;
+	    gpu: number;
+	    memoryFree: number;
+	    memoryTotal: number;
+	    uptime: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new Stats(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.cpu = source["cpu"];
+	        this.gpu = source["gpu"];
+	        this.memoryFree = source["memoryFree"];
+	        this.memoryTotal = source["memoryTotal"];
+	        this.uptime = source["uptime"];
 	    }
 	}
 

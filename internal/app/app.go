@@ -17,6 +17,7 @@ import (
 	"recli/internal/history"
 	"recli/internal/pty"
 	"recli/internal/shell"
+	"recli/internal/sysinfo"
 )
 
 // App owns the shell processes, one per pane. Its exported methods are callable
@@ -39,6 +40,8 @@ type App struct {
 	// randomBanner picks the banner's lettering anew each time.
 	randomBanner atomic.Bool
 	toTray       atomic.Bool // minimising hides the window by the clock
+
+	sampler sysinfo.Sampler // for the status bar
 }
 
 func NewApp() *App {
@@ -162,6 +165,10 @@ func (a *App) Start(launch Launch) (int, error) {
 	go a.forward(id, session)
 	return lettering, nil
 }
+
+// SystemStats reads how busy the computer is, for the status bar. The graphics
+// card is asked only if wanted.
+func (a *App) SystemStats(gpu bool) sysinfo.Stats { return a.sampler.Read(gpu) }
 
 // Close ends the shell with this id, if it is running.
 func (a *App) Close(id int) { a.end(id, "closed") }
