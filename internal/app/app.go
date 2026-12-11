@@ -152,7 +152,14 @@ func (a *App) Start(launch Launch) (int, error) {
 		own, _ := a.bannerText.Load().(string)
 		lines, lettering = banner.Lines(version(), own, launch.Shell, a.randomBanner.Load(), isAdmin(), launch.Cols, launch.Rows)
 	}
-	args, env, err := shell.Args(launch.Shell, launch.Token, lines)
+	answers := newAIFile()
+	var macros []shell.Macro
+	if launch.Shell == "cmd" && answers != "" {
+		if exe, err := os.Executable(); err == nil {
+			macros = []shell.Macro{{Name: a.aiName(), Command: printMacro(exe, answers, launch.Token)}}
+		}
+	}
+	args, env, err := shell.Args(launch.Shell, launch.Token, lines, macros...)
 	if err != nil {
 		return 0, err
 	}
@@ -166,11 +173,6 @@ func (a *App) Start(launch Launch) (int, error) {
 	// A folder inside Linux is one WSL is better asked for by name.
 	if launch.Shell == "wsl" && strings.HasPrefix(folder, `\\`) {
 		args = append(args, "--cd", folder)
-	}
-	// Command Prompt has no way to be asked to print an answer.
-	answers := ""
-	if launch.Shell != "cmd" {
-		answers = newAIFile()
 	}
 	// Set even when empty, so that one left in the user's environment, which an
 	// ordinary program can write, is never what an administrator shell reads.

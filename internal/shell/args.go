@@ -65,12 +65,17 @@ $reader.Close()
 } } catch {}
 }`
 
+// Macro is a name that Command Prompt takes for a command line.
+type Macro struct{ Name, Command string }
+
+var macroName = regexp.MustCompile(`^[A-Za-z]{1,10}$`)
+
 // Args gives the options and extra variables that make a shell print the
 // banner, report its folder and, for PowerShell, report its commands. Command
 // Prompt can only report the folder. The shell prints the banner itself, so that
 // it is part of the console's own screen and survives being redrawn. It is
 // handed over in variables, so that nothing in it is ever read as a command.
-func Args(shell, nonce string, banner []string) (args, env []string, err error) {
+func Args(shell, nonce string, banner []string, macros ...Macro) (args, env []string, err error) {
 	if !plainToken.MatchString(nonce) {
 		return nil, nil, errors.New("bad token")
 	}
@@ -85,6 +90,18 @@ func Args(shell, nonce string, banner []string) (args, env []string, err error) 
 			// An unset variable would be printed by name, so none is left empty.
 			env = append(env, name+"="+cmdEscape.Replace(line)+" ")
 			fmt.Fprintf(&show, "echo(%%%s%%&", name)
+			fmt.Fprintf(&forget, "set %s=&", name)
+		}
+		// A macro stands for the whole line typed, so nothing after its name is
+		// ever read as a command.
+		for i, macro := range macros {
+			if !macroName.MatchString(macro.Name) {
+				continue
+			}
+			name := fmt.Sprintf("RECLI_SAY%d", i)
+			// "$" is the macro's own mark.
+			env = append(env, name+"="+strings.ReplaceAll(macro.Command, "$", "$$"))
+			fmt.Fprintf(&show, "doskey @%s=%%%s%%&", macro.Name, name)
 			fmt.Fprintf(&forget, "set %s=&", name)
 		}
 		return []string{"/K", show.String() + forget.String() + `prompt $E]9;9;$P$E\%PROMPT%`}, env, nil

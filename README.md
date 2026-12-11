@@ -23,7 +23,7 @@
 - Move a pane to its own window and merge it back, with its shell still running.
 
 **AI (off until you turn it on)**
-- Type `@` and press Tab to fill in the name, `@ai` unless you change it, then your question; the answer is printed in the terminal on a shaded background. Esc or Ctrl+C stops it. In Command Prompt it appears in a panel instead. It cannot run anything. It is off in administrator windows unless you allow it from one.
+- Type `@` and press Tab to fill in the name, `@ai` unless you change it, then your question; the answer is printed in the terminal on a shaded background. Esc or Ctrl+C stops it. It cannot run anything. It is off in administrator windows unless you allow it from one.
 - Name it as you like, up to 10 letters, such as `@jarvis`.
 - Bring your own server: any OpenAI-style address, with a model and API key, set under **Settings → AI**. The key is encrypted by Windows.
 - Allow **Send screen text** and it can explain the error in front of you.

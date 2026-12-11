@@ -148,6 +148,7 @@ export class Pane {
     private panel?: ReturnType<typeof labelPanel>;
     private assistant?: ReturnType<typeof aiPanel>;
     private conversation: ai.Message[] = []; // what has been said in the terminal
+    private macro = ''; // the AI's name as Command Prompt was given it
     private answering = 0; // the id of the answer being printed, or 0
     private started?: () => void; // called when the shell says it is printing
     private readonly events: PaneEvents;
@@ -368,6 +369,7 @@ export class Pane {
         this.terminal.reset();
         this.running = true;
         this.conversation = [];
+        this.macro = this.settings.aiName;
         this.token = crypto.randomUUID();
         this.used = false;
         this.lettering = 0;
@@ -796,7 +798,8 @@ export class Pane {
         this.send(async () => {
             await new Promise(done => setTimeout(done, 150));
             if (session !== this.session) return;
-            const question = invocation(this.settings.aiName, typedOn(this.shell, this.terminal.buffer.active));
+            const typed = typedOn(this.shell, this.terminal.buffer.active);
+            const question = invocation(this.settings.aiName, typed);
             if (question === undefined) {
                 if (this.shell === 'cmd') this.noteEntered();
                 await Write(session, '\r');
@@ -806,7 +809,9 @@ export class Pane {
             // The key that empties the line: Ctrl+U for Bash, Escape for the rest.
             const clear = this.shell === 'gitbash' || this.shell === 'wsl' ? '\x15' : '\x1b';
             this.events.input(clear); // panes typed into together only drop the line
-            if (question && this.shell !== 'cmd' && await this.printAnswer(session, question)) return;
+            // Command Prompt knows the name it started with, and no other.
+            const known = this.shell !== 'cmd' || this.macro.toLowerCase() === this.settings.aiName.toLowerCase();
+            if (question && known && await this.printAnswer(session, question)) return;
             await Write(session, clear);
             this.askAI(question);
         });
@@ -816,6 +821,9 @@ export class Pane {
     // the shell does not take it up, as one started inside another would not.
     private async printAnswer(session: number, question: string): Promise<boolean> {
         const context = this.aiContext();
+        // Command Prompt is given the name alone, which is a macro there, so that
+        // the question is never read as commands. The line is then drawn again.
+        const line = this.shell === 'cmd' ? this.cursorLine() : '';
         try {
             await BeginAI(session);
         } catch {
@@ -823,9 +831,14 @@ export class Pane {
         }
         const taken = new Promise<boolean>(done => {
             this.started = () => done(true);
-            setTimeout(() => done(false), 2000);
+            setTimeout(() => done(false), this.shell === 'cmd' ? 5000 : 2000); // a program to start
         });
-        await Write(session, '\x1b[24;7~'); // Ctrl+Alt+F12, which the shell hook binds
+        if (this.shell !== 'cmd') {
+            await Write(session, '\x1b[24;7~'); // Ctrl+Alt+F12, which the PowerShell and Bash hooks bind
+        } else if (!await this.enterName(session)) {
+            this.started = undefined;
+            return false;
+        }
         const started = await taken;
         this.started = undefined;
         if (!started) return false;
@@ -835,7 +848,7 @@ export class Pane {
         const asked = new ai.Message({role: 'user', content: question});
         const messages = [new ai.Message({role: 'system', content: context.instructions}), ...this.conversation, asked];
         // Not awaited: keys typed meanwhile must still be sent in their turn.
-        AskAIInShell(id, session, shade(background!, foreground!), messages).then(said => {
+        AskAIInShell(id, session, shade(background!, foreground!), line, messages).then(said => {
             if (said && session === this.session) {
                 this.conversation = [...this.conversation, asked, new ai.Message({role: 'assistant', content: said})].slice(-12);
             }
@@ -843,6 +856,34 @@ export class Pane {
             if (this.answering === id) this.answering = 0;
         });
         return true;
+    }
+
+    // enterName replaces the line in Command Prompt with the AI's name and enters
+    // it. Enter is pressed only once the screen shows that nothing else is left,
+    // so that no part of a question can ever be run.
+    private async enterName(session: number): Promise<boolean> {
+        const shows = async (text: string) => {
+            for (let tries = 0; tries < 50 && session === this.session; tries++) {
+                await new Promise(done => setTimeout(done, 20));
+                if (typedOn(this.shell, this.terminal.buffer.active) === text) return true;
+            }
+            return false;
+        };
+        await Write(session, '\x1b'); // by itself, or it is read as Alt with the next key
+        if (!await shows('')) return false;
+        await Write(session, `@${this.macro}`);
+        if (!await shows(`@${this.macro}`)) return false;
+        await Write(session, '\r');
+        return true;
+    }
+
+    // cursorLine is the whole line the cursor is on, prompt and all.
+    private cursorLine(): string {
+        const buffer = this.terminal.buffer.active;
+        let row = buffer.baseY + buffer.cursorY;
+        let text = buffer.getLine(row)?.translateToString(true) ?? '';
+        while (row > 0 && buffer.getLine(row)?.isWrapped) text = (buffer.getLine(--row)?.translateToString(false) ?? '') + text;
+        return text;
     }
 
     // askAI opens the AI's panel, and asks it the question if there is one.

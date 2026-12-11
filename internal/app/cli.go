@@ -65,6 +65,13 @@ func parseCommand(exe string, args []string) commandLine {
 // handled is false when the window is to be opened.
 func HandleArguments(files Files, args []string) (handled bool, code int) {
 	projectFile = files.Project
+	// Run by Command Prompt to show an AI's answer: nothing else is wanted of it.
+	if len(args) == 3 && args[0] == printAnswer {
+		if !printToParent(args[1], args[2]) {
+			return true, 1
+		}
+		return true, 0
+	}
 	exe, err := os.Executable()
 	if err != nil {
 		return false, 0

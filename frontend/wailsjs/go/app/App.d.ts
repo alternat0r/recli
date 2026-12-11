@@ -16,7 +16,7 @@ export function AllowAdminAI(arg1:string,arg2:string,arg3:boolean):Promise<void>
 
 export function AskAI(arg1:number,arg2:Array<ai.Message>):Promise<void>;
 
-export function AskAIInShell(arg1:number,arg2:number,arg3:string,arg4:Array<ai.Message>):Promise<string>;
+export function AskAIInShell(arg1:number,arg2:number,arg3:string,arg4:string,arg5:Array<ai.Message>):Promise<string>;
 
 export function AutoStart():Promise<boolean>;
 

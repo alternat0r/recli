@@ -75,6 +75,9 @@ func plain(text string) string {
 	}, text)
 }
 
+// Line is text made fit to show on a line of a terminal.
+func Line(text string) string { return strings.ReplaceAll(plain(text), "\n", " ") }
+
 // Piece adds more of the answer.
 func (p *Printer) Piece(text string) {
 	p.mu.Lock()

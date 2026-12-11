@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -131,9 +132,20 @@ func (a *App) BeginAI(session int) error {
 	return os.WriteFile(path, nil, 0o600)
 }
 
+// aiName is what the user calls the AI.
+func (a *App) aiName() string {
+	path, err := settings.Path()
+	if err != nil {
+		return ""
+	}
+	current, _ := settings.Load(path)
+	return current.AIName
+}
+
 // AskAIInShell answers into the file of the shell in this session, on the
-// background "r;g;b", and gives the answer's text for the conversation.
-func (a *App) AskAIInShell(id, session int, colour string, messages []ai.Message) (string, error) {
+// background "r;g;b", and gives the answer's text for the conversation. line is
+// written over the line above first, where the shell was not given the question.
+func (a *App) AskAIInShell(id, session int, colour, line string, messages []ai.Message) (string, error) {
 	path := a.aiFile(session)
 	if path == "" || !background.MatchString(colour) {
 		return "", errors.New("this shell cannot show answers")
@@ -143,6 +155,9 @@ func (a *App) AskAIInShell(id, session int, colour string, messages []ai.Message
 		return "", err
 	}
 	defer file.Close()
+	if line != "" {
+		io.WriteString(file, "\x1b[1A\r\x1b[2K"+ai.Line(line)+"\r\n")
+	}
 	printer := ai.NewPrinter(file, colour)
 	answered := make(chan struct{})
 	defer close(answered)
