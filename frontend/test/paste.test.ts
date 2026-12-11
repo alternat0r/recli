@@ -16,6 +16,10 @@ test('several lines, or a line that would run, are asked about', () => {
 test('a lot of text is asked about', () => {
     assert.match(pasteWarning('x'.repeat(6000), both)!, /6 KB/);
     assert.equal(pasteWarning('x'.repeat(6000), {...both, warnLargePaste: false}), undefined);
+    assert.match(pasteWarning('x'.repeat(3 * 1024 * 1024), both)!, /3\.0 MB/);
+    // Many lines of it say how much, as well as how many.
+    assert.match(pasteWarning('dir\n'.repeat(3000), both)!, /3000 lines \(12 KB\)/);
+    assert.doesNotMatch(pasteWarning('dir\n'.repeat(3000), {...both, warnLargePaste: false})!, /KB/);
 });
 
 test('addresses are found without the punctuation around them', () => {

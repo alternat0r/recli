@@ -4,15 +4,19 @@ const LARGE = 5 * 1024;
 
 // pasteWarning gives the question to ask first, or undefined to paste at once.
 export function pasteWarning(text: string, warn: {warnMultiLinePaste: boolean; warnLargePaste: boolean}) {
+    const bytes = new TextEncoder().encode(text).length;
+    const large = warn.warnLargePaste && bytes > LARGE;
+    const kb = Math.round(bytes / 1024);
+    const size = kb < 1024 ? `${kb} KB` : `${(kb / 1024).toFixed(1)} MB`;
     // A line break runs what is before it, even one at the very end.
     if (warn.warnMultiLinePaste && /[\r\n]/.test(text)) {
         const lines = text.replace(/(\r\n|\r|\n)$/, '').split(/\r\n|\r|\n/).length;
+        const much = large ? ` (${size})` : '';
         return lines > 1
-            ? `Paste ${lines} lines? They may run as commands straight away.`
-            : 'Paste a line that ends with Enter? It will run straight away.';
+            ? `Paste ${lines} lines${much}? They may run as commands straight away.`
+            : `Paste a line${much} that ends with Enter? It will run straight away.`;
     }
-    const bytes = new TextEncoder().encode(text).length;
-    if (warn.warnLargePaste && bytes > LARGE) return `Paste ${Math.round(bytes / 1024)} KB of text?`;
+    if (large) return `Paste ${size} of text?`;
     return undefined;
 }
 
