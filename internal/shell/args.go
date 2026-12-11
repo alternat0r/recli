@@ -55,7 +55,8 @@ $until = [DateTime]::UtcNow.AddMinutes(6)
 while ([DateTime]::UtcNow -lt $until) {
 $part = $reader.ReadToEnd()
 if ($part) { [Console]::Write($part.TrimEnd([char]4)) }
-if ($part.EndsWith([string][char]4)) { break }
+# One character: PowerShell 7 finds this mark at the end of any text.
+if ($part -and $part[$part.Length - 1] -eq [char]4) { break }
 Start-Sleep -Milliseconds 60
 }
 $reader.Close()
