@@ -55,6 +55,7 @@ export namespace app {
 	    startShell: string;
 	    openFolder: string;
 	    home: string;
+	    windowsBuild: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new Preferences(source);
@@ -68,6 +69,7 @@ export namespace app {
 	        this.startShell = source["startShell"];
 	        this.openFolder = source["openFolder"];
 	        this.home = source["home"];
+	        this.windowsBuild = source["windowsBuild"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

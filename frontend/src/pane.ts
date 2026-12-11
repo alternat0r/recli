@@ -26,7 +26,7 @@ import {button, closePopover, colorField, counter, make, menu, textField, toast}
 export type Shell = 'powershell' | 'cmd';
 
 // Set once at start: whether this window runs as administrator.
-export const host = {admin: false};
+export const host = {admin: false, windowsBuild: 0};
 const shellNames: Record<Shell, string> = {powershell: 'PowerShell', cmd: 'Command Prompt'};
 export type {Position};
 export type Action = 'splitRight' | 'splitDown' | 'zoom' | 'popout' | 'close';
@@ -512,6 +512,9 @@ export class Pane {
         const s = this.settings;
         return {
             allowProposedApi: true, // for the colouring
+            // Windows' console redraws its own screen after a resize. Told so, the
+            // terminal rearranges its lines in a way that loses fewer of them.
+            windowsPty: {backend: 'conpty' as const, buildNumber: host.windowsBuild},
             allowTransparency: true, // for the wallpaper
             fontFamily: fontStack(s.font),
             fontSize: Math.min(96, Math.max(6, s.fontSize + this.zoom)),

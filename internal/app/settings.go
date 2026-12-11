@@ -3,6 +3,8 @@ package app
 import (
 	"os"
 
+	"golang.org/x/sys/windows"
+
 	"recli/internal/desktop"
 	"recli/internal/settings"
 
@@ -18,6 +20,8 @@ type Preferences struct {
 	StartShell string `json:"startShell"`
 	OpenFolder string `json:"openFolder"` // asked for on the command line
 	Home       string `json:"home"`       // where shells start by default
+	// WindowsBuild tells the terminal how Windows' console behaves.
+	WindowsBuild uint32 `json:"windowsBuild"`
 }
 
 // Preferences reads the settings file.
@@ -25,6 +29,7 @@ func (a *App) Preferences() Preferences {
 	p := a.readSettings()
 	p.Admin, p.StartShell, p.OpenFolder = isAdmin(), a.startShell, a.openFolder
 	p.Home, _ = os.UserHomeDir()
+	p.WindowsBuild = windows.RtlGetVersion().BuildNumber
 	return p
 }
 

@@ -55,8 +55,9 @@ watchTips(document);
 await CountTyped(Number(localStorage.getItem('recli.typed')) || 0);
 localStorage.removeItem('recli.typed');
 typedEver = (await Statistics()).typed;
-const {settings, problem, admin, startShell, openFolder, home} = await Preferences();
+const {settings, problem, admin, startShell, openFolder, home, windowsBuild} = await Preferences();
 host.admin = admin;
+host.windowsBuild = windowsBuild;
 const offerUpdate = titleBar(admin ? 'Recli (Administrator)' : 'Recli', () => openHistory(),
     () => openSettings().catch(report), () => installUpdate().catch(report));
 
