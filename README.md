@@ -27,7 +27,7 @@
 - Five Windows Terminal colour schemes.
 - Cascadia Mono by default, the retro VT323 built in, or any installed font.
 - Text size per pane, plus line spacing, letter spacing, padding and cursor style.
-- An optional status bar, for the window or for every terminal: CPU, GPU, free memory, characters typed, time, date, uptime and folder, each switched on or off.
+- An optional status bar, for the window or for every terminal: CPU, GPU, free memory, characters typed, time, date, uptime and folder, each switched on or off, aligned left, center or right.
 - Statistics under Settings: when you started using Recli, time open and typing, terminals, commands and characters. Only numbers, kept on your PC.
 - A wallpaper behind the panes: your desktop picture or your own file, as faint or strong as you like.
 - A **Shooting** typing effect: each key fires at the cursor, with muzzle flash, sparks, bullet holes and gunfire sound.

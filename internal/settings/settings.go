@@ -41,6 +41,7 @@ type Settings struct {
 	// StatusBar is "off", one for the "window", or one on every "pane"; the
 	// rest say what it shows.
 	StatusBar     string `json:"statusBar"`
+	StatusAlign   string `json:"statusAlign"` // "left", "center" or "right"
 	StatusClock   bool   `json:"statusClock"`
 	StatusHours   string `json:"statusHours"` // "24" or "12"
 	StatusSeconds bool   `json:"statusSeconds"`
@@ -110,6 +111,7 @@ func Default() Settings {
 		OutputEffect:   "off",
 
 		StatusBar:    "off",
+		StatusAlign:  "center",
 		StatusClock:  true,
 		StatusHours:  "24",
 		StatusCPU:    true,
@@ -240,6 +242,7 @@ func Load(path string) (Settings, error) {
 		}
 	}
 	choice("statusBar", &s.StatusBar, d.StatusBar, "off", "window", "pane")
+	choice("statusAlign", &s.StatusAlign, d.StatusAlign, "left", "center", "right")
 	choice("statusHours", &s.StatusHours, d.StatusHours, "24", "12")
 	choice("wallpaper", &s.Wallpaper, d.Wallpaper, "none", "desktop", "file")
 	choice("typingEffect", &s.TypingEffect, d.TypingEffect, "off", "shooting")

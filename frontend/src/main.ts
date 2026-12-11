@@ -183,10 +183,10 @@ function showStatus() {
     const mode = settings.statusBar;
     const read = (typed: number, folder: string) => ({...stats, now: new Date(), typed, folder});
     document.body.classList.toggle('statusbar-on', mode === 'window');
-    windowBar.show(mode === 'window'
+    windowBar.show(settings.statusAlign, mode === 'window'
         ? items(settings, {...read(typedHere, panes.get(focused)?.currentFolder ?? ''), typedEver}) : undefined);
     for (const pane of panes.values()) {
-        pane.status.show(mode === 'pane' ? items(settings, read(pane.typed, pane.currentFolder)) : undefined);
+        pane.status.show(settings.statusAlign, mode === 'pane' ? items(settings, read(pane.typed, pane.currentFolder)) : undefined);
     }
 }
 

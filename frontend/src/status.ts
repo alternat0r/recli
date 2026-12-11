@@ -14,8 +14,10 @@ export class StatusBar {
         this.element.addEventListener('mousedown', event => event.preventDefault());
     }
 
-    // show puts the items in the bar; undefined takes the bar away.
-    show(items?: Item[]) {
+    // show puts the items in the bar, to the "left", "center" or "right";
+    // without items the bar is taken away.
+    show(align: string, items?: Item[]) {
+        this.element.dataset.align = align;
         this.element.hidden = !items;
         // Items are replaced only when their number or kind changes, so that a
         // tooltip under the mouse is not pulled from under it.

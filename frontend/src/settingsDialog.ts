@@ -317,6 +317,7 @@ export function settingsDialog(options: {
         },
         'Status bar'() {
             choose('Status bar', 'statusBar', [['off', 'Off'], ['window', 'One for the window'], ['pane', 'On every terminal']]);
+            choose('Alignment', 'statusAlign', [['left', 'Left'], ['center', 'Center'], ['right', 'Right']]);
             toggle('Time', 'statusClock');
             choose('Clock', 'statusHours', [['24', '24-hour'], ['12', '12-hour']]);
             toggle('Show seconds', 'statusSeconds');

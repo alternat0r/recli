@@ -1571,6 +1571,14 @@ body.fullscreen:not(.popout) .grip {
     user-select: none;
 }
 
+.statusbar[data-align="left"] {
+    justify-content: flex-start;
+}
+
+.statusbar[data-align="right"] {
+    justify-content: safe flex-end;
+}
+
 .statusbar[hidden] {
     display: none;
 }

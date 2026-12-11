@@ -149,6 +149,7 @@ export namespace settings {
 	    colorOutput: boolean;
 	    suggestions: boolean;
 	    statusBar: string;
+	    statusAlign: string;
 	    statusClock: boolean;
 	    statusHours: string;
 	    statusSeconds: boolean;
@@ -217,6 +218,7 @@ export namespace settings {
 	        this.colorOutput = source["colorOutput"];
 	        this.suggestions = source["suggestions"];
 	        this.statusBar = source["statusBar"];
+	        this.statusAlign = source["statusAlign"];
 	        this.statusClock = source["statusClock"];
 	        this.statusHours = source["statusHours"];
 	        this.statusSeconds = source["statusSeconds"];
