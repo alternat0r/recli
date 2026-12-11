@@ -1,10 +1,16 @@
 # Recli
 
+[![Tests](https://github.com/alternat0r/recli/actions/workflows/tests.yml/badge.svg)](https://github.com/alternat0r/recli/actions/workflows/tests.yml)
+[![Latest release](https://img.shields.io/github/v/release/alternat0r/recli?color=2ea043)](https://github.com/alternat0r/recli/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/alternat0r/recli/total?color=2ea043)](https://github.com/alternat0r/recli/releases)
+![Status: in development](https://img.shields.io/badge/status-in%20development-orange)
+![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078d4)
+![Built with Go](https://img.shields.io/badge/built%20with-Go-00add8)
+[![Licence: Apache 2.0](https://img.shields.io/badge/licence-Apache%202.0-blue)](LICENSE)
+
 **Reincarnate Command Line Interface**: a retro-looking Windows terminal with split panes, for PowerShell and Command Prompt.
 
 ![Recli with three labelled panes in green, amber and white over a photograph of a starry night, with the CRT screen effect](docs/screenshots/main.png)
-
-<sub>Wallpaper in the screenshot: <a href="https://commons.wikimedia.org/wiki/File:Milky_Way_over_Brofjorden_as_seen_from_Sandvik_5.jpg">Milky Way over Brofjorden</a> by W.carter, CC0.</sub>
 
 ![The Shooting typing effect: each key fires a shot at the cursor, with sparks and spent casings](docs/screenshots/shooting.gif)
 
@@ -111,6 +117,7 @@ You need [Go](https://go.dev/dl/), [Node.js](https://nodejs.org/) and Wails (`go
 
 Installed copies then offer the update, and the `irm` line installs it. Drafts and pre-releases are ignored, and the repository must be public.
 
-## Licence
+## Licence & Credit
 
 [Apache 2.0](LICENSE). The VT323 font is under the [SIL Open Font License](frontend/src/assets/VT323-OFL.txt).
+Wallpaper: <a href="https://commons.wikimedia.org/wiki/File:Milky_Way_over_Brofjorden_as_seen_from_Sandvik_5.jpg">Milky Way over Brofjorden</a> by W.carter, CC0.
