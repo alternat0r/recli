@@ -97,13 +97,11 @@ func (a *App) AskAI(id int, messages []ai.Message) error {
 var background = regexp.MustCompile(`^\d{1,3};\d{1,3};\d{1,3}$`)
 
 // newAIFile names the file for one shell's answers, or gives "" if it is to
-// have none.
+// have none. An administrator shell has one whether or not the AI is allowed
+// there yet, so that allowing it works in the panes already open.
 func newAIFile() string {
 	folder := os.TempDir()
 	if elevated() {
-		if _, allowed := loadAdminAI(); !allowed {
-			return ""
-		}
 		if folder = protectedFolder(); folder == "" {
 			return ""
 		}

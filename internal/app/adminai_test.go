@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -82,5 +83,21 @@ func TestTheProtectedFolderIsForAdministratorsOnly(t *testing.T) {
 	if got := descriptor.String(); got != "O:BAD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)" &&
 		got != "O:BAD:P(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)" && got != "O:BAD:PAI(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)" {
 		t.Fatal(got)
+	}
+}
+
+// So that allowing the AI works in the panes already open, without a restart.
+func TestAnAdministratorShellCanShowAnswersBeforeTheAIIsAllowed(t *testing.T) {
+	if !windows.GetCurrentProcessToken().IsElevated() {
+		t.Skip("needs administrator rights")
+	}
+	store := desktop.SessionStore{Root: registry.CURRENT_USER, Path: `Software\Recli-test-ai-off`}
+	wasElevated, wasStore := elevated, adminAIStore
+	adminAIStore, elevated = &store, func() bool { return true }
+	t.Cleanup(func() { elevated, adminAIStore = wasElevated, wasStore })
+
+	file := newAIFile()
+	if file == "" || !strings.HasPrefix(file, filepath.ToSlash(protectedFolder())+"/") {
+		t.Fatalf("%q is not in the protected folder", file)
 	}
 }

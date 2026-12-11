@@ -236,7 +236,7 @@ export function settingsDialog(options: {
         };
         allow.addEventListener('click', () => change(
             () => AllowAdminAI(draft.aiURL, draft.aiModel, draft.aiScreen),
-            'Allowed in administrator windows. Panes already open show answers in a panel until restarted.'));
+            'Allowed in administrator windows.'));
         forbid.addEventListener('click', () => change(ForbidAdminAI, 'Off in administrator windows.'));
         row('As administrator', allow, forbid);
         const {allowed, url, model, screen} = host.adminAI;
