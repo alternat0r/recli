@@ -34,7 +34,13 @@ export type Shell = 'powershell' | 'cmd' | 'gitbash' | 'wsl';
 
 // Set once at start: whether this window runs as administrator, and which
 // shells this computer has.
-export const host = {admin: false, windowsBuild: 0, shells: ['powershell', 'cmd'] as Shell[]};
+export const host = {admin: false, windowsBuild: 0, shells: ['powershell', 'cmd'] as Shell[],
+    // What an administrator has allowed the AI in this window, if it is one.
+    adminAI: {allowed: false, url: '', model: '', screen: false}};
+
+// An administrator window goes by what was allowed there, not by the settings.
+export const aiOn = (settings: PaneSettings) => host.admin ? host.adminAI.allowed : settings.aiEnabled;
+const aiScreen = (settings: PaneSettings) => host.admin ? host.adminAI.screen : settings.aiScreen;
 export const shellNames: Record<Shell, string> = {powershell: 'PowerShell', cmd: 'Command Prompt', gitbash: 'Git Bash', wsl: 'WSL'};
 export type {Position};
 export type Action = 'splitRight' | 'splitDown' | 'zoom' | 'popout' | 'close';
@@ -778,7 +784,8 @@ export class Pane {
     // A line that starts with the AI's name is not the shell's to run. Only one
     // at a shell's own prompt is read, so programs in the shell get theirs.
     private mayBeForAI() {
-        return this.running && this.settings.aiEnabled &&
+        // Where it is off for an administrator, asking still says why.
+        return this.running && (this.settings.aiEnabled || aiOn(this.settings)) &&
             typedOn(this.shell, this.terminal.buffer.active).startsWith('@');
     }
 
@@ -799,7 +806,7 @@ export class Pane {
             // The key that empties the line: Ctrl+U for Bash, Escape for the rest.
             const clear = this.shell === 'gitbash' || this.shell === 'wsl' ? '\x15' : '\x1b';
             this.events.input(clear); // panes typed into together only drop the line
-            if (question && this.shell !== 'cmd' && !host.admin && await this.printAnswer(session, question)) return;
+            if (question && this.shell !== 'cmd' && await this.printAnswer(session, question)) return;
             await Write(session, clear);
             this.askAI(question);
         });
@@ -860,7 +867,7 @@ export class Pane {
     // if the user has allowed that.
     private aiContext() {
         const name = this.settings.aiName;
-        if (!this.settings.aiScreen) {
+        if (!aiScreen(this.settings)) {
             return {
                 instructions: instructions(name, shellNames[this.shell]),
                 note: 'Sent your words only. To let it see errors, turn on Settings → AI → Send screen text.',
@@ -904,7 +911,7 @@ export class Pane {
         const screen = this.terminal.element?.querySelector<HTMLElement>('.xterm-screen');
         const row = buffer.baseY + buffer.cursorY - buffer.viewportY;
         const typed = this.running && screen && row < this.terminal.rows ? typedOn(this.shell, buffer) : '';
-        this.offered = (this.settings.aiEnabled && !host.admin && completion(this.settings.aiName, typed)) ||
+        this.offered = (aiOn(this.settings) && completion(this.settings.aiName, typed)) ||
             (this.settings.suggestions ? rest(this.shell, typed) : '');
         this.ghost.hidden = !this.offered;
         if (!this.offered || !screen) return;

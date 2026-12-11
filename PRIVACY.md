@@ -48,7 +48,8 @@ The AI is off until you turn it on under **Settings → AI** and name a server, 
 - What the server keeps, and who can see it, is decided by whoever runs it. Read their privacy policy.
 - Answers printed in the terminal pass through a file in your temporary folder, which holds a shell's latest answer and is removed when that terminal or Recli closes. If Recli is ended by force, the file stays until you or Windows delete it.
 - A conversation is remembered only while its shell is running (in Command Prompt, while the panel is open), and is not saved. Questions typed at a prompt do not go into the history.
-- The AI cannot run commands. It is off in administrator windows.
+- The AI cannot run commands.
+- It is off in administrator windows unless you allow it from one. The server address, model, screen text setting and encrypted key it is allowed with are then kept in the registry under `HKEY_LOCAL_MACHINE\SOFTWARE\Recli\AI`, and answers pass through a folder only administrators can write in. Screen text from an administrator window may be more sensitive than usual.
 
 ## Other information Recli reads
 

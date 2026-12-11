@@ -3,14 +3,14 @@
 import '@xterm/xterm/css/xterm.css';
 import './style.css';
 
-import {EnablePopouts, CheckForUpdate, CancelUpdate, CountTyped, ExportSettings, ImportSettings, LoadLayouts, SaveLayouts, Statistics, SystemStats, TutorialSeen, Wallpaper, History, InstallUpdate, UpdatesAvailable, Version,
+import {AdminAI, EnablePopouts, CheckForUpdate, CancelUpdate, CountTyped, ExportSettings, ImportSettings, LoadLayouts, SaveLayouts, Statistics, SystemStats, TutorialSeen, Wallpaper, History, InstallUpdate, UpdatesAvailable, Version,
     CloseAsked, DefaultSettings, HasClosePassword, LoadSession, Preferences, RememberColour, RememberCRT, RememberEffect, RememberLabelPosition, RememberShell,
     SaveSession, SaveSettings, StartAsAdministrator,
 } from '../wailsjs/go/app/App';
 import {WindowSetAlwaysOnTop, EventsOn, WindowFullscreen, WindowIsFullscreen, WindowUnfullscreen} from '../wailsjs/runtime/runtime';
 import {arrange, heir, neighbour, panes as layoutPanes, remove, resize, split, type Node, type Rect, type Side, type Split} from './layout';
 import {matches, parse, type Chord} from './keys';
-import {host, Pane, type Action, type PaneLook, type Position, type Shell} from './pane';
+import {aiOn, host, Pane, type Action, type PaneLook, type Position, type Shell} from './pane';
 import {actions, settingsDialog} from './settingsDialog';
 import {commandPalette} from './palette';
 import type {Command} from './paletteSearch';
@@ -70,6 +70,7 @@ localStorage.removeItem('recli.typed');
 typedEver = (await Statistics()).typed;
 const {settings, problem, admin, startShell, openFolder, home, windowsBuild, shells} = await Preferences();
 host.admin = admin;
+if (admin) host.adminAI = await AdminAI();
 host.windowsBuild = windowsBuild;
 host.shells = shells as Shell[];
 const layoutsButton = button('layouts');
@@ -651,7 +652,7 @@ function paletteCommands(): Command[] {
     }
     add(`Retro effect: turn ${effect ? 'off' : 'on'}`, toggleEffect);
     add(`CRT screen: turn ${settings.crt ? 'off' : 'on'}`, toggleCRT);
-    if (!admin && settings.aiEnabled) add(`Ask ${settings.aiName}`, () => pane.askAI());
+    if (aiOn(settings)) add(`Ask ${settings.aiName}`, () => pane.askAI());
     if (!admin) add('Open an administrator window', () => StartAsAdministrator(pane.shell).catch(report));
     if (newer) add(`Install Recli ${newer.version}`, () => installUpdate().catch(report));
     add('Show the tutorial', showTutorial);

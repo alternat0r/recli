@@ -5,7 +5,7 @@ import {format} from './keys';
 import {editPassword} from './password';
 import {presets, schemes, swatch} from './theme';
 import {button, closePopover, colorField, make, selectField, textField} from './ui';
-import {AIModels, HasAIKey, SaveAIKey, AutoStart, ChooseFolder, ChooseImage, HasClosePassword, InExplorer, SetAutoStart, SetInExplorer} from '../wailsjs/go/app/App';
+import {AdminAI, AllowAdminAI, ForbidAdminAI, AIModels, HasAIKey, SaveAIKey, AutoStart, ChooseFolder, ChooseImage, HasClosePassword, InExplorer, SetAutoStart, SetInExplorer} from '../wailsjs/go/app/App';
 import type {settings} from '../wailsjs/go/models';
 import {statistics, type Totals} from './statusText';
 
@@ -213,8 +213,41 @@ export function settingsDialog(options: {
 
     const said = (error: unknown) => message.textContent = String(error).replace(/^Error: /, '');
     let models: string[] = []; // what the server last listed
+    // Allowing the AI in administrator windows is done in one of them, and acts
+    // at once.
+    const adminRows = () => {
+        if (!host.admin) {
+            content.append(make('p', 'hint', 'The AI is off in administrator windows. To allow it, open one ' +
+                'and turn it on under Settings → AI there.'));
+            return;
+        }
+        const allow = button('plain', host.adminAI.allowed ? 'Use these settings' : 'Allow');
+        const forbid = button('plain', 'Turn off');
+        forbid.hidden = !host.adminAI.allowed;
+        const change = async (work: () => Promise<void>, done: string) => {
+            try {
+                await work();
+                host.adminAI = await AdminAI();
+                message.textContent = done;
+                if (current === 'AI') render();
+            } catch (error) {
+                said(error);
+            }
+        };
+        allow.addEventListener('click', () => change(
+            () => AllowAdminAI(draft.aiURL, draft.aiModel, draft.aiScreen),
+            'Allowed in administrator windows. Panes already open show answers in a panel until restarted.'));
+        forbid.addEventListener('click', () => change(ForbidAdminAI, 'Off in administrator windows.'));
+        row('As administrator', allow, forbid);
+        const {allowed, url, model, screen} = host.adminAI;
+        content.append(make('p', 'hint', allowed
+            ? `Administrator windows ask ${url} (${model}), ${screen ? 'with' : 'without'} screen text.`
+            : 'Off in administrator windows. Allow takes the server, model, key and screen text setting shown above.'));
+    };
+
     const aiRows = () => {
-        toggle('Use AI', 'aiEnabled');
+        // In an administrator window this switch is for the other ones.
+        toggle(host.admin ? 'Use AI (not as admin)' : 'Use AI', 'aiEnabled');
         const hint = make('p', 'hint');
         const explain = () => hint.textContent =
             `At a prompt, type @${draft.aiName || 'ai'} and your question. 1 to 10 letters.`;
@@ -286,9 +319,10 @@ export function settingsDialog(options: {
             row('Model', textField(model, 'tag'), list);
         }
         toggle('Send screen text', 'aiScreen');
+        adminRows();
         content.append(make('p', 'hint', 'Questions go to the server above. With Send screen text on, so do the folder ' +
             'and the last lines of the terminal; what looks like a password or key is hidden, but not all can be found. ' +
-            'The AI cannot run anything, and is off in administrator windows.'));
+            'The AI cannot run anything.'));
     };
 
     const pages: Record<typeof sections[number], () => void> = {

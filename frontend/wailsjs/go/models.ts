@@ -19,6 +19,24 @@ export namespace ai {
 
 export namespace app {
 	
+	export class AdminAIState {
+	    allowed: boolean;
+	    url: string;
+	    model: string;
+	    screen: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new AdminAIState(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.allowed = source["allowed"];
+	        this.url = source["url"];
+	        this.model = source["model"];
+	        this.screen = source["screen"];
+	    }
+	}
 	export class Command {
 	    command: string;
 	    folder: string;

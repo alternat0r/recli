@@ -6,6 +6,14 @@ export function AIModels(arg1) {
   return window['go']['app']['App']['AIModels'](arg1);
 }
 
+export function AdminAI() {
+  return window['go']['app']['App']['AdminAI']();
+}
+
+export function AllowAdminAI(arg1, arg2, arg3) {
+  return window['go']['app']['App']['AllowAdminAI'](arg1, arg2, arg3);
+}
+
 export function AskAI(arg1, arg2) {
   return window['go']['app']['App']['AskAI'](arg1, arg2);
 }
@@ -72,6 +80,10 @@ export function ExportSettings() {
 
 export function FindPaths(arg1, arg2) {
   return window['go']['app']['App']['FindPaths'](arg1, arg2);
+}
+
+export function ForbidAdminAI() {
+  return window['go']['app']['App']['ForbidAdminAI']();
 }
 
 export function HasAIKey(arg1) {

@@ -96,13 +96,23 @@ func (a *App) AskAI(id int, messages []ai.Message) error {
 
 var background = regexp.MustCompile(`^\d{1,3};\d{1,3};\d{1,3}$`)
 
-// newAIFile names the file for one shell's answers.
+// newAIFile names the file for one shell's answers, or gives "" if it is to
+// have none.
 func newAIFile() string {
+	folder := os.TempDir()
+	if elevated() {
+		if _, allowed := loadAdminAI(); !allowed {
+			return ""
+		}
+		if folder = protectedFolder(); folder == "" {
+			return ""
+		}
+	}
 	name := make([]byte, 12)
 	if _, err := rand.Read(name); err != nil {
 		return ""
 	}
-	return filepath.ToSlash(filepath.Join(os.TempDir(), "recli-ai-"+hex.EncodeToString(name)))
+	return filepath.ToSlash(filepath.Join(folder, "recli-ai-"+hex.EncodeToString(name)))
 }
 
 func (a *App) aiFile(session int) string {
@@ -166,20 +176,9 @@ func (a *App) AskAIInShell(id, session int, colour string, messages []ai.Message
 // chat sends a conversation to the AI. Where it goes and with what key is read
 // from the saved settings, not taken from the web side.
 func (a *App) chat(id int, messages []ai.Message, piece func(string)) error {
-	// What an AI says may one day be run, and not with these rights.
-	if isAdmin() {
-		return errors.New("the AI is off in administrator windows")
-	}
-	path, err := settings.Path()
+	address, model, key, err := aiTarget()
 	if err != nil {
 		return err
-	}
-	current, _ := settings.Load(path)
-	if !current.AIEnabled {
-		return errors.New("turn the AI on under Settings → AI")
-	}
-	if current.AIURL == "" || current.AIModel == "" {
-		return errors.New("name a server and a model under Settings → AI")
 	}
 	size := 0
 	for _, m := range messages {
@@ -193,7 +192,7 @@ func (a *App) chat(id int, messages []ai.Message, piece func(string)) error {
 	defer cancel()
 	a.asking.Store(id, cancel)
 	defer a.asking.Delete(id)
-	err = ai.Chat(ctx, current.AIURL, keyFor(path, current.AIURL), current.AIModel, messages, piece)
+	err = ai.Chat(ctx, address, key, model, messages, piece)
 	if ctx.Err() != nil {
 		return nil // stopped by the user
 	}

@@ -173,7 +173,7 @@ func Uninstall(running string) (finish func() error, err error) {
 	for _, path := range paths {
 		os.Remove(path)
 	}
-	for _, key := range []string{uninstallKey, `SOFTWARE\Recli\Sessions`, `SOFTWARE\Recli\Layouts`, `SOFTWARE\Recli`} {
+	for _, key := range []string{uninstallKey, `SOFTWARE\Recli\Sessions`, `SOFTWARE\Recli\Layouts`, `SOFTWARE\Recli\AI`, `SOFTWARE\Recli`} {
 		registry.DeleteKey(registry.LOCAL_MACHINE, key) // not all need be there
 	}
 	for _, key := range mine {

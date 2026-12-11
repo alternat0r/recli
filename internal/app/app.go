@@ -123,6 +123,7 @@ func (a *App) shutdown(context.Context) {
 	for _, session := range sessions {
 		session.Close()
 	}
+	removeProtectedFolder()
 }
 
 // Launch is what the web side asks for when it starts a shell.
@@ -168,10 +169,12 @@ func (a *App) Start(launch Launch) (int, error) {
 	}
 	// Command Prompt has no way to be asked to print an answer.
 	answers := ""
-	if launch.Shell != "cmd" && !isAdmin() {
+	if launch.Shell != "cmd" {
 		answers = newAIFile()
-		env = append(env, "RECLI_AI="+answers)
 	}
+	// Set even when empty, so that one left in the user's environment, which an
+	// ordinary program can write, is never what an administrator shell reads.
+	env = append(env, "RECLI_AI="+answers)
 	session, err := pty.Start(path, folder, launch.Cols, launch.Rows, env, args...)
 	if err != nil {
 		return 0, err

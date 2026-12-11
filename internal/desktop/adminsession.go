@@ -25,6 +25,9 @@ var AdminSessions = SessionStore{registry.LOCAL_MACHINE, `SOFTWARE\Recli\Session
 // AdminLayouts is where they keep the layouts saved under a name.
 var AdminLayouts = SessionStore{registry.LOCAL_MACHINE, `SOFTWARE\Recli\Layouts`, true}
 
+// AdminAI is where the permission for them to use the AI is kept.
+var AdminAI = SessionStore{registry.LOCAL_MACHINE, `SOFTWARE\Recli\AI`, true}
+
 // currentUser names the value, so that one user is not offered another's.
 func currentUser() (string, error) {
 	user, err := windows.GetCurrentProcessToken().GetTokenUser()
