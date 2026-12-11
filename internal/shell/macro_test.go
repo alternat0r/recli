@@ -16,7 +16,7 @@ func TestNothingAfterTheNameIsRunByCommandPrompt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	args, env, err := Args("cmd", "token-1", nil, Macro{Name: "ai", Command: "echo ran>>ran.txt"})
+	args, env, err := Args("cmd", "token-1", nil, Macro{Name: "ai", Command: "mkdir ran"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,12 +45,11 @@ func TestNothingAfterTheNameIsRunByCommandPrompt(t *testing.T) {
 		session.Write([]byte(line + "\r"))
 		time.Sleep(700 * time.Millisecond)
 	}
-	ran, _ := os.ReadFile(filepath.Join(dir, "ran.txt"))
-	if len(ran) == 0 {
+	if _, err := os.Stat(filepath.Join(dir, "ran")); err != nil {
 		t.Fatal("the macro never ran, so this shows nothing")
 	}
 	made, _ := filepath.Glob(filepath.Join(dir, "*.txt"))
-	if len(made) != 1 {
+	if len(made) != 0 {
 		t.Fatalf("text after the name was run: %v", made)
 	}
 }

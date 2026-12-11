@@ -65,7 +65,9 @@ $reader.Close()
 } } catch {}
 }`
 
-// Macro is a name that Command Prompt takes for a command line.
+// Macro is a name that Command Prompt takes for a command line. The command may
+// have no "&", "|", "<" or ">" outside quotes, which would be read while the
+// macro is being made.
 type Macro struct{ Name, Command string }
 
 var macroName = regexp.MustCompile(`^[A-Za-z]{1,10}$`)
