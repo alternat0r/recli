@@ -12,13 +12,13 @@ func print(pieces []string, problem string) string {
 		p.Piece(piece)
 	}
 	p.Close(problem)
-	_, after, _ := strings.Cut(out.String(), "\r")
-	return strings.NewReplacer("\x1b[2K\x1b[?25h", "", "\x1b[48;2;1;2;3m", "<", "\x1b[K\x1b[0m\r\n", ">\n", End, "$").Replace(after)
+	_, after, _ := strings.Cut(out.String(), "thinking\x1b[K\x1b[0m\r")
+	return strings.NewReplacer("\x1b[2K\x1b[?25h", "", "\x1b[48;2;1;2;3m", "<", "\x1b[K\x1b[0m\r\n", ">\n", "\r\n", "\n", End, "$").Replace(after)
 }
 
 func TestAnAnswerIsLaidOutAsItArrives(t *testing.T) {
 	got := print([]string{"Run `di", "r`:\n`", "``powershell\n", "dir `x\n```", "\n\nDone."}, "")
-	want := "< Run dir:>\n<    dir `x>\n< >\n< Done.>\n$"
+	want := "< Run dir:>\n<    dir `x>\n<>\n< Done.>\n\n$"
 	if got != want {
 		t.Fatalf("%q", got)
 	}
@@ -41,18 +41,30 @@ func TestTheSpinnerTurnsUntilThereIsAnAnswer(t *testing.T) {
 	}
 }
 
+func TestOneEmptyLineEachSideWhateverTheAISends(t *testing.T) {
+	var out strings.Builder
+	p := NewPrinter(&out, "1;2;3")
+	if !strings.HasPrefix(out.String(), "\x1b[?25l\r\n") {
+		t.Fatalf("no line left before: %q", out.String())
+	}
+	p.Close("")
+	if got := print([]string{"\n", "\n  \nYes.\n", "\n\n"}, ""); got != "< Yes.>\n\n$" {
+		t.Fatalf("%q", got)
+	}
+}
+
 func TestTheAICannotWorkTheTerminal(t *testing.T) {
 	got := print([]string{"a\x1b]52;c;eA==\x07b\x1b[2Jc\r\x04‮d\u009be"}, "")
-	if got != "< a]52;c;eA==b[2Jcde>\n$" {
+	if got != "< a]52;c;eA==b[2Jcde>\n\n$" {
 		t.Fatalf("%q", got)
 	}
 }
 
 func TestProblemsAndStopsAreSaid(t *testing.T) {
-	if got := print([]string{"half"}, "cut off"); got != "< half>\n< cut off>\n$" {
+	if got := print([]string{"half"}, "cut off"); got != "< half>\n< cut off>\n\n$" {
 		t.Fatalf("%q", got)
 	}
-	if got := print(nil, ""); got != "< (stopped)>\n$" {
+	if got := print(nil, ""); got != "< (stopped)>\n\n$" {
 		t.Fatalf("%q", got)
 	}
 }

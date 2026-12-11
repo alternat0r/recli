@@ -20,6 +20,7 @@ type Printer struct {
 	open  bool   // a line is on the screen and not yet finished
 	code  bool
 	any   bool // something of the answer is on the screen
+	blank int  // empty lines held back until something follows them
 
 	mu     sync.Mutex // Tick comes from a clock, the rest from the server
 	frame  int
@@ -28,11 +29,12 @@ type Printer struct {
 
 const spinner = `|/-\`
 
-// NewPrinter shows a spinner at once, to be written over. background is
-// "r;g;b".
+// NewPrinter leaves a line and shows a spinner at once, to be written over.
+// background is "r;g;b". However many empty lines the AI begins and ends with,
+// there is one before its answer and one after.
 func NewPrinter(out io.Writer, background string) *Printer {
 	p := &Printer{out: out, paint: "\x1b[48;2;" + background + "m"}
-	io.WriteString(out, "\x1b[?25l") // a cursor on the spinner would only flicker
+	io.WriteString(out, "\x1b[?25l\r\n") // a cursor on the spinner would only flicker
 	p.spin()
 	return p
 }
@@ -92,12 +94,22 @@ func (p *Printer) add(text string, ends bool) {
 			p.code = !p.code
 			return
 		}
+		if strings.TrimSpace(text) == "" {
+			if p.any {
+				p.blank++
+			}
+			return
+		}
 		indent := " "
 		if p.code {
 			indent = "    "
 		}
 		if !p.any {
 			io.WriteString(p.out, "\x1b[2K\x1b[?25h") // the spinner goes
+		}
+		for ; p.blank > 0; p.blank-- {
+			io.WriteString(p.out, p.paint)
+			p.finishLine()
 		}
 		io.WriteString(p.out, p.paint+indent)
 		p.open, p.any = true, true
@@ -135,5 +147,5 @@ func (p *Printer) Close(problem string) {
 	if !p.any {
 		p.add("(stopped)", true)
 	}
-	io.WriteString(p.out, End)
+	io.WriteString(p.out, "\r\n"+End)
 }
