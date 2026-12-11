@@ -163,6 +163,7 @@ export namespace settings {
 	    statusTyped: boolean;
 	    statusUptime: boolean;
 	    statusFolder: boolean;
+	    statusVersion: boolean;
 	    tutorialSeen: boolean;
 	    wallpaper: string;
 	    wallpaperFile: string;
@@ -233,6 +234,7 @@ export namespace settings {
 	        this.statusTyped = source["statusTyped"];
 	        this.statusUptime = source["statusUptime"];
 	        this.statusFolder = source["statusFolder"];
+	        this.statusVersion = source["statusVersion"];
 	        this.tutorialSeen = source["tutorialSeen"];
 	        this.wallpaper = source["wallpaper"];
 	        this.wallpaperFile = source["wallpaperFile"];

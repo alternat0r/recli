@@ -308,7 +308,7 @@ function restorePanes(layout: session.SavedNode): Node {
 
 function showStatus() {
     const mode = settings.statusBar;
-    const read = (typed: number, folder: string) => ({...stats, now: new Date(), typed, folder});
+    const read = (typed: number, folder: string) => ({...stats, now: new Date(), typed, folder, version});
     document.body.classList.toggle('statusbar-on', mode === 'window');
     windowBar.show(settings.statusAlign, mode === 'window'
         ? items(settings, {...read(typedHere, panes.get(focused)?.currentFolder ?? ''), typedEver}) : undefined);

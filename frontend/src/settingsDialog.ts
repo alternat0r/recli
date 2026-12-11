@@ -339,6 +339,7 @@ export function settingsDialog(options: {
             toggle('Characters typed', 'statusTyped');
             toggle('Time since Windows started', 'statusUptime');
             toggle('Current folder', 'statusFolder');
+            toggle('Recli version', 'statusVersion');
         },
         Statistics() {
             options.statistics().then(totals => {

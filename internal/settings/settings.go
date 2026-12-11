@@ -56,6 +56,7 @@ type Settings struct {
 	StatusTyped   bool   `json:"statusTyped"`
 	StatusUptime  bool   `json:"statusUptime"`
 	StatusFolder  bool   `json:"statusFolder"`
+	StatusVersion bool   `json:"statusVersion"` // of Recli
 	// TutorialSeen is set once the tour for new users has been closed.
 	TutorialSeen bool `json:"tutorialSeen"`
 	// Wallpaper puts a picture behind the panes: "none", the "desktop" one, or

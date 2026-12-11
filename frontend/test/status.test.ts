@@ -17,9 +17,10 @@ test('times, sizes and counts are written plainly', () => {
 
 const none: Choices = {
     statusClock: false, statusDate: false, statusCPU: false, statusMemory: false, statusGPU: false,
-    statusTyped: false, statusUptime: false, statusFolder: false, statusHours: '24', statusSeconds: false,
+    statusTyped: false, statusUptime: false, statusFolder: false, statusVersion: false, statusHours: '24', statusSeconds: false,
 };
 const readings: Readings = {
+    version: '1.2.3',
     now: new Date(2026, 11, 11, 9, 30), cpu: 12.4, gpu: -1, memoryFree: 8 * 1024 ** 3, memoryTotal: 16 * 1024 ** 3,
     uptime: 60, typed: 5, folder: 'C:\\work',
 };
@@ -51,6 +52,11 @@ test('a download says how far it is', () => {
 test('release notes lose what the box cannot use', () => {
     assert.equal(plainNotes('**Full Changelog**: https://example.com/compare/v1...v2'), '');
     assert.equal(plainNotes('**New**: tabs\n\n**Full Changelog**: https://x/y'), 'New: tabs');
+});
+
+test('the version is shown only when asked for', () => {
+    assert.deepEqual(items({...none, statusVersion: true}, readings).map(item => item.text), ['Recli 1.2.3']);
+    assert.deepEqual(items(none, readings), []);
 });
 
 test('characters are counted, keys that only do something are not', () => {

@@ -9,6 +9,7 @@ export interface Choices {
     statusTyped: boolean;
     statusUptime: boolean;
     statusFolder: boolean;
+    statusVersion: boolean;
     statusHours: string; // "24" or "12"
     statusSeconds: boolean;
 }
@@ -23,6 +24,7 @@ export interface Readings {
     typed: number;
     typedEver?: number; // only the window's bar has it
     folder: string;
+    version: string; // of Recli
 }
 
 export interface Item {
@@ -82,6 +84,7 @@ export function items(choices: Choices, read: Readings): Item[] {
     add(choices.statusTyped, 'typed', `Typed ${count(read.typed)}${ever}`,
         read.typedEver === undefined ? 'Characters typed in this terminal' : 'Characters typed since Recli started, and ever');
     add(choices.statusUptime, 'uptime', `Up ${duration(read.uptime)}`, 'Since Windows started');
+    add(choices.statusVersion && read.version !== '', 'version', `Recli ${read.version}`, 'Version of Recli');
     add(choices.statusDate, 'date', date(read.now), 'Date');
     add(choices.statusClock, 'clock', clock(read.now, choices.statusHours, choices.statusSeconds), 'Time');
     return list;
