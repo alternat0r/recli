@@ -3,6 +3,7 @@ package ai
 import (
 	"io"
 	"strings"
+	"sync"
 )
 
 // End marks the end of an answer in the file a shell reads it from. No answer
@@ -18,14 +19,36 @@ type Printer struct {
 	held  string // the start of a line, until it is known not to be a fence
 	open  bool   // a line is on the screen and not yet finished
 	code  bool
-	any   bool
+	any   bool // something of the answer is on the screen
+
+	mu     sync.Mutex // Tick comes from a clock, the rest from the server
+	frame  int
+	closed bool
 }
 
-// NewPrinter shows "…" at once, to be written over. background is "r;g;b".
+const spinner = `|/-\`
+
+// NewPrinter shows a spinner at once, to be written over. background is
+// "r;g;b".
 func NewPrinter(out io.Writer, background string) *Printer {
 	p := &Printer{out: out, paint: "\x1b[48;2;" + background + "m"}
-	io.WriteString(out, p.paint+" …\x1b[K\x1b[0m\r")
+	io.WriteString(out, "\x1b[?25l") // a cursor on the spinner would only flicker
+	p.spin()
 	return p
+}
+
+func (p *Printer) spin() {
+	io.WriteString(p.out, p.paint+" "+spinner[p.frame%len(spinner):][:1]+" thinking\x1b[K\x1b[0m\r")
+	p.frame++
+}
+
+// Tick turns the spinner, until there is something of the answer to show.
+func (p *Printer) Tick() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if !p.any && !p.closed {
+		p.spin()
+	}
 }
 
 // plain drops what a terminal would act on, and the marks that reorder text.
@@ -45,6 +68,8 @@ func plain(text string) string {
 
 // Piece adds more of the answer.
 func (p *Printer) Piece(text string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	for _, part := range strings.SplitAfter(plain(text), "\n") {
 		if part == "" {
 			continue
@@ -71,6 +96,9 @@ func (p *Printer) add(text string, ends bool) {
 		if p.code {
 			indent = "    "
 		}
+		if !p.any {
+			io.WriteString(p.out, "\x1b[2K\x1b[?25h") // the spinner goes
+		}
 		io.WriteString(p.out, p.paint+indent)
 		p.open, p.any = true, true
 	}
@@ -91,6 +119,9 @@ func (p *Printer) finishLine() {
 
 // Close finishes the answer, saying what went wrong if anything did.
 func (p *Printer) Close(problem string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.closed = true
 	if p.held != "" {
 		p.add("", true)
 	}

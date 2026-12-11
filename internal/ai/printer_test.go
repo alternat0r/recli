@@ -13,7 +13,7 @@ func print(pieces []string, problem string) string {
 	}
 	p.Close(problem)
 	_, after, _ := strings.Cut(out.String(), "\r")
-	return strings.NewReplacer("\x1b[48;2;1;2;3m", "<", "\x1b[K\x1b[0m\r\n", ">\n", End, "$").Replace(after)
+	return strings.NewReplacer("\x1b[2K\x1b[?25h", "", "\x1b[48;2;1;2;3m", "<", "\x1b[K\x1b[0m\r\n", ">\n", End, "$").Replace(after)
 }
 
 func TestAnAnswerIsLaidOutAsItArrives(t *testing.T) {
@@ -21,6 +21,23 @@ func TestAnAnswerIsLaidOutAsItArrives(t *testing.T) {
 	want := "< Run dir:>\n<    dir `x>\n< >\n< Done.>\n$"
 	if got != want {
 		t.Fatalf("%q", got)
+	}
+}
+
+func TestTheSpinnerTurnsUntilThereIsAnAnswer(t *testing.T) {
+	var out strings.Builder
+	p := NewPrinter(&out, "1;2;3")
+	p.Tick()
+	if !strings.Contains(out.String(), "| thinking") || !strings.Contains(out.String(), "/ thinking") {
+		t.Fatalf("%q", out.String())
+	}
+	p.Piece("Yes")
+	shown := out.Len()
+	p.Tick()
+	p.Close("")
+	p.Tick()
+	if after := out.String()[shown:]; strings.Contains(after, "thinking") || !strings.HasSuffix(after, End) {
+		t.Fatalf("%q", after)
 	}
 }
 

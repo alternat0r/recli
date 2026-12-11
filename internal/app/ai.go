@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
@@ -135,6 +136,20 @@ func (a *App) AskAIInShell(id, session int, colour string, messages []ai.Message
 	}
 	defer file.Close()
 	printer := ai.NewPrinter(file, colour)
+	answered := make(chan struct{})
+	defer close(answered)
+	go func() {
+		clock := time.NewTicker(120 * time.Millisecond)
+		defer clock.Stop()
+		for {
+			select {
+			case <-answered:
+				return
+			case <-clock.C:
+				printer.Tick()
+			}
+		}
+	}()
 	var said strings.Builder
 	err = a.chat(id, messages, func(piece string) {
 		said.WriteString(piece)

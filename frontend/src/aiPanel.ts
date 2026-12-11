@@ -58,7 +58,7 @@ export function aiPanel(options: {
         const {instructions, note} = options.context();
         talk.append(make('p', 'question', question), make('p', 'hint', note));
         const answer = make('div', 'answer');
-        answer.append(make('p', 'hint', 'Thinking…'));
+        answer.append(make('p', 'hint thinking', 'thinking'));
         talk.append(answer);
         talk.scrollTop = talk.scrollHeight;
         history.push(new ai.Message({role: 'user', content: question}));
