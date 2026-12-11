@@ -8,6 +8,9 @@ import {ai} from '../wailsjs/go/models';
 import {pieces} from './assistant';
 import {button, make, textField, toast} from './ui';
 
+// What the wait is called, as in the terminal.
+const words = ['thinking', 'pondering', 'digging deeper', 'connecting the dots', 'still working', 'taking a while (Esc stops it)'];
+
 const waiting = new Map<number, (piece: string) => void>();
 let asked = 0;
 let listening = false;
@@ -58,7 +61,13 @@ export function aiPanel(options: {
         const {instructions, note} = options.context();
         talk.append(make('p', 'question', question), make('p', 'hint', note));
         const answer = make('div', 'answer');
-        answer.append(make('p', 'hint thinking', 'thinking'));
+        const wait = make('p', 'hint thinking', words[0]);
+        answer.append(wait);
+        let word = 0;
+        const clock = setInterval(() => {
+            if (!wait.isConnected || word === words.length - 1) clearInterval(clock);
+            else wait.textContent = words[++word];
+        }, 5000);
         talk.append(answer);
         talk.scrollTop = talk.scrollHeight;
         history.push(new ai.Message({role: 'user', content: question}));

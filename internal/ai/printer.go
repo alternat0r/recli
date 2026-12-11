@@ -29,6 +29,13 @@ type Printer struct {
 
 const spinner = `|/-\`
 
+// What the wait is called, moving on every wordFrames turns of the spinner,
+// about five seconds. The last one stays.
+var words = []string{"thinking", "pondering", "digging deeper", "connecting the dots",
+	"still working", "taking a while (Esc stops it)"}
+
+const wordFrames = 42
+
 // NewPrinter leaves a line and shows a spinner at once, to be written over.
 // background is "r;g;b". However many empty lines the AI begins and ends with,
 // there is one before its answer and one after.
@@ -40,7 +47,7 @@ func NewPrinter(out io.Writer, background string) *Printer {
 }
 
 func (p *Printer) spin() {
-	io.WriteString(p.out, p.paint+" "+spinner[p.frame%len(spinner):][:1]+" thinking\x1b[K\x1b[0m\r")
+	io.WriteString(p.out, p.paint+" "+spinner[p.frame%len(spinner):][:1]+" "+words[min(p.frame/wordFrames, len(words)-1)]+"\x1b[K\x1b[0m\r")
 	p.frame++
 }
 

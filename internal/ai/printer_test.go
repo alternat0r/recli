@@ -41,6 +41,31 @@ func TestTheSpinnerTurnsUntilThereIsAnAnswer(t *testing.T) {
 	}
 }
 
+func TestALongWaitIsCalledSomethingElse(t *testing.T) {
+	var out strings.Builder
+	p := NewPrinter(&out, "1;2;3")
+	said := func() string {
+		all := strings.Split(out.String(), "\r")
+		return all[len(all)-2]
+	}
+	for i := 1; i < wordFrames; i++ {
+		p.Tick()
+	}
+	if !strings.Contains(said(), " thinking") {
+		t.Fatalf("%q", said())
+	}
+	p.Tick()
+	if !strings.Contains(said(), " pondering") {
+		t.Fatalf("%q", said())
+	}
+	for i := 0; i < wordFrames*len(words); i++ {
+		p.Tick()
+	}
+	if !strings.Contains(said(), words[len(words)-1]) {
+		t.Fatalf("%q", said())
+	}
+}
+
 func TestOneEmptyLineEachSideWhateverTheAISends(t *testing.T) {
 	var out strings.Builder
 	p := NewPrinter(&out, "1;2;3")
