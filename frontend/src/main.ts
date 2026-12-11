@@ -859,6 +859,14 @@ function shortcut(event: KeyboardEvent): (() => void) | undefined {
     return bindings.find(([chord]) => matches(chord, event))?.[1];
 }
 
+// Ctrl+A is for what is in a text box, or for the shell, which a terminal reads
+// from a box of its own. Elsewhere it would select the whole window.
+window.addEventListener('keydown', event => {
+    if (event.ctrlKey && event.code === 'KeyA' && !(event.target as Element).closest('input, textarea')) {
+        event.preventDefault();
+    }
+});
+
 // Capture phase: shortcuts must not also reach the shell.
 window.addEventListener('keydown', event => {
     const action = shortcut(event);

@@ -386,6 +386,20 @@ header input[type="color"] {
     font: 13px "Segoe UI", sans-serif;
 }
 
+/* Dragging must not paint a screen of controls blue. What is typed in a box can
+   still be selected, the history is there to be read and copied, and so are
+   problems. The terminals do their own selecting. */
+body {
+    user-select: none;
+}
+
+input,
+textarea,
+.history .content,
+#notice {
+    user-select: text;
+}
+
 .popover button,
 .panel button,
 .settings button {
