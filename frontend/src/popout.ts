@@ -8,6 +8,7 @@ import iconUrl from './assets/icon.png';
 import styles from './style.css?inline';
 import {tip, watchTips} from './tooltip';
 import {button, make} from './ui';
+import {resizeGrip} from './titlebar';
 
 export interface Popout {
     window: Window;
@@ -43,8 +44,10 @@ function titleBar(id: number, title: string, merge: () => void) {
     const resized = () => PopoutMaximised(id).then(full => {
         maximise.classList.toggle('maximised', full);
         tip(maximise, full ? 'Restore' : 'Maximise');
+        grip.hidden = full;
     }).catch(console.error);
-    return {bar, resized};
+    const grip = resizeGrip(() => send('size'));
+    return {bar, grip, resized};
 }
 
 // popOut moves element into a new window. keydown sees that window's keys, and
@@ -90,8 +93,9 @@ export function popOut(element: HTMLElement, options: {
     if (own) {
         element.style.top = `${BAR}px`;
         element.style.height = `calc(100% - ${BAR}px)`;
-        const {bar, resized} = titleBar(id, options.title, options.returned);
+        const {bar, grip, resized} = titleBar(id, options.title, options.returned);
         page.body.prepend(bar);
+        page.body.append(grip);
         view.addEventListener('resize', resized);
         PopoutTitle(id, options.title).catch(console.error);
     }

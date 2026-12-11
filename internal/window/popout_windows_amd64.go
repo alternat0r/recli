@@ -469,6 +469,9 @@ func PopoutControl(id int, action string) {
 		case "drag":
 			releaseCapture.Call()
 			postMessage.Call(w.hwnd, 0x00a1, 2, 0) // pressed on the title bar
+		case "size":
+			releaseCapture.Call()
+			postMessage.Call(w.hwnd, 0x00a1, 17, 0) // pressed on the bottom right corner
 		case "minimise":
 			showWindow.Call(w.hwnd, 6)
 		case "maximise":

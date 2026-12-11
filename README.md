@@ -2,7 +2,9 @@
 
 **Reincarnate Command Line Interface**: a retro-looking Windows terminal with split panes, for PowerShell and Command Prompt.
 
-![Recli with three labelled panes in green, amber and white over a sunset wallpaper, with the CRT screen effect](docs/screenshots/main.png)
+![Recli with three labelled panes in green, amber and white over a photograph of a starry night, with the CRT screen effect](docs/screenshots/main.png)
+
+<sub>Wallpaper in the screenshot: <a href="https://commons.wikimedia.org/wiki/File:Milky_Way_over_Brofjorden_as_seen_from_Sandvik_5.jpg">Milky Way over Brofjorden</a> by W.carter, CC0.</sub>
 
 ![The Shooting typing effect: each key fires a shot at the cursor, with sparks and spent casings](docs/screenshots/shooting.gif)
 

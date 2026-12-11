@@ -5,6 +5,20 @@ import {tip} from './tooltip';
 import {Quit, WindowIsMaximised, WindowMinimise, WindowToggleMaximise} from '../wailsjs/runtime/runtime';
 import {button, make} from './ui';
 
+// resizeGrip is the mark in the bottom right corner showing that the window can
+// be resized, and a bigger place to take hold of it than its edge.
+export function resizeGrip(resize: () => void): HTMLElement {
+    const grip = make('div', 'grip');
+    grip.setAttribute('aria-hidden', 'true');
+    grip.addEventListener('mousedown', event => {
+        if (event.button !== 0) return;
+        event.preventDefault(); // the keyboard stays where it is
+        event.stopPropagation();
+        resize();
+    });
+    return grip;
+}
+
 // titleBar returns offer, which shows or, given '', hides the button for a
 // newer version.
 export function titleBar(title: string, openHistory: () => void, openSettings: () => void, update: () => void) {
@@ -34,16 +48,21 @@ export function titleBar(title: string, openHistory: () => void, openSettings: (
         if (!(event.target as Element).closest('button')) WindowToggleMaximise();
     });
 
+    // Wails starts a resize from the page with this message.
+    const grip = resizeGrip(() => (window as unknown as {WailsInvoke(message: string): void}).WailsInvoke('resize:se-resize'));
+
     // Maximising can also happen by dragging or by keys, so look at each resize.
     const show = async () => {
         const full = await WindowIsMaximised();
         maximise.classList.toggle('maximised', full);
         tip(maximise, full ? 'Restore' : 'Maximise');
+        grip.hidden = full;
     };
     window.addEventListener('resize', show);
     show();
 
     document.body.prepend(bar);
+    document.body.append(grip);
     return (version: string) => {
         upgrade.hidden = !version;
         upgrade.textContent = `Update ${version}`;
