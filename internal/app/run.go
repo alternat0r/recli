@@ -53,14 +53,17 @@ func Run(files Files) error {
 		chosen, _ = settings.Load(path) // problems are reported by the web side
 	}
 	size := map[string][2]int{"small": {800, 600}, "normal": {1024, 768}, "large": {1280, 900}, "huge": {1600, 1000}}[chosen.WindowSize]
+	// On a small screen, such as a virtual machine's, the chosen size may not fit.
+	roomWidth, roomHeight := window.ScreenRoom()
+	width, height := window.Fit(size[0], size[1], roomWidth, roomHeight)
 	state := map[string]options.WindowStartState{"maximized": options.Maximised, "fullscreen": options.Fullscreen}[chosen.LaunchMode]
 
 	return wails.Run(&options.App{
 		Title:            title,
 		Frameless:        true, // the web side draws the title bar
 		Windows:          platform,
-		Width:            size[0],
-		Height:           size[1],
+		Width:            width,
+		Height:           height,
 		WindowStartState: state,
 		AlwaysOnTop:      chosen.AlwaysOnTop,
 		AssetServer:      &assetserver.Options{Assets: files.Page},

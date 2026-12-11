@@ -15,3 +15,7 @@ func PopoutTitle(int, string)            {}
 // Nor is there minimising to the system tray.
 func StartTray(string, []byte, func() bool) {}
 func StopTray()                             {}
+
+// And the window is left at the size chosen.
+func ScreenRoom() (int, int)        { return 0, 0 }
+func Fit(w, h, _, _ int) (int, int) { return w, h }
