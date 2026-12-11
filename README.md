@@ -28,6 +28,9 @@
 - Bring your own server: any OpenAI-style address, with a model and API key, set under **Settings → AI**. The key is encrypted by Windows.
 - Allow **Send screen text** and it can explain the error in front of you.
 
+**Administrator**
+- A shield button restarts the window as administrator, after Windows asks you to agree.
+
 **Look**
 - Green, amber, white or any colour, with an optional retro glow and CRT screen.
 - Five Windows Terminal colour schemes.

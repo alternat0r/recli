@@ -16,7 +16,7 @@ import {commandPalette} from './palette';
 import type {Command} from './paletteSearch';
 import {applyColour, presets} from './theme';
 import {historyDialog} from './historyDialog';
-import {ask, confirmQuit} from './password';
+import {ask, confirmQuit, confirmRestart} from './password';
 import {popOut, type Popout} from './popout';
 import * as session from './session';
 import * as layouts from './layouts';
@@ -76,7 +76,8 @@ host.shells = shells as Shell[];
 const layoutsButton = button('layouts');
 menu(layoutsButton, layoutChoices, value => chooseLayout(value).catch(report));
 const offerUpdate = titleBar(admin ? 'Recli (Administrator)' : 'Recli', layoutsButton, () => openHistory(),
-    () => openSettings().catch(report), () => installUpdate().catch(report));
+    () => openSettings().catch(report), () => installUpdate().catch(report),
+    admin ? undefined : () => restartAsAdministrator());
 
 const [version, updatable] = await Promise.all([Version(), UpdatesAvailable()]);
 let newer: {version: string; notes: string} | undefined;
@@ -632,6 +633,12 @@ function grow(direction: 'row' | 'column', sign: number) {
 
 let settingsOpen = false;
 
+// The layout is saved first, to be there at the next ordinary start.
+function restartAsAdministrator() {
+    if (settingsOpen || document.querySelector('.quit') || !panes.has(focused)) return;
+    confirmRestart(panes.get(focused)!.shell, saveSession).catch(report);
+}
+
 // Everything that can be done, for the palette: what has a key, and what is
 // otherwise reached through a menu.
 function paletteCommands(): Command[] {
@@ -653,7 +660,10 @@ function paletteCommands(): Command[] {
     add(`Retro effect: turn ${effect ? 'off' : 'on'}`, toggleEffect);
     add(`CRT screen: turn ${settings.crt ? 'off' : 'on'}`, toggleCRT);
     if (aiOn(settings)) add(`Ask ${settings.aiName}`, () => pane.askAI());
-    if (!admin) add('Open an administrator window', () => StartAsAdministrator(pane.shell).catch(report));
+    if (!admin) {
+        add('Open an administrator window', () => StartAsAdministrator(pane.shell).catch(report));
+        add('Restart as administrator…', restartAsAdministrator);
+    }
     if (newer) add(`Install Recli ${newer.version}`, () => installUpdate().catch(report));
     add('Show the tutorial', showTutorial);
     return list;

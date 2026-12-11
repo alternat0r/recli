@@ -1,7 +1,7 @@
 // The small boxes that ask for the close password: on closing the window, and
 // when setting, changing or removing it.
 
-import {HasClosePassword, Quit, SetClosePassword} from '../wailsjs/go/app/App';
+import {HasClosePassword, Quit, RestartAsAdministrator, SetClosePassword} from '../wailsjs/go/app/App';
 import {button, closePopover, make, revealButton, textField} from './ui';
 
 // A question over everything else. submit runs when the first button or Enter is
@@ -120,6 +120,27 @@ export function confirmQuit(): Promise<boolean> {
         submit: async ([password = '']) => await Quit(password) ? '' : 'Wrong password.',
     })).finally(() => quitting = undefined);
     return quitting;
+}
+
+let restarting: Promise<boolean> | undefined;
+
+// confirmRestart closes the window and opens it again as administrator, if the
+// user agrees here and then to Windows. before is run once agreed here.
+export function confirmRestart(shell: string, before: () => void): Promise<boolean> {
+    restarting ??= HasClosePassword().then(locked => ask({
+        title: 'Restart as administrator?',
+        text: 'Everything running in this window will end. Windows will ask you to agree.',
+        action: 'Restart',
+        fields: locked ? ['Password'] : [],
+        working: 'Waiting for Windows…',
+        submit: async ([password = '']) => {
+            before();
+            // Told no by Windows, the question just closes and all stays as it was.
+            await RestartAsAdministrator(shell, password);
+            return '';
+        },
+    })).finally(() => restarting = undefined);
+    return restarting;
 }
 
 // editPassword sets, changes or removes the password. It returns what was done,

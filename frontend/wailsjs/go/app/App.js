@@ -170,6 +170,10 @@ export function Resize(arg1, arg2, arg3) {
   return window['go']['app']['App']['Resize'](arg1, arg2, arg3);
 }
 
+export function RestartAsAdministrator(arg1, arg2) {
+  return window['go']['app']['App']['RestartAsAdministrator'](arg1, arg2);
+}
+
 export function SaveAIKey(arg1, arg2) {
   return window['go']['app']['App']['SaveAIKey'](arg1, arg2);
 }

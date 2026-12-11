@@ -6,7 +6,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 	"golang.org/x/sys/windows"
 
 	"recli/internal/shell"
@@ -31,30 +33,62 @@ func startShell(args []string) string {
 // StartAsAdministrator opens another Recli as administrator, once the user has
 // agreed to the Windows prompt. Saying no to the prompt is not an error.
 func (a *App) StartAsAdministrator(name string) error {
+	_, err := elevate(name)
+	return err
+}
+
+// RestartAsAdministrator is the same, and then closes this window, which needs
+// the close password if one is set. false means that Windows was told no, and
+// the window stays.
+func (a *App) RestartAsAdministrator(name, password string) (bool, error) {
+	if stored := storedPassword(); stored != "" && !passwordMatches(stored, password) {
+		return false, errors.New("wrong password")
+	}
+	started, err := elevate(name)
+	if err != nil || !started {
+		return false, err
+	}
+	a.quitting.Store(true)
+	// After the answer has reached the web side.
+	go func() {
+		time.Sleep(200 * time.Millisecond)
+		quit(a.ctx)
+	}()
+	return true, nil
+}
+
+var (
+	quit    = runtime.Quit
+	elevate = runElevated
+)
+
+// runElevated starts this program as administrator. false and no error means
+// the user did not agree to it.
+func runElevated(name string) (bool, error) {
 	if !shell.Known(name) {
-		return fmt.Errorf("unknown shell %q", name)
+		return false, fmt.Errorf("unknown shell %q", name)
 	}
 	exe, err := os.Executable()
 	if err != nil {
-		return err
+		return false, err
 	}
 	verb, err := windows.UTF16PtrFromString("runas")
 	if err != nil {
-		return err
+		return false, err
 	}
 	file, err := windows.UTF16PtrFromString(exe)
 	if err != nil {
-		return err
+		return false, err
 	}
 	args, err := windows.UTF16PtrFromString("--shell=" + name)
 	if err != nil {
-		return err
+		return false, err
 	}
 	err = windows.ShellExecute(0, verb, file, args, nil, windows.SW_SHOWNORMAL)
 	if errors.Is(err, windows.ERROR_CANCELLED) {
-		return nil
+		return false, nil
 	}
-	return err
+	return err == nil, err
 }
 
 // protectWebView stops settings that any program can make from steering the web

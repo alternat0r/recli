@@ -22,7 +22,7 @@ export function resizeGrip(resize: () => void): HTMLElement {
 // titleBar returns offer, which shows or, given '', hides the button for a
 // newer version.
 export function titleBar(title: string, layouts: HTMLButtonElement, openHistory: () => void, openSettings: () => void,
-    update: () => void) {
+    update: () => void, elevate?: () => void) { // no elevate in an administrator window
     const bar = make('div');
     bar.id = 'titlebar';
 
@@ -45,7 +45,8 @@ export function titleBar(title: string, layouts: HTMLButtonElement, openHistory:
 
     tip(layouts, 'Saved layouts');
     layouts.addEventListener('mousedown', event => event.preventDefault());
-    bar.append(make('span', 'logo'), make('span', 'title', title), upgrade, layouts, clock, gear, minimise, maximise, close);
+    const shield = elevate ? [control('elevate', 'Restart as administrator', elevate)] : [];
+    bar.append(make('span', 'logo'), make('span', 'title', title), upgrade, ...shield, layouts, clock, gear, minimise, maximise, close);
     bar.addEventListener('mousedown', event => event.preventDefault());
     bar.addEventListener('dblclick', event => {
         if (!(event.target as Element).closest('button')) WindowToggleMaximise();
