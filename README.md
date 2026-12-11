@@ -86,6 +86,8 @@ Recli needs 64-bit Windows 10 (1809 or later) or Windows 11, with Microsoft's We
 |---|---|
 | Split right / down | Alt+Shift+Plus / Alt+Shift+Minus |
 | Move between panes | Alt+Arrow |
+| Wider / narrower pane | Alt+Shift+Right / Left |
+| Taller / shorter pane | Alt+Shift+Down / Up |
 | Zoom pane | Alt+Shift+Z |
 | Close pane | Ctrl+Shift+W |
 | Label pane | F2 |

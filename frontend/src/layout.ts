@@ -93,6 +93,32 @@ export function arrange(root: Node, area: Rect) {
     return {rects, dividers};
 }
 
+// resize grows a pane by so many pixels along a direction, or shrinks it for
+// less than none, by moving the closest divider that can: neither side of it
+// goes under min. False if the pane has nothing beside it that way.
+export function resize(root: Node, pane: number, direction: Direction, pixels: number, area: Rect, min: number): boolean {
+    let found: {node: Split; first: boolean} | undefined;
+    // Later finds are closer to the pane.
+    const look = (node: Node) => {
+        if ('pane' in node) return;
+        const first = panes(node.first).includes(pane);
+        if (!first && !panes(node.second).includes(pane)) return;
+        if (node.direction === direction) found = {node, first};
+        look(first ? node.first : node.second);
+    };
+    look(root);
+    if (!found) return false;
+    const {node, first} = found;
+    const covered = arrange(root, area).dividers.find(divider => divider.split === node)!.area;
+    const size = direction === 'row' ? covered.width : covered.height;
+    const edge = Math.min(0.5, min / (size - GAP));
+    const step = (first ? pixels : -pixels) / (size - GAP);
+    node.ratio = step > 0
+        ? Math.max(node.ratio, Math.min(1 - edge, node.ratio + step))
+        : Math.min(node.ratio, Math.max(edge, node.ratio + step));
+    return true;
+}
+
 // neighbour finds the nearest pane on one side, preferring the longest shared edge.
 export function neighbour(rects: Map<number, Rect>, from: number, side: Side): number | undefined {
     const a = rects.get(from);

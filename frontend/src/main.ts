@@ -8,7 +8,7 @@ import {EnablePopouts, CheckForUpdate, CancelUpdate, CountTyped, LoadLayouts, Sa
     SaveSession, SaveSettings, StartAsAdministrator,
 } from '../wailsjs/go/app/App';
 import {WindowSetAlwaysOnTop, EventsOn, WindowFullscreen, WindowIsFullscreen, WindowUnfullscreen} from '../wailsjs/runtime/runtime';
-import {arrange, heir, neighbour, panes as layoutPanes, remove, split, type Node, type Rect, type Side, type Split} from './layout';
+import {arrange, heir, neighbour, panes as layoutPanes, remove, resize, split, type Node, type Rect, type Side, type Split} from './layout';
 import {matches, parse, type Chord} from './keys';
 import {host, Pane, type Action, type PaneLook, type Position, type Shell} from './pane';
 import {actions, settingsDialog} from './settingsDialog';
@@ -34,6 +34,7 @@ import type {settings as models} from '../wailsjs/go/models';
 
 const MIN_WIDTH = 220;
 const MIN_HEIGHT = 100;
+const STEP = 40; // pixels a key resizes a pane by
 
 const workspace = document.getElementById('workspace')!;
 const panes = new Map<number, Pane>();
@@ -615,6 +616,18 @@ function move(side: Side) {
     focusPane(next);
 }
 
+// grow changes the size of the focused pane by one step, as dragging does.
+function grow(direction: 'row' | 'column', sign: number) {
+    const pane = panes.get(focused);
+    if (!pane || popped.has(focused) || zoomed !== 0) return;
+    const area = {x: 0, y: 0, width: workspace.clientWidth, height: workspace.clientHeight};
+    if (resize(root, focused, direction, sign * STEP, area, direction === 'row' ? MIN_WIDTH : MIN_HEIGHT)) {
+        render();
+    } else {
+        toast(`No terminal ${direction === 'row' ? 'beside' : 'above or below'} this one`, pane.element);
+    }
+}
+
 let settingsOpen = false;
 
 // Everything that can be done, for the palette: what has a key, and what is
@@ -764,6 +777,10 @@ const commands: Record<string, () => void> = {
     focusRight: () => move('right'),
     focusUp: () => move('up'),
     focusDown: () => move('down'),
+    wider: () => grow('row', 1),
+    narrower: () => grow('row', -1),
+    taller: () => grow('column', 1),
+    shorter: () => grow('column', -1),
     rename: () => panes.get(focused)?.rename(),
     zoom: () => run('zoom', focused),
     popout: () => run('popout', focused),
