@@ -1551,12 +1551,14 @@ body.fullscreen:not(.popout) .grip {
 /* The status bars: one along the bottom of the window, or one in each pane. */
 .statusbar {
     display: flex;
-    justify-content: flex-end;
+    justify-content: safe center; /* too narrow, and the start stays in sight */
     align-items: center;
     gap: 16px;
     flex: none;
     height: 22px;
-    padding: 0 18px 0 10px; /* clear of the corner the window is resized by */
+    /* Alike at both sides, clear of the corner the window is resized by; the
+       lettering sits low in its line, so it is lifted a pixel. */
+    padding: 0 18px 2px;
     overflow: hidden;
     white-space: nowrap;
     background: color-mix(in srgb, var(--phosphor) 10%, var(--screen));
@@ -1571,7 +1573,6 @@ body.fullscreen:not(.popout) .grip {
 }
 
 .statusbar .folder {
-    margin-right: auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
