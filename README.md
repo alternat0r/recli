@@ -131,11 +131,16 @@ You need [Go](https://go.dev/dl/), [Node.js](https://nodejs.org/) and Wails (`go
 
 ## Release
 
-1. Raise `productVersion` in `wails.json` and run `build.bat test`.
-2. On GitHub, create a release tagged `v` plus that version, such as `v1.0.0`.
-3. Attach `build/bin/recli.exe`, and a copy of it named `recli-amd64-installer.exe`, which is how version 0.34.0 and earlier find an update. Publish.
+Raise `productVersion` in `wails.json`, commit and push to `main`, then push a tag of `v` plus that version:
 
-Copies of Recli then offer the update, and the `irm` line installs it. Drafts and pre-releases are ignored, and the repository must be public.
+    git tag v1.2.3
+    git push origin v1.2.3
+
+[GitHub then builds, tests and publishes it](.github/workflows/release.yml), under both `recli.exe` and `recli-amd64-installer.exe` (how version 0.34.0 and earlier find an update). Copies of Recli then offer the update, and the `irm` line installs it. Drafts and pre-releases are ignored, and the repository must be public.
+
+Releases built this way carry a signed record of the commit and workflow that made them. To check a download:
+
+    gh attestation verify recli.exe --repo alternat0r/recli
 
 ## Licence & Credit
 
