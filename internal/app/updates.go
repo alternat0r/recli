@@ -8,10 +8,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"os/exec"
+	"strconv"
 
 	wails "github.com/wailsapp/wails/v2/pkg/runtime"
 
+	"recli/internal/setup"
 	"recli/internal/update"
+
+	"golang.org/x/sys/windows"
 )
 
 // updateRepository is "owner/name" on GitHub, and must be public for Recli to
@@ -23,7 +29,7 @@ var updateRepository = "alternat0r/recli"
 // projectFile is wails.json, which Run is given.
 var projectFile []byte
 
-// version is the one the installer is built with.
+// version is the one wails.json gives.
 func version() string {
 	var project struct {
 		Info struct {
@@ -50,8 +56,9 @@ func (a *App) CheckForUpdate() (update.Update, error) {
 	return found, err
 }
 
-// InstallUpdate downloads the newest release, starts its installer and closes
-// Recli. As with closing, it returns false if a close password is set and this
+// InstallUpdate downloads the newest release, puts it in place of this one and
+// closes Recli: an installed copy has the new one install itself, and any other
+// has its own file replaced. As with closing, it returns false if a close password is set and this
 // is not it.
 func (a *App) InstallUpdate(password string) (bool, error) {
 	if stored := storedPassword(); stored != "" && !passwordMatches(stored, password) {
@@ -73,10 +80,36 @@ func (a *App) InstallUpdate(password string) (bool, error) {
 		return true, err
 	}
 	defer held.Close()
-	if err := update.Launch(path); err != nil {
-		return true, fmt.Errorf("the installer was not started: %w", err)
+	if err := replaceWith(path); err != nil {
+		return true, err
 	}
 	a.quitting.Store(true)
 	wails.Quit(a.ctx)
 	return true, nil
+}
+
+// replaceWith hands over to the program downloaded to path, which is held so
+// that nothing else can change it meanwhile.
+func replaceWith(path string) error {
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	if setup.Installed(exe) {
+		err := update.Launch(path, "--install --update --waiting="+strconv.Itoa(os.Getpid()))
+		if errors.Is(err, windows.ERROR_CANCELLED) {
+			return errors.New("permission was not given, so nothing was changed")
+		}
+		if err != nil {
+			return fmt.Errorf("the new version was not started: %w", err)
+		}
+		return nil
+	}
+	if err := setup.Replace(exe, path); err != nil {
+		return fmt.Errorf("this copy could not be replaced; download the new one instead: %w", err)
+	}
+	if err := exec.Command(exe).Start(); err != nil {
+		return fmt.Errorf("the new version is in place but did not start: %w", err)
+	}
+	return nil
 }

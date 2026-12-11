@@ -4,9 +4,12 @@ import (
 	"context"
 	"io/fs"
 	"os"
+	"path/filepath"
 
+	"recli/internal/datadir"
 	"recli/internal/desktop"
 	"recli/internal/settings"
+	"recli/internal/setup"
 	"recli/internal/update"
 	"recli/internal/window"
 
@@ -22,6 +25,7 @@ type Files struct {
 	Page    fs.FS  // the built web side
 	Font    []byte // the retro font, which the note by the clock is drawn in
 	Project []byte // wails.json
+	Licence []byte // the font's
 }
 
 // Run opens the window and returns when it has closed.
@@ -35,7 +39,10 @@ func Run(files Files) error {
 	platform := &windows.Options{}
 	if isAdmin() {
 		title = "Recli (Administrator)"
+		// Not beside a portable copy, where any program could get at it.
 		platform.WebviewUserDataPath = protectWebView()
+	} else if dir, ok := datadir.Portable(); ok {
+		platform.WebviewUserDataPath = filepath.Join(dir, "webview")
 	}
 
 	// The window's own settings are needed before there is a window.
@@ -59,6 +66,9 @@ func Run(files Files) error {
 		OnStartup: func(ctx context.Context) {
 			app.startup(ctx)
 			go update.RemoveOld()
+			if exe, err := os.Executable(); err == nil {
+				go setup.RemoveOld(exe)
+			}
 			window.StartTray(title, files.Font, app.toTray.Load)
 		},
 		OnBeforeClose: app.beforeClose,

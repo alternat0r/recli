@@ -9,7 +9,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
-	"runtime"
 	"strings"
 	"testing"
 )
@@ -41,7 +40,7 @@ func fakeReleases(t *testing.T, tag string, content []byte, change func(*Asset))
 	server := httptest.NewTLSServer(mux)
 	t.Cleanup(server.Close)
 	file := Asset{
-		Name:   "recli-" + runtime.GOARCH + "-installer.exe",
+		Name:   "recli.exe",
 		URL:    server.URL + "/download/installer",
 		Digest: fmt.Sprintf("sha256:%x", sha256.Sum256(content)),
 	}

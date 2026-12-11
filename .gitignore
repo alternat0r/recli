@@ -1,6 +1,5 @@
 # Build output
 /build/bin/
-/build/windows/installer/tmp/
 /frontend/dist/
 /frontend/package.json.md5
 node_modules/

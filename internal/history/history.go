@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"slices"
 	"sync"
+
+	"recli/internal/datadir"
 )
 
 // Record is one command, or one terminal opening or closing.
@@ -36,11 +38,11 @@ var mu sync.Mutex
 
 // Path is where the file lives for the current user.
 func Path() (string, error) {
-	dir, err := os.UserConfigDir()
+	dir, err := datadir.Dir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, "Recli", "history.jsonl"), nil
+	return filepath.Join(dir, "history.jsonl"), nil
 }
 
 // Append adds a record to the end of the file.

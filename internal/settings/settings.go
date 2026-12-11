@@ -11,6 +11,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"recli/internal/datadir"
 )
 
 // Settings is the content of the file. Key bindings are checked by the web side.
@@ -182,11 +184,11 @@ func Default() Settings {
 
 // Path is where the file lives for the current user.
 func Path() (string, error) {
-	dir, err := os.UserConfigDir()
+	dir, err := datadir.Dir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, "Recli", "settings.json"), nil
+	return filepath.Join(dir, "settings.json"), nil
 }
 
 var hexColour = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)

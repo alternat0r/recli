@@ -1,9 +1,9 @@
 // Package update finds newer releases of Recli on GitHub and downloads their
-// installer. It is downloaded only when asked for, checked against the SHA-256
+// program. It is downloaded only when asked for, checked against the SHA-256
 // that GitHub records for it, and held so that it cannot be changed between the
 // check and being started.
 //
-// A release is tagged like v1.2.3 and carries the installer.
+// A release is tagged like v1.2.3 and carries the program.
 package update
 
 import (
@@ -17,7 +17,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -26,13 +25,13 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-const installerLimit = 300 << 20
+const downloadLimit = 300 << 20
 
 // Source is where releases are, apart so that tests can stand in for it.
 type Source struct {
 	client    *http.Client
 	latest    string // the address describing the newest release
-	downloads string // what the address of every installer starts with
+	downloads string // what the address of every download starts with
 	current   string
 }
 
@@ -92,7 +91,7 @@ func (s Source) get(ctx context.Context, address string) (*http.Response, error)
 	return response, nil
 }
 
-// Check finds the newest release, and its installer if it is newer than this.
+// Check finds the newest release, and its program if it is newer than this.
 func (s Source) Check(ctx context.Context) (Update, Asset, error) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
@@ -113,13 +112,13 @@ func (s Source) Check(ctx context.Context) (Update, Asset, error) {
 	if !newer(next, s.current) {
 		return Update{}, Asset{}, nil
 	}
-	name := "recli-" + runtime.GOARCH + "-installer.exe"
+	const name = "recli.exe" // the program installs itself
 	for _, file := range release.Assets {
 		if file.Name != name {
 			continue
 		}
 		if len(file.URL) < len(s.downloads) || !strings.EqualFold(file.URL[:len(s.downloads)], s.downloads) {
-			return Update{}, Asset{}, errors.New("the installer is not where it should be")
+			return Update{}, Asset{}, errors.New("the download is not where it should be")
 		}
 		notes := []rune(strings.TrimSpace(release.Notes))
 		if len(notes) > 500 {
@@ -157,12 +156,12 @@ func newer(a, b string) bool {
 	return slices.Compare(x, y) > 0
 }
 
-// Download saves the installer in a folder of its own and returns its path and
+// Download saves the program in a folder of its own and returns its path and
 // a hold on it, which keeps others from changing it until it is closed.
 func (s Source) Download(ctx context.Context, file Asset) (string, io.Closer, error) {
 	want, found := strings.CutPrefix(file.Digest, "sha256:")
 	if !found || len(want) != 2*sha256.Size {
-		return "", nil, errors.New("GitHub gave no fingerprint to check the installer against")
+		return "", nil, errors.New("GitHub gave no fingerprint to check the download against")
 	}
 	response, err := s.get(ctx, file.URL)
 	if err != nil {
@@ -174,12 +173,12 @@ func (s Source) Download(ctx context.Context, file Asset) (string, io.Closer, er
 	if err != nil {
 		return "", nil, err
 	}
-	path := filepath.Join(folder, "recli-installer.exe")
+	path := filepath.Join(folder, "recli.exe")
 	target, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o700)
 	if err != nil {
 		return "", nil, err
 	}
-	_, err = io.Copy(target, io.LimitReader(response.Body, installerLimit))
+	_, err = io.Copy(target, io.LimitReader(response.Body, downloadLimit))
 	if closed := target.Close(); err == nil {
 		err = closed
 	}
@@ -213,7 +212,7 @@ func (s Source) Download(ctx context.Context, file Asset) (string, io.Closer, er
 	return path, held, nil
 }
 
-// RemoveOld clears away installers from earlier updates.
+// RemoveOld clears away what earlier updates downloaded.
 func RemoveOld() {
 	old, _ := filepath.Glob(filepath.Join(os.TempDir(), "recli-update-*"))
 	for _, folder := range old {
@@ -221,13 +220,17 @@ func RemoveOld() {
 	}
 }
 
-// Launch starts it as double-clicking would, so Windows asks for
+// Launch starts it as administrator with these arguments, so Windows asks for
 // permission. It is a variable so that tests do not run anything.
-var Launch = func(path string) error {
+var Launch = func(path, arguments string) error {
 	file, err := windows.UTF16PtrFromString(path)
 	if err != nil {
 		return err
 	}
-	verb, _ := windows.UTF16PtrFromString("open")
-	return windows.ShellExecute(0, verb, file, nil, nil, windows.SW_SHOWNORMAL)
+	verb, _ := windows.UTF16PtrFromString("runas")
+	args, err := windows.UTF16PtrFromString(arguments)
+	if err != nil {
+		return err
+	}
+	return windows.ShellExecute(0, verb, file, args, nil, windows.SW_SHOWNORMAL)
 }

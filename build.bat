@@ -1,17 +1,15 @@
 @echo off
 rem Builds Recli.
-rem   build.bat             the app: build\bin\recli.exe
-rem   build.bat installer   the app and its installer
-rem   build.bat test        the app, then all tests
+rem   build.bat        the program: build\bin\recli.exe, which installs itself
+rem   build.bat test   the program, then all tests
 setlocal
 cd /d "%~dp0"
 
 set "MODE=%~1"
 if "%MODE%"=="" set "MODE=app"
 if /i "%MODE%"=="app" goto :check
-if /i "%MODE%"=="installer" goto :check
 if /i "%MODE%"=="test" goto :check
-echo Usage: build.bat [installer ^| test]
+echo Usage: build.bat [test]
 set "RESULT=2"
 goto :end
 
@@ -23,14 +21,7 @@ rem Wails is normally in Go's bin folder, which may not be on PATH.
 for /f "delims=" %%G in ('go env GOPATH') do set "PATH=%PATH%;%%G\bin"
 where wails >nul 2>nul || (set "MISSING=Wails. Run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2" & goto :missing)
 
-set "FLAGS="
-if /i not "%MODE%"=="installer" goto :build
-set "PATH=%PATH%;%ProgramFiles(x86)%\NSIS;%ProgramFiles%\NSIS"
-where makensis >nul 2>nul || (set "MISSING=NSIS. Run: winget install NSIS.NSIS" & goto :missing)
-set "FLAGS=-nsis"
-
-:build
-wails build %FLAGS%
+wails build
 if errorlevel 1 goto :failed
 if /i not "%MODE%"=="test" goto :done
 

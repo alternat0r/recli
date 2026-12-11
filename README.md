@@ -65,9 +65,20 @@ In PowerShell:
 irm https://raw.githubusercontent.com/alternat0r/recli/main/install.ps1 | iex
 ```
 
-[The script](install.ps1) downloads the latest release, checks it against GitHub's SHA-256 fingerprint and runs the installer; Windows asks before anything is installed. Close Recli first if you have it open. Running a script straight from the internet means trusting it, so read it first if you like.
+[The script](install.ps1) downloads the latest release, checks it against GitHub's SHA-256 fingerprint and has Recli install itself; Windows asks before anything is installed. Close Recli first if you have it open. Running a script straight from the internet means trusting it, so read it first if you like.
 
-Or download `recli-amd64-installer.exe` from the [latest release](https://github.com/alternat0r/recli/releases/latest), or [build it](#build). Recli needs 64-bit Windows 10 (1809 or later) or Windows 11. The installer is not code-signed, so Windows may warn you.
+Or download `recli.exe` from the [latest release](https://github.com/alternat0r/recli/releases/latest). It is the whole program, and there is no separate installer:
+
+| To | Do this |
+|---|---|
+| Use it without installing | run `recli.exe` from any folder |
+| Install it for everyone | `recli.exe --install` |
+| Remove it | `recli.exe --uninstall`, or from Windows' list of installed apps |
+| Make it portable | `recli.exe --portable` once; settings and history are then kept in `recli-data` beside it |
+
+Add `--quiet` to install or remove it without questions. `recli.exe --help` lists the rest. An administrator window of a portable copy still keeps its saved session and layouts in the registry, where ordinary programs cannot change them.
+
+Recli needs 64-bit Windows 10 (1809 or later) or Windows 11, with Microsoft's WebView2, which Windows 11 has already; Recli offers to fetch it if it is missing. The program is not code-signed, so Windows may warn you.
 
 ## Keys
 
@@ -80,6 +91,8 @@ Or download `recli-amd64-installer.exe` from the [latest release](https://github
 | Label pane | F2 |
 | Move pane to its own window, or back | Ctrl+Shift+O |
 | History | Ctrl+Shift+H |
+| Find text | Ctrl+Shift+F |
+| Type into all terminals | Ctrl+Shift+B |
 | Text bigger / smaller / normal | Ctrl+Plus / Ctrl+Minus / Ctrl+0 |
 | Full screen | F11 |
 | Accept a suggestion | Tab, Right or End |
@@ -94,15 +107,14 @@ All but the last can be changed under **Settings → Keys**.
 - Administrator windows keep their saved layout apart, where only administrators can change it.
 - Command Prompt reports less than PowerShell, so its history has no success or failure and only approximate times.
 - Suggestions need the standard prompt. Colouring works on full `dir` and `ls` listings, not bare names.
-- Recli cannot be the Windows default terminal, and has no tabs, custom shell profiles, search, transparency or background pictures.
+- Recli cannot be the Windows default terminal, and has no tabs, custom shell profiles or a see-through window.
 
 ## Build
 
 You need [Go](https://go.dev/dl/), [Node.js](https://nodejs.org/) and Wails (`go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2`).
 
-    build.bat             # build\bin\recli.exe
-    build.bat installer   # also the installer (needs NSIS)
-    build.bat test        # build and run all tests
+    build.bat        # build\bin\recli.exe
+    build.bat test   # build and run all tests
 
 `wails dev` runs the app with live reload.
 
@@ -112,16 +124,16 @@ You need [Go](https://go.dev/dl/), [Node.js](https://nodejs.org/) and Wails (`go
 | `internal/app/` | The window, its shells and everything the page can ask for |
 | `internal/` (the rest) | Shells, settings, history, banner, updates and Windows integration |
 | `frontend/` | The interface (TypeScript and xterm.js) and its tests |
-| `build/` | Icon and installer |
+| `build/` | Icon and Windows details |
 | `docs/` | [Original design](docs/design.md) and screenshots |
 
 ## Release
 
-1. Raise `productVersion` in `wails.json` and run `build.bat installer`.
+1. Raise `productVersion` in `wails.json` and run `build.bat test`.
 2. On GitHub, create a release tagged `v` plus that version, such as `v1.0.0`.
-3. Attach `build/bin/recli-amd64-installer.exe` without renaming it, and publish.
+3. Attach `build/bin/recli.exe`, and a copy of it named `recli-amd64-installer.exe`, which is how version 0.34.0 and earlier find an update. Publish.
 
-Installed copies then offer the update, and the `irm` line installs it. Drafts and pre-releases are ignored, and the repository must be public.
+Copies of Recli then offer the update, and the `irm` line installs it. Drafts and pre-releases are ignored, and the repository must be public.
 
 ## Licence & Credit
 
