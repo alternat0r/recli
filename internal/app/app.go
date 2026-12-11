@@ -115,6 +115,9 @@ func (a *App) shutdown(context.Context) {
 	a.sessions, a.info = map[int]*pty.PTY{}, map[int]*paneInfo{}
 	a.mu.Unlock()
 	for _, pane := range info {
+		if pane.answers != "" {
+			os.Remove(pane.answers)
+		}
 		a.ended(*pane, "ended")
 	}
 	for _, session := range sessions {
@@ -163,11 +166,17 @@ func (a *App) Start(launch Launch) (int, error) {
 	if launch.Shell == "wsl" && strings.HasPrefix(folder, `\\`) {
 		args = append(args, "--cd", folder)
 	}
+	// Command Prompt has no way to be asked to print an answer.
+	answers := ""
+	if launch.Shell != "cmd" && !isAdmin() {
+		answers = newAIFile()
+		env = append(env, "RECLI_AI="+answers)
+	}
 	session, err := pty.Start(path, folder, launch.Cols, launch.Rows, env, args...)
 	if err != nil {
 		return 0, err
 	}
-	info := paneInfo{pane: launch.Pane, label: launch.Label, shell: launch.Shell, folder: folder, started: time.Now()}
+	info := paneInfo{pane: launch.Pane, label: launch.Label, shell: launch.Shell, folder: folder, started: time.Now(), answers: answers}
 
 	a.Close(id) // The id is only in use if the web side was reloaded.
 	a.mu.Lock()
@@ -195,6 +204,9 @@ func (a *App) end(id int, why string) {
 	delete(a.info, id)
 	a.mu.Unlock()
 	if info != nil {
+		if info.answers != "" {
+			os.Remove(info.answers)
+		}
 		a.ended(*info, why)
 	}
 	// Closed outside the lock: closing can wait for forward to drain the output,

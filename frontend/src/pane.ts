@@ -11,14 +11,15 @@ import {StatusBar} from './status';
 import {isCharacter} from './statusText';
 import {readReport} from './report';
 import {aiPanel} from './aiPanel';
-import {completion, instructions, invocation, recent} from './assistant';
+import {ai} from '../wailsjs/go/models';
+import {completion, instructions, invocation, recent, shade} from './assistant';
 import {pieces} from './paths';
 import {remember, rest, typedOn} from './suggest';
 import {FitAddon} from '@xterm/addon-fit';
 import {SearchAddon} from '@xterm/addon-search';
 import {FindBar} from './findBar';
 
-import {FindPaths, OpenPath, Close, Describe, RecordCommand, Resize, Start, Write} from '../wailsjs/go/app/App';
+import {AskAIInShell, BeginAI, StopAI, FindPaths, OpenPath, Close, Describe, RecordCommand, Resize, Start, Write} from '../wailsjs/go/app/App';
 import {BrowserOpenURL, ClipboardGetText, ClipboardSetText} from '../wailsjs/runtime/runtime';
 import {labelPanel, type Position} from './labelPanel';
 import {emptyLabels, MAX_LENGTH, textOn} from './labelStyle';
@@ -109,6 +110,8 @@ function dot(colour: string) {
 
 // Every started shell gets a new number, so late output from an old one is ignored.
 let nextSession = 0;
+// Answers shown in terminals are numbered apart from those in panels.
+let nextAnswer = 1_000_000;
 
 export class Pane {
     readonly element = document.createElement('section');
@@ -138,6 +141,9 @@ export class Pane {
     private entered?: {command: string; at: number};
     private panel?: ReturnType<typeof labelPanel>;
     private assistant?: ReturnType<typeof aiPanel>;
+    private conversation: ai.Message[] = []; // what has been said in the terminal
+    private answering = 0; // the id of the answer being printed, or 0
+    private started?: () => void; // called when the shell says it is printing
     private readonly events: PaneEvents;
     private readonly labelBar = document.createElement('div');
     private readonly header = make('header');
@@ -319,6 +325,12 @@ export class Pane {
             if (!isReply(data)) this.used = true;
             this.animator.typed(data);
             this.unseen = true;
+            // While an answer is printing, these stop it and are not the shell's.
+            if (this.answering && (data === '\x03' || data === '\x1b')) {
+                StopAI(this.answering).catch(console.error);
+                this.answering = 0;
+                return;
+            }
             if (data === '\r' && this.mayBeForAI()) {
                 this.enterForAI();
                 return;
@@ -349,6 +361,7 @@ export class Pane {
         this.animator.clear();
         this.terminal.reset();
         this.running = true;
+        this.conversation = [];
         this.token = crypto.randomUUID();
         this.used = false;
         this.lettering = 0;
@@ -716,6 +729,10 @@ export class Pane {
     private commandReport(data: string): boolean {
         const [token, ...parts] = data.split(';');
         if (token !== this.token || !parts[0]) return true;
+        if (parts[0] === 'ai') {
+            this.started?.();
+            return true;
+        }
         try {
             const report = readReport(parts);
             const session = this.session;
@@ -773,13 +790,52 @@ export class Pane {
             await new Promise(done => setTimeout(done, 150));
             if (session !== this.session) return;
             const question = invocation(this.settings.aiName, typedOn(this.shell, this.terminal.buffer.active));
+            if (question === undefined) {
+                if (this.shell === 'cmd') this.noteEntered();
+                await Write(session, '\r');
+                this.events.input('\r');
+                return;
+            }
             // The key that empties the line: Ctrl+U for Bash, Escape for the rest.
-            const key = question === undefined ? '\r' : this.shell === 'gitbash' || this.shell === 'wsl' ? '\x15' : '\x1b';
-            if (question === undefined && this.shell === 'cmd') this.noteEntered();
-            await Write(session, key);
-            this.events.input(key);
-            if (question !== undefined) this.askAI(question);
+            const clear = this.shell === 'gitbash' || this.shell === 'wsl' ? '\x15' : '\x1b';
+            this.events.input(clear); // panes typed into together only drop the line
+            if (question && this.shell !== 'cmd' && !host.admin && await this.printAnswer(session, question)) return;
+            await Write(session, clear);
+            this.askAI(question);
         });
+    }
+
+    // printAnswer has the shell print the answer under the question. false if
+    // the shell does not take it up, as one started inside another would not.
+    private async printAnswer(session: number, question: string): Promise<boolean> {
+        const context = this.aiContext();
+        try {
+            await BeginAI(session);
+        } catch {
+            return false;
+        }
+        const taken = new Promise<boolean>(done => {
+            this.started = () => done(true);
+            setTimeout(() => done(false), 2000);
+        });
+        await Write(session, '\x1b[24;7~'); // Ctrl+Alt+F12, which the shell hook binds
+        const started = await taken;
+        this.started = undefined;
+        if (!started) return false;
+
+        const id = this.answering = ++nextAnswer;
+        const {background, foreground} = this.terminal.options.theme!;
+        const asked = new ai.Message({role: 'user', content: question});
+        const messages = [new ai.Message({role: 'system', content: context.instructions}), ...this.conversation, asked];
+        // Not awaited: keys typed meanwhile must still be sent in their turn.
+        AskAIInShell(id, session, shade(background!, foreground!), messages).then(said => {
+            if (said && session === this.session) {
+                this.conversation = [...this.conversation, asked, new ai.Message({role: 'assistant', content: said})].slice(-12);
+            }
+        }).catch(console.error).finally(() => {
+            if (this.answering === id) this.answering = 0;
+        });
+        return true;
     }
 
     // askAI opens the AI's panel, and asks it the question if there is one.

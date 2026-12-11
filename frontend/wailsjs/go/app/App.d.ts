@@ -12,7 +12,11 @@ export function AIModels(arg1:string):Promise<Array<string>>;
 
 export function AskAI(arg1:number,arg2:Array<ai.Message>):Promise<void>;
 
+export function AskAIInShell(arg1:number,arg2:number,arg3:string,arg4:Array<ai.Message>):Promise<string>;
+
 export function AutoStart():Promise<boolean>;
+
+export function BeginAI(arg1:number):Promise<void>;
 
 export function CancelUpdate():Promise<void>;
 

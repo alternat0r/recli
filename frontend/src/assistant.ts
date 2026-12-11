@@ -16,6 +16,14 @@ export function completion(name: string, typed: string): string {
     return whole.toLowerCase().startsWith(typed.toLowerCase()) ? `${whole} `.slice(typed.length) : '';
 }
 
+// shade is the background an answer is shown on in the terminal: the pane's
+// colour, faintly, over its screen. Both are "#rrggbb", and it gives "r;g;b".
+export function shade(screen: string, colour: string): string {
+    const parts = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    const over = parts(colour);
+    return parts(screen).map((under, i) => Math.round(under + (over[i] - under) * 0.2)).join(';');
+}
+
 // Things in a terminal that look like secrets. This cannot find them all.
 const secrets: [RegExp, string][] = [
     [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$)/g, '[private key hidden]'],

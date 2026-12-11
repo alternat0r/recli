@@ -36,6 +36,32 @@ if ($PWD.Provider.Name -eq 'FileSystem') { $out += $e + ']9;9;' + $PWD.ProviderP
 $global:LASTEXITCODE = $code
 if (-not $ok) { Write-Error 'recli' -ErrorAction Ignore }
 $out + ((& $global:__recliPrompt) -join '')
+}
+if ($env:RECLI_AI) {
+$global:__recliAnswers = $env:RECLI_AI
+$env:RECLI_AI = $null
+# Recli presses this to have an AI's answer printed under the question typed.
+try { Set-PSReadLineKeyHandler -Chord 'Ctrl+Alt+F12' -ScriptBlock {
+$line = $null; $at = 0
+[Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$line, [ref]$at)
+[Microsoft.PowerShell.PSConsoleReadLine]::RevertLine()
+$e = [char]27
+[Console]::Write($e + ']7777;NONCE;ai' + $e + '\')
+[Console]::WriteLine($line)
+try {
+$file = New-Object IO.FileStream($global:__recliAnswers, 'Open', 'Read', 'ReadWrite')
+$reader = New-Object IO.StreamReader($file)
+$until = [DateTime]::UtcNow.AddMinutes(6)
+while ([DateTime]::UtcNow -lt $until) {
+$part = $reader.ReadToEnd()
+if ($part) { [Console]::Write($part.TrimEnd([char]4)) }
+if ($part.EndsWith([string][char]4)) { break }
+Start-Sleep -Milliseconds 60
+}
+$reader.Close()
+} catch {}
+[Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt($null, [Console]::CursorTop)
+} } catch {}
 }`
 
 // Args gives the options and extra variables that make a shell print the
@@ -62,7 +88,7 @@ func Args(shell, nonce string, banner []string) (args, env []string, err error) 
 		}
 		return []string{"/K", show.String() + forget.String() + `prompt $E]9;9;$P$E\%PROMPT%`}, env, nil
 	}
-	script := strings.Replace(powershellHook, "NONCE", nonce, 1)
+	script := strings.ReplaceAll(powershellHook, "NONCE", nonce)
 	if len(banner) > 0 {
 		env = []string{"RECLI_BANNER=" + strings.Join(banner, "\n")}
 		script = "Write-Host $env:RECLI_BANNER\n$env:RECLI_BANNER = $null\n" + script

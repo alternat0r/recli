@@ -1,0 +1,41 @@
+package ai
+
+import (
+	"strings"
+	"testing"
+)
+
+func print(pieces []string, problem string) string {
+	var out strings.Builder
+	p := NewPrinter(&out, "1;2;3")
+	for _, piece := range pieces {
+		p.Piece(piece)
+	}
+	p.Close(problem)
+	_, after, _ := strings.Cut(out.String(), "\r")
+	return strings.NewReplacer("\x1b[48;2;1;2;3m", "<", "\x1b[K\x1b[0m\r\n", ">\n", End, "$").Replace(after)
+}
+
+func TestAnAnswerIsLaidOutAsItArrives(t *testing.T) {
+	got := print([]string{"Run `di", "r`:\n`", "``powershell\n", "dir `x\n```", "\n\nDone."}, "")
+	want := "< Run dir:>\n<    dir `x>\n< >\n< Done.>\n$"
+	if got != want {
+		t.Fatalf("%q", got)
+	}
+}
+
+func TestTheAICannotWorkTheTerminal(t *testing.T) {
+	got := print([]string{"a\x1b]52;c;eA==\x07b\x1b[2Jc\r\x04‮d\u009be"}, "")
+	if got != "< a]52;c;eA==b[2Jcde>\n$" {
+		t.Fatalf("%q", got)
+	}
+}
+
+func TestProblemsAndStopsAreSaid(t *testing.T) {
+	if got := print([]string{"half"}, "cut off"); got != "< half>\n< cut off>\n$" {
+		t.Fatalf("%q", got)
+	}
+	if got := print(nil, ""); got != "< (stopped)>\n$" {
+		t.Fatalf("%q", got)
+	}
+}

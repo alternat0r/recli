@@ -46,7 +46,8 @@ The AI is off until you turn it on under **Settings → AI** and name a server, 
 - With **Send screen text** on (it is off at first), it also carries the current folder and up to the last 60 lines of that terminal. These can include your user name, computer name and IP address (the banner prints them), file names and whatever commands showed.
 - Recli hides text that looks like a password or key before sending. **It cannot recognise every secret.** Leave screen text off, or clear the screen, when it shows something private.
 - What the server keeps, and who can see it, is decided by whoever runs it. Read their privacy policy.
-- Conversations are not saved by Recli; closing the panel forgets them. Questions typed at a prompt do not go into the history.
+- Answers printed in the terminal pass through a file in your temporary folder, which holds a shell's latest answer and is removed when that terminal or Recli closes. If Recli is ended by force, the file stays until you or Windows delete it.
+- A conversation is remembered only while its shell is running (in Command Prompt, while the panel is open), and is not saved. Questions typed at a prompt do not go into the history.
 - The AI cannot run commands. It is off in administrator windows.
 
 ## Other information Recli reads

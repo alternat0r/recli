@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {completion, instructions, invocation, mask, pieces, recent} from '../src/assistant.ts';
+import {completion, instructions, invocation, mask, pieces, recent, shade} from '../src/assistant.ts';
 
 test('only a line that starts with the name is for the AI', () => {
     assert.equal(invocation('ai', '@ai why did that fail?'), 'why did that fail?');
@@ -18,6 +18,10 @@ test('the name is offered after "@"', () => {
     for (const typed of ['', 'a', '@x', '@jarvis ', '@jarvisx', 'echo @', '@{']) {
         assert.equal(completion('jarvis', typed), '', typed);
     }
+});
+
+test('the shade of an answer is a fifth of the way to the colour', () => {
+    assert.equal(shade('#000000', '#64ff0a'), '20;51;2');
 });
 
 test('what looks secret is hidden', () => {

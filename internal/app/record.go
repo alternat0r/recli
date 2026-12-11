@@ -21,6 +21,7 @@ type paneInfo struct {
 	shell   string
 	folder  string
 	started time.Time
+	answers string // the file the shell prints the AI's answers from; "" if it cannot
 }
 
 // record adds to the history, if it is being kept. A history that cannot be

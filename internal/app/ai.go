@@ -2,8 +2,13 @@ package app
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -81,9 +86,71 @@ func (a *App) AIModels(address string) ([]string, error) {
 }
 
 // AskAI answers a conversation, sending the answer as "ai" events that carry id.
-// Where it goes and with what key is read from the saved settings, not taken
-// from the web side.
 func (a *App) AskAI(id int, messages []ai.Message) error {
+	return a.chat(id, messages, func(piece string) { runtime.EventsEmit(a.ctx, "ai", id, piece) })
+}
+
+// An answer shown in the terminal is printed by the shell itself, which reads it
+// from a file as it is written, so that it knows where the answer has got to.
+
+var background = regexp.MustCompile(`^\d{1,3};\d{1,3};\d{1,3}$`)
+
+// newAIFile names the file for one shell's answers.
+func newAIFile() string {
+	name := make([]byte, 12)
+	if _, err := rand.Read(name); err != nil {
+		return ""
+	}
+	return filepath.ToSlash(filepath.Join(os.TempDir(), "recli-ai-"+hex.EncodeToString(name)))
+}
+
+func (a *App) aiFile(session int) string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if info := a.info[session]; info != nil {
+		return info.answers
+	}
+	return ""
+}
+
+// BeginAI empties a shell's file, before the shell is told to read it.
+func (a *App) BeginAI(session int) error {
+	path := a.aiFile(session)
+	if path == "" {
+		return errors.New("this shell cannot show answers")
+	}
+	return os.WriteFile(path, nil, 0o600)
+}
+
+// AskAIInShell answers into the file of the shell in this session, on the
+// background "r;g;b", and gives the answer's text for the conversation.
+func (a *App) AskAIInShell(id, session int, colour string, messages []ai.Message) (string, error) {
+	path := a.aiFile(session)
+	if path == "" || !background.MatchString(colour) {
+		return "", errors.New("this shell cannot show answers")
+	}
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND, 0o600)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	printer := ai.NewPrinter(file, colour)
+	var said strings.Builder
+	err = a.chat(id, messages, func(piece string) {
+		said.WriteString(piece)
+		printer.Piece(piece)
+	})
+	problem := ""
+	if err != nil {
+		problem = err.Error()
+	}
+	printer.Close(problem)
+	return said.String(), nil
+}
+
+// chat sends a conversation to the AI. Where it goes and with what key is read
+// from the saved settings, not taken from the web side.
+func (a *App) chat(id int, messages []ai.Message, piece func(string)) error {
 	// What an AI says may one day be run, and not with these rights.
 	if isAdmin() {
 		return errors.New("the AI is off in administrator windows")
@@ -111,8 +178,7 @@ func (a *App) AskAI(id int, messages []ai.Message) error {
 	defer cancel()
 	a.asking.Store(id, cancel)
 	defer a.asking.Delete(id)
-	err = ai.Chat(ctx, current.AIURL, keyFor(path, current.AIURL), current.AIModel, messages,
-		func(piece string) { runtime.EventsEmit(a.ctx, "ai", id, piece) })
+	err = ai.Chat(ctx, current.AIURL, keyFor(path, current.AIURL), current.AIModel, messages, piece)
 	if ctx.Err() != nil {
 		return nil // stopped by the user
 	}
