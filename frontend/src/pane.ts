@@ -11,7 +11,7 @@ import {StatusBar} from './status';
 import {isCharacter} from './statusText';
 import {readReport} from './report';
 import {aiPanel} from './aiPanel';
-import {instructions, invocation, recent} from './assistant';
+import {completion, instructions, invocation, recent} from './assistant';
 import {pieces} from './paths';
 import {remember, rest, typedOn} from './suggest';
 import {FitAddon} from '@xterm/addon-fit';
@@ -840,14 +840,16 @@ export class Pane {
         if (this.settings.typingSound) bang(this.settings.typingVolume, heavy);
     }
 
-    // offer shows the rest of a command after the cursor, if the history has one.
+    // offer shows after the cursor the rest of the AI's name, or else the rest of
+    // a command from the history.
     private offer() {
         this.unseen = false;
         const buffer = this.terminal.buffer.active;
         const screen = this.terminal.element?.querySelector<HTMLElement>('.xterm-screen');
         const row = buffer.baseY + buffer.cursorY - buffer.viewportY;
-        this.offered = this.settings.suggestions && this.running && screen && row < this.terminal.rows
-            ? rest(this.shell, typedOn(this.shell, buffer)) : '';
+        const typed = this.running && screen && row < this.terminal.rows ? typedOn(this.shell, buffer) : '';
+        this.offered = (this.settings.aiEnabled && !host.admin && completion(this.settings.aiName, typed)) ||
+            (this.settings.suggestions ? rest(this.shell, typed) : '');
         this.ghost.hidden = !this.offered;
         if (!this.offered || !screen) return;
 

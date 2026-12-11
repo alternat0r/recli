@@ -23,7 +23,7 @@
 - Move a pane to its own window and merge it back, with its shell still running.
 
 **AI (off until you turn it on)**
-- Type `@ai` and a question at a prompt; the answer appears at the foot of the pane, with commands you can copy. It cannot run anything.
+- Type `@` and press Tab to fill in the name, `@ai` unless you change it, then your question; the answer appears at the foot of the pane, with commands you can copy. It cannot run anything.
 - Name it as you like, up to 10 letters, such as `@jarvis`.
 - Bring your own server: any OpenAI-style address, with a model and API key, set under **Settings → AI**. The key is encrypted by Windows.
 - Allow **Send screen text** and it can explain the error in front of you.

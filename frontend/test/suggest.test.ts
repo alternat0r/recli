@@ -47,4 +47,7 @@ test('nothing is read unless the cursor is at the end of the command', () => {
     assert.equal(typedOn('powershell', screen([line('PS C:\\> git ')], 12)), 'git ');
     assert.equal(typedOn('powershell', screen([line('PS C:\\> git')], 9)), '');
     assert.equal(typedOn('powershell', screen([line('PS C:\\> echo 1234567'), line('890', true)], 3, 1)), 'echo 1234567890');
+    // A real terminal keeps the spaces written over erased text, even when asked to trim.
+    const erased = {isWrapped: false, translateToString: (_?: boolean, start = 0, end = 20) => 'PS C:\\> git         '.slice(start, end)};
+    assert.equal(typedOn('powershell', screen([erased], 11)), 'git');
 });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {instructions, invocation, mask, pieces, recent} from '../src/assistant.ts';
+import {completion, instructions, invocation, mask, pieces, recent} from '../src/assistant.ts';
 
 test('only a line that starts with the name is for the AI', () => {
     assert.equal(invocation('ai', '@ai why did that fail?'), 'why did that fail?');
@@ -8,6 +8,15 @@ test('only a line that starts with the name is for the AI', () => {
     assert.equal(invocation('ai', '@ai'), '');
     for (const line of ['@aix hello', '@a', 'echo @ai', ' @ai x', '@{a=1}', '@args', 'git log', '']) {
         assert.equal(invocation('ai', line), undefined, line);
+    }
+});
+
+test('the name is offered after "@"', () => {
+    assert.equal(completion('jarvis', '@'), 'jarvis ');
+    assert.equal(completion('Jarvis', '@jar'), 'vis ');
+    assert.equal(completion('jarvis', '@jarvis'), ' ');
+    for (const typed of ['', 'a', '@x', '@jarvis ', '@jarvisx', 'echo @', '@{']) {
+        assert.equal(completion('jarvis', typed), '', typed);
     }
 });
 

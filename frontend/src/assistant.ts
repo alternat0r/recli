@@ -8,6 +8,14 @@ export function invocation(name: string, typed: string): string | undefined {
     return match[2]?.trim() ?? '';
 }
 
+// completion is what would finish the AI's name, and the space after it, once
+// "@" and perhaps some of the name have been typed at a prompt.
+export function completion(name: string, typed: string): string {
+    const whole = `@${name}`;
+    if (!typed.startsWith('@') || typed.length > whole.length) return '';
+    return whole.toLowerCase().startsWith(typed.toLowerCase()) ? `${whole} `.slice(typed.length) : '';
+}
+
 // Things in a terminal that look like secrets. This cannot find them all.
 const secrets: [RegExp, string][] = [
     [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$)/g, '[private key hidden]'],

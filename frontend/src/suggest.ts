@@ -67,9 +67,10 @@ export function typedOn(shell: string, screen: Screen): string {
     if (screen.type === 'alternate') return '';
     let row = screen.baseY + screen.cursorY;
     const current = screen.getLine(row);
-    if (!current || current.translateToString(true, screen.cursorX)) return '';
+    // Erased text leaves spaces behind, which are not trimmed by the terminal.
+    if (!current || current.translateToString(true, screen.cursorX).trim()) return '';
     const below = screen.getLine(row + 1);
-    if (below?.isWrapped && below.translateToString(true)) return '';
+    if (below?.isWrapped && below.translateToString(true).trim()) return '';
 
     let line = current.translateToString(false, 0, screen.cursorX);
     while (row > 0 && screen.getLine(row)?.isWrapped) {

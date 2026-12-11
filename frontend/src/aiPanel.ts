@@ -76,6 +76,7 @@ export function aiPanel(options: {
             history.push(new ai.Message({role: 'assistant', content: said}));
         } catch (error) {
             history.pop(); // so that it can be asked again
+            if (!said) answer.replaceChildren(); // no longer thinking
             answer.append(make('p', 'problem', String(error).replace(/^Error: /, '')));
             talk.scrollTop = talk.scrollHeight;
         } finally {
