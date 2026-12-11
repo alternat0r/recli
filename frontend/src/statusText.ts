@@ -75,6 +75,33 @@ export function items(choices: Choices, read: Readings): Item[] {
     return list;
 }
 
+export interface Totals {
+    firstUsed: number; // Unix seconds
+    launches: number;
+    open: number; // seconds
+    active: number;
+    longest: number;
+    typed: number;
+    commands: number;
+    terminals: number;
+}
+
+// statistics lists the totals as they are shown under Settings.
+export function statistics(totals: Totals): [string, string][] {
+    const since = new Date(totals.firstUsed * 1000);
+    const spent = (seconds: number) => (seconds < 60 ? 'less than a minute' : duration(seconds));
+    return [
+        ['Using Recli since', totals.firstUsed ? `${date(since)}, ${clock(since, '24', false)}` : '–'],
+        ['Time open', spent(totals.open)],
+        ['Time typing', spent(totals.active)],
+        ['Longest run', spent(totals.longest)],
+        ['Times started', count(totals.launches)],
+        ['Terminals opened', count(totals.terminals)],
+        ['Commands run', count(totals.commands)],
+        ['Characters typed', count(totals.typed)],
+    ];
+}
+
 // isCharacter says whether a key press typed a character.
 export function isCharacter(event: {key: string; ctrlKey: boolean; altKey: boolean; metaKey: boolean; getModifierState(key: string): boolean}): boolean {
     // AltGr, which types characters on many keyboards, looks like Ctrl and Alt.

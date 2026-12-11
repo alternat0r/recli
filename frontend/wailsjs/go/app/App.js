@@ -30,6 +30,10 @@ export function CloseAsked() {
   return window['go']['app']['App']['CloseAsked']();
 }
 
+export function CountTyped(arg1) {
+  return window['go']['app']['App']['CountTyped'](arg1);
+}
+
 export function DefaultSettings() {
   return window['go']['app']['App']['DefaultSettings']();
 }
@@ -136,6 +140,10 @@ export function Start(arg1) {
 
 export function StartAsAdministrator(arg1) {
   return window['go']['app']['App']['StartAsAdministrator'](arg1);
+}
+
+export function Statistics() {
+  return window['go']['app']['App']['Statistics']();
 }
 
 export function SystemStats(arg1) {

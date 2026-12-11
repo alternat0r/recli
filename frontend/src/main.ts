@@ -3,7 +3,7 @@
 import '@xterm/xterm/css/xterm.css';
 import './style.css';
 
-import {EnablePopouts, CheckForUpdate, SystemStats, TutorialSeen, Wallpaper, History, InstallUpdate, UpdatesAvailable, Version,
+import {EnablePopouts, CheckForUpdate, CountTyped, Statistics, SystemStats, TutorialSeen, Wallpaper, History, InstallUpdate, UpdatesAvailable, Version,
     CloseAsked, DefaultSettings, HasClosePassword, LoadSession, Preferences, RememberColour, RememberCRT, RememberEffect, RememberLabelPosition, RememberShell,
     SaveSession, SaveSettings, StartAsAdministrator,
 } from '../wailsjs/go/app/App';
@@ -44,12 +44,16 @@ let rects = new Map<number, Rect>();
 // What the status bars show.
 let stats = {cpu: -1, gpu: -1, memoryFree: 0, memoryTotal: 0, uptime: 0};
 let typedHere = 0; // since Recli started
-let typedEver = Number(localStorage.getItem('recli.typed')) || 0;
+let typedEver = 0;
 const windowBar = new StatusBar();
 windowBar.element.id = 'statusbar';
 document.body.append(windowBar.element);
 
 watchTips(document);
+// 0.27.0 kept the all-time count here; it is handed over once.
+await CountTyped(Number(localStorage.getItem('recli.typed')) || 0);
+localStorage.removeItem('recli.typed');
+typedEver = (await Statistics()).typed;
 const {settings, problem, admin, startShell, openFolder, home} = await Preferences();
 host.admin = admin;
 const offerUpdate = titleBar(admin ? 'Recli (Administrator)' : 'Recli', () => openHistory(),
@@ -146,7 +150,8 @@ function createPane(look: PaneLook): Pane {
         action: action => run(action, id),
         typed: () => {
             typedHere++;
-            localStorage.setItem('recli.typed', String(++typedEver));
+            typedEver++;
+            CountTyped(1).catch(console.warn);
             showStatus();
         },
         shell: chosen => RememberShell(chosen).catch(report),
@@ -487,6 +492,7 @@ async function openSettings() {
     const {settings: current, problem} = await Preferences();
     settingsDialog({
         current,
+        statistics: Statistics,
         problem,
         defaults: DefaultSettings,
         version,

@@ -265,6 +265,37 @@ export namespace settings {
 
 }
 
+export namespace stats {
+	
+	export class Totals {
+	    firstUsed: number;
+	    launches: number;
+	    open: number;
+	    active: number;
+	    longest: number;
+	    typed: number;
+	    commands: number;
+	    terminals: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new Totals(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.firstUsed = source["firstUsed"];
+	        this.launches = source["launches"];
+	        this.open = source["open"];
+	        this.active = source["active"];
+	        this.longest = source["longest"];
+	        this.typed = source["typed"];
+	        this.commands = source["commands"];
+	        this.terminals = source["terminals"];
+	    }
+	}
+
+}
+
 export namespace sysinfo {
 	
 	export class Stats {

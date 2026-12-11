@@ -1290,7 +1290,10 @@ body.popout {
 }
 
 .settings .sections button {
-    flex: 1;
+    flex: 1 1 auto; /* a longer name gets more room, and stays on one line */
+    padding-right: 4px;
+    padding-left: 4px;
+    white-space: nowrap;
     height: 28px;
 }
 

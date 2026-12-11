@@ -11,6 +11,7 @@ import (
 	"recli/internal/desktop"
 	"recli/internal/history"
 	"recli/internal/settings"
+	"recli/internal/stats"
 )
 
 // What the history needs to know about one running shell.
@@ -70,6 +71,9 @@ type Command struct {
 // RecordCommand adds a command to the history. One typed after a space is left
 // out, so that something private can be run without being kept.
 func (a *App) RecordCommand(id int, c Command) {
+	if c.Command != "" {
+		a.counter.count(stats.Totals{Commands: 1})
+	}
 	a.mu.Lock()
 	info, running := a.info[id], paneInfo{}
 	if info != nil {

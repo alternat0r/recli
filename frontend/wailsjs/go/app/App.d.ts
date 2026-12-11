@@ -4,6 +4,7 @@ import {update} from '../models';
 import {settings} from '../models';
 import {history} from '../models';
 import {app} from '../models';
+import {stats} from '../models';
 import {sysinfo} from '../models';
 
 export function AutoStart():Promise<boolean>;
@@ -19,6 +20,8 @@ export function ClearHistory():Promise<void>;
 export function Close(arg1:number):Promise<void>;
 
 export function CloseAsked():Promise<void>;
+
+export function CountTyped(arg1:number):Promise<void>;
 
 export function DefaultSettings():Promise<settings.Settings>;
 
@@ -73,6 +76,8 @@ export function SetInExplorer(arg1:boolean):Promise<void>;
 export function Start(arg1:app.Launch):Promise<number>;
 
 export function StartAsAdministrator(arg1:string):Promise<void>;
+
+export function Statistics():Promise<stats.Totals>;
 
 export function SystemStats(arg1:boolean):Promise<sysinfo.Stats>;
 

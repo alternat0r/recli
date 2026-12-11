@@ -42,6 +42,7 @@ type App struct {
 	toTray       atomic.Bool // minimising hides the window by the clock
 
 	sampler sysinfo.Sampler // for the status bar
+	counter counter         // for the statistics
 }
 
 func NewApp() *App {
@@ -98,9 +99,11 @@ func (a *App) Quit(password string) bool {
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	a.counter.start()
 }
 
 func (a *App) shutdown(context.Context) {
+	a.counter.save()
 	a.mu.Lock()
 	sessions, info := a.sessions, a.info
 	a.sessions, a.info = map[int]*pty.PTY{}, map[int]*paneInfo{}
@@ -161,6 +164,7 @@ func (a *App) Start(launch Launch) (int, error) {
 	copied := info
 	a.info[id] = &copied
 	a.mu.Unlock()
+	a.counter.opened(launch.Pane)
 	a.record(info, history.Record{Time: info.started.UTC().Format(time.RFC3339), Kind: "opened"})
 	go a.forward(id, session)
 	return lettering, nil

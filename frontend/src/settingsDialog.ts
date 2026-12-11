@@ -6,11 +6,12 @@ import {presets, schemes, swatch} from './theme';
 import {button, closePopover, colorField, make, selectField, textField} from './ui';
 import {AutoStart, ChooseFolder, ChooseImage, HasClosePassword, InExplorer, SetAutoStart, SetInExplorer} from '../wailsjs/go/app/App';
 import type {settings} from '../wailsjs/go/models';
+import {statistics, type Totals} from './statusText';
 
 type Settings = settings.Settings;
 type Key<T> = {[K in keyof Settings]: Settings[K] extends T ? K : never}[keyof Settings];
 
-const sections = ['Startup', 'Interaction', 'Appearance', 'Terminal', 'Status bar', 'Keys'] as const;
+const sections = ['Startup', 'Interaction', 'Appearance', 'Terminal', 'Status bar', 'Statistics', 'Keys'] as const;
 
 const terminalFonts = ['VT323', 'Cascadia Mono', 'Cascadia Code', 'Consolas', 'Courier New', 'Lucida Console'];
 
@@ -34,6 +35,7 @@ const actions: [string, string][] = [
 
 export function settingsDialog(options: {
     current: Settings;
+    statistics: () => Promise<Totals>;
     problem: string; // what is wrong with the file, if anything
     defaults(): Promise<Settings>;
     save(next: Settings): Promise<void>;
@@ -325,6 +327,14 @@ export function settingsDialog(options: {
             toggle('Characters typed', 'statusTyped');
             toggle('Time since Windows started', 'statusUptime');
             toggle('Current folder', 'statusFolder');
+        },
+        Statistics() {
+            options.statistics().then(totals => {
+                if (current !== 'Statistics') return; // gone to another tab meanwhile
+                content.replaceChildren();
+                for (const [name, value] of statistics(totals)) row(name, make('span', 'value', value));
+                content.append(make('p', 'hint', 'Counted on this PC, and never sent anywhere. Only numbers and times are kept.'));
+            }, error => message.textContent = String(error));
         },
         Keys: keyRows,
     };

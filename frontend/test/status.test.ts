@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 
-import {clock, count, duration, isCharacter, items, size, type Choices, type Readings} from '../src/statusText.ts';
+import {clock, count, duration, isCharacter, items, size, statistics, type Choices, type Readings} from '../src/statusText.ts';
 
 test('times, sizes and counts are written plainly', () => {
     const at = new Date(2026, 11, 11, 0, 5, 9);
@@ -29,6 +29,17 @@ test('only what is turned on is shown', () => {
     const shown = items({...none, statusCPU: true, statusGPU: true, statusTyped: true, statusClock: true}, readings);
     assert.deepEqual(shown.map(item => item.text), ['CPU 12%', 'GPU –', 'Typed 5', '09:30']);
     assert.equal(items({...none, statusTyped: true}, {...readings, typedEver: 2000})[0].text, 'Typed 5 (2,000 all time)');
+});
+
+test('the totals are listed', () => {
+    const totals = {firstUsed: 0, launches: 3, open: 7200, active: 30, longest: 3600, typed: 12345, commands: 8, terminals: 5};
+    const shown = Object.fromEntries(statistics(totals));
+    assert.equal(shown['Using Recli since'], '–');
+    assert.equal(shown['Time open'], '2h 0m');
+    assert.equal(shown['Time typing'], 'less than a minute');
+    assert.equal(shown['Characters typed'], '12,345');
+    const first = new Date(2026, 11, 1, 8, 5).getTime() / 1000;
+    assert.equal(statistics({...totals, firstUsed: first})[0][1], 'Tue 1 Dec 2026, 08:05');
 });
 
 test('characters are counted, keys that only do something are not', () => {
