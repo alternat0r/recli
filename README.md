@@ -31,6 +31,9 @@
 **Administrator**
 - A shield button restarts the window as administrator, after Windows asks you to agree.
 
+**Shells**
+- If Git Bash or WSL is missing, the shell menu offers to install it, with winget or `wsl --install`, after asking you.
+
 **Look**
 - Green, amber, white or any colour, with an optional retro glow and CRT screen.
 - Five Windows Terminal colour schemes.

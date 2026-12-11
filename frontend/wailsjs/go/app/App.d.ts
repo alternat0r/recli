@@ -60,6 +60,8 @@ export function ImportSettings():Promise<app.Imported>;
 
 export function InExplorer():Promise<boolean>;
 
+export function InstallShell(arg1:string):Promise<string>;
+
 export function InstallUpdate(arg1:string):Promise<boolean>;
 
 export function LoadLayouts():Promise<string>;
@@ -107,6 +109,8 @@ export function SetAutoStart(arg1:boolean):Promise<void>;
 export function SetClosePassword(arg1:string,arg2:string):Promise<void>;
 
 export function SetInExplorer(arg1:boolean):Promise<void>;
+
+export function Shells():Promise<Array<string>>;
 
 export function Start(arg1:app.Launch):Promise<number>;
 

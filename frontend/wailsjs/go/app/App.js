@@ -106,6 +106,10 @@ export function InExplorer() {
   return window['go']['app']['App']['InExplorer']();
 }
 
+export function InstallShell(arg1) {
+  return window['go']['app']['App']['InstallShell'](arg1);
+}
+
 export function InstallUpdate(arg1) {
   return window['go']['app']['App']['InstallUpdate'](arg1);
 }
@@ -200,6 +204,10 @@ export function SetClosePassword(arg1, arg2) {
 
 export function SetInExplorer(arg1) {
   return window['go']['app']['App']['SetInExplorer'](arg1);
+}
+
+export function Shells() {
+  return window['go']['app']['App']['Shells']();
 }
 
 export function Start(arg1) {

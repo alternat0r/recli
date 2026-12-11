@@ -19,7 +19,7 @@ import {FitAddon} from '@xterm/addon-fit';
 import {SearchAddon} from '@xterm/addon-search';
 import {FindBar} from './findBar';
 
-import {AskAIInShell, BeginAI, StopAI, FindPaths, OpenPath, Close, Describe, RecordCommand, Resize, Start, Write} from '../wailsjs/go/app/App';
+import {AskAIInShell, BeginAI, StopAI, InstallShell, Shells, FindPaths, OpenPath, Close, Describe, RecordCommand, Resize, Start, Write} from '../wailsjs/go/app/App';
 import {BrowserOpenURL, ClipboardGetText, ClipboardSetText} from '../wailsjs/runtime/runtime';
 import {labelPanel, type Position} from './labelPanel';
 import {emptyLabels, MAX_LENGTH, textOn} from './labelStyle';
@@ -41,6 +41,8 @@ export const host = {admin: false, windowsBuild: 0, shells: ['powershell', 'cmd'
 // An administrator window goes by what was allowed there, not by the settings.
 export const aiOn = (settings: PaneSettings) => host.admin ? host.adminAI.allowed : settings.aiEnabled;
 const aiScreen = (settings: PaneSettings) => host.admin ? host.adminAI.screen : settings.aiScreen;
+// The shells that are not part of Windows.
+const installable: Shell[] = ['gitbash', 'wsl'];
 export const shellNames: Record<Shell, string> = {powershell: 'PowerShell', cmd: 'Command Prompt', gitbash: 'Git Bash', wsl: 'WSL'};
 export type {Position};
 export type Action = 'splitRight' | 'splitDown' | 'zoom' | 'popout' | 'close';
@@ -209,7 +211,16 @@ export class Pane {
                 value: `admin:${value}`, label: `${shellNames[value]} as administrator…`,
                 icon: make('span', 'icon shield'), separated: i === 0,
             }))),
+            // Offered only here, and not to an administrator window.
+            ...(host.admin ? [] : installable.filter(value => !host.shells.includes(value)).map((value, i) => ({
+                value: `install:${value}`, label: `Install ${shellNames[value]}…`, icon: shellIcon(value),
+                separated: i === 0,
+            }))),
         ], value => {
+            if (value.startsWith('install:')) {
+                this.install(value.slice(8) as Shell, events).catch(console.error);
+                return;
+            }
             const [admin, shell] = value.startsWith('admin:') ? [true, value.slice(6)] : [false, value];
             if (!admin) {
                 this.changeShell(shell as Shell, events);
@@ -1042,6 +1053,30 @@ export class Pane {
         this.gunner.stop();
         this.terminal.dispose();
         this.element.remove();
+    }
+
+    // install offers to put in a shell this computer lacks, or switches to it if
+    // it has been installed since Recli started.
+    private async install(chosen: Shell, events: PaneEvents) {
+        host.shells = await Shells() as Shell[];
+        if (host.shells.includes(chosen)) {
+            await this.changeShell(chosen, events);
+            return;
+        }
+        const answer = await this.ask(chosen === 'wsl'
+            ? 'WSL has no Linux installed. Install Ubuntu? Windows may ask you to agree and to restart.'
+            : 'Git Bash is not installed. Install Git for Windows? Windows may ask you to agree.',
+        ['Install', 'Cancel'], 1);
+        if (answer === 'Install') {
+            try {
+                toast(await InstallShell(chosen) === 'page'
+                    ? 'Opened the download page'
+                    : 'Installing in the new window. Then choose it here again.', this.element);
+            } catch (error) {
+                toast(String(error), this.element);
+            }
+        }
+        this.focus();
     }
 
     private async changeShell(chosen: Shell, events: PaneEvents) {
