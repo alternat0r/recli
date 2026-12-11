@@ -2,7 +2,9 @@
 
 **Reincarnate Command Line Interface**: a retro-looking Windows terminal with split panes, for PowerShell and Command Prompt.
 
-![Three labelled panes: a colour-coded listing with a command suggestion, a ping, and warning and error lines](docs/screenshots/main.png)
+![Recli with three labelled panes in green, amber and white over a sunset wallpaper, with the CRT screen effect](docs/screenshots/main.png)
+
+![The Shooting typing effect: each key fires a shot at the cursor, with sparks and spent casings](docs/screenshots/shooting.gif)
 
 ## Features
 
@@ -39,7 +41,7 @@
 - Checks GitHub for new versions and installs them when you agree.
 - Optional password to close.
 
-![The settings screen](docs/screenshots/settings.png)
+![The appearance settings: CRT screen, wallpaper, typing effect and more](docs/screenshots/settings.png)
 
 ## Install
 
