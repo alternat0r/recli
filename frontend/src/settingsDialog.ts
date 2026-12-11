@@ -29,6 +29,7 @@ const actions: [string, string][] = [
     ['fullscreen', 'Full screen'],
     ['history', 'History'],
     ['find', 'Find in terminal'],
+    ['broadcast', 'Type into all'],
     ['fontBigger', 'Bigger text'],
     ['fontSmaller', 'Smaller text'],
     ['fontReset', 'Normal text size'],

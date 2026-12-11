@@ -58,6 +58,9 @@ export interface PaneEvents {
     openAsAdministrator(shell: Shell): void;
     colour(colour: string): void;
     typed(): void; // a character was typed in this pane
+    input(data: string): void; // something was sent to this pane's shell
+    broadcasting(): boolean;
+    toggleBroadcast(): void;
     labelPosition(position: Position): void;
     toggleEffect(): void;
     toggleCRT(): void;
@@ -218,6 +221,7 @@ export class Pane {
             })),
             {value: 'label', label: 'Label…', separated: true},
             {value: 'find', label: 'Find…'},
+            ...(this.popped ? [] : [{value: 'broadcast', label: 'Type into all terminals', checked: events.broadcasting()}]),
             {value: 'effect', label: 'Retro effect', checked: this.effect},
             {value: 'crt', label: 'CRT screen', checked: document.body.classList.contains('crt')},
             // Settings open in the main window, so are offered only there.
@@ -225,6 +229,11 @@ export class Pane {
         ], value => {
             if (value === 'label') {
                 this.editLabel();
+                return;
+            }
+            if (value === 'broadcast') {
+                events.toggleBroadcast();
+                this.focus();
                 return;
             }
             if (value === 'find') {
@@ -307,6 +316,7 @@ export class Pane {
             if (data === '\r' && this.shell === 'cmd' && this.running) this.noteEntered();
             const session = this.session;
             this.send(() => Write(session, data));
+            this.events.input(data);
         });
         this.terminal.onResize(({cols, rows}) => {
             this.animator.flush(); // stand-ins would be left where lines moved
@@ -949,6 +959,15 @@ export class Pane {
 
     private send(call: () => Promise<unknown>) {
         this.pending = this.pending.then(call).catch(console.error);
+    }
+
+    // receive sends the shell what was typed in another terminal. One that is
+    // asking something, or has no shell, takes nothing.
+    receive(data: string) {
+        if (!this.running || this.prompt) return;
+        this.used = true;
+        const session = this.session;
+        this.send(() => Write(session, data));
     }
 
     // find opens the box for looking through the terminal and its scrollback.

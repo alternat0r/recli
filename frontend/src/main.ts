@@ -17,13 +17,14 @@ import {historyDialog} from './historyDialog';
 import {ask, confirmQuit} from './password';
 import {popOut, type Popout} from './popout';
 import * as session from './session';
+import {others, shared} from './broadcast';
 import {cramped} from './cramped';
 import {StatusBar} from './status';
 import {items} from './statusText';
 import {tutorial} from './tutorial';
 import {watchTips} from './tooltip';
 import {remember} from './suggest';
-import {toast} from './ui';
+import {button, toast} from './ui';
 import {titleBar} from './titlebar';
 import {closePopover} from './ui';
 import type {settings as models} from '../wailsjs/go/models';
@@ -49,6 +50,14 @@ let typedEver = 0;
 const windowBar = new StatusBar();
 windowBar.element.id = 'statusbar';
 document.body.append(windowBar.element);
+
+// Typing into all terminals. It is never on at the start.
+let broadcasting = false;
+const broadcastSign = button('broadcast-sign', 'Typing into all terminals · Stop');
+broadcastSign.hidden = true;
+broadcastSign.addEventListener('mousedown', event => event.preventDefault());
+broadcastSign.addEventListener('click', () => toggleBroadcast());
+document.body.append(broadcastSign);
 
 watchTips(document);
 // 0.27.0 kept the all-time count here; it is handed over once.
@@ -150,6 +159,9 @@ function createPane(look: PaneLook): Pane {
     const id = ++nextPane;
     const pane = new Pane(id, look, settings, {
         action: action => run(action, id),
+        input: data => broadcast(id, data),
+        broadcasting: () => broadcasting,
+        toggleBroadcast,
         typed: () => {
             typedHere++;
             typedEver++;
@@ -179,6 +191,18 @@ function position(element: HTMLElement, rect: Rect) {
         width: `${rect.width}px`,
         height: `${rect.height}px`,
     });
+}
+
+function toggleBroadcast() {
+    broadcasting = !broadcasting;
+    broadcastSign.hidden = !broadcasting;
+    document.body.classList.toggle('broadcasting', broadcasting);
+}
+
+function broadcast(from: number, data: string) {
+    const text = broadcasting ? shared(data) : '';
+    if (!text) return;
+    for (const id of others(from, [...panes.keys()], pane => popped.has(pane), zoomed)) panes.get(id)!.receive(text);
 }
 
 function showStatus() {
@@ -614,6 +638,7 @@ const commands: Record<string, () => void> = {
     fullscreen: () => toggleFullscreen().catch(report),
     history: openHistory,
     find: () => panes.get(focused)?.find(),
+    broadcast: toggleBroadcast,
 };
 
 let bindings: [Chord, () => void][] = [];
