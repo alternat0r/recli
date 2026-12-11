@@ -11,8 +11,10 @@ import {WindowSetAlwaysOnTop, EventsOn, WindowFullscreen, WindowIsFullscreen, Wi
 import {arrange, heir, neighbour, panes as layoutPanes, remove, split, type Node, type Rect, type Side, type Split} from './layout';
 import {matches, parse, type Chord} from './keys';
 import {host, Pane, type Action, type PaneLook, type Position, type Shell} from './pane';
-import {settingsDialog} from './settingsDialog';
-import {applyColour} from './theme';
+import {actions, settingsDialog} from './settingsDialog';
+import {commandPalette} from './palette';
+import type {Command} from './paletteSearch';
+import {applyColour, presets} from './theme';
 import {historyDialog} from './historyDialog';
 import {ask, confirmQuit} from './password';
 import {popOut, type Popout} from './popout';
@@ -615,6 +617,44 @@ function move(side: Side) {
 
 let settingsOpen = false;
 
+// Everything that can be done, for the palette: what has a key, and what is
+// otherwise reached through a menu.
+function paletteCommands(): Command[] {
+    const pane = panes.get(focused)!;
+    const list: Command[] = actions.filter(([action]) => action !== 'palette')
+        .map(([action, name]) => ({name, keys: settings.keys[action], run: commands[action]}));
+    const add = (name: string, run: () => void) => list.push({name, run});
+    add('Settings', () => openSettings().catch(report));
+    for (const {name} of saved) add(`Open layout: ${name}`, () => chooseLayout(`open:${name}`).catch(report));
+    add('Save this layout…', () => chooseLayout('save').catch(report));
+    for (const [value, preset] of Object.entries(presets)) {
+        add(`Colour: ${preset.name}`, () => {
+            pane.chooseColour(value);
+            pane.focus();
+        });
+    }
+    add(`Retro effect: turn ${effect ? 'off' : 'on'}`, toggleEffect);
+    add(`CRT screen: turn ${settings.crt ? 'off' : 'on'}`, toggleCRT);
+    if (!admin) add('Open an administrator window', () => StartAsAdministrator(pane.shell).catch(report));
+    if (newer) add(`Install Recli ${newer.version}`, () => installUpdate().catch(report));
+    add('Show the tutorial', showTutorial);
+    return list;
+}
+
+function openPalette() {
+    if (settingsOpen || document.querySelector('.quit') || !panes.has(focused)) return;
+    // Another window may have saved layouts since.
+    LoadLayouts().then(kept => {
+        if (settingsOpen) return;
+        saved = layouts.parse(kept);
+        settingsOpen = true;
+        commandPalette(paletteCommands(), () => {
+            settingsOpen = false;
+            panes.get(focused)?.focus();
+        });
+    }).catch(report);
+}
+
 function openHistory() {
     if (settingsOpen || document.querySelector('.quit')) return;
     settingsOpen = true;
@@ -735,6 +775,7 @@ const commands: Record<string, () => void> = {
     history: openHistory,
     find: () => panes.get(focused)?.find(),
     broadcast: toggleBroadcast,
+    palette: openPalette,
 };
 
 let bindings: [Chord, () => void][] = [];

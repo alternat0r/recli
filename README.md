@@ -91,6 +91,7 @@ Recli needs 64-bit Windows 10 (1809 or later) or Windows 11, with Microsoft's We
 | Label pane | F2 |
 | Move pane to its own window, or back | Ctrl+Shift+O |
 | History | Ctrl+Shift+H |
+| Command palette: find and run any action | Ctrl+Shift+P |
 | Find text | Ctrl+Shift+F |
 | Type into all terminals | Ctrl+Shift+B |
 | Text bigger / smaller / normal | Ctrl+Plus / Ctrl+Minus / Ctrl+0 |

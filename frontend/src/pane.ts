@@ -247,8 +247,7 @@ export class Pane {
             if (value === 'effect') events.toggleEffect();
             else if (value === 'crt') events.toggleCRT();
             else {
-                this.setColour(value);
-                events.colour(value);
+                this.chooseColour(value);
             }
             this.focus();
         });
@@ -552,6 +551,12 @@ export class Pane {
             // Links that programs mark as such open the same way as addresses.
             linkHandler: {activate: openLink},
         };
+    }
+
+    // chooseColour sets the colour of this pane, and of new ones.
+    chooseColour(colour: string) {
+        this.setColour(colour);
+        this.events.colour(colour);
     }
 
     // zoomText makes this pane's text bigger or smaller; 0 puts it back.

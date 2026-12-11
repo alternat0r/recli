@@ -1761,3 +1761,52 @@ body.broadcasting .pane:not(.popped)::after {
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black'%3E%3Cpath d='M.5.5h11v11H.5zM6 .5v11M6 6h5.5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
+/* The command palette: near the top, and the same size whatever is found. */
+.settings.palette .box {
+    width: 520px;
+    height: 420px;
+    margin: 6vh auto auto;
+    gap: 8px;
+}
+
+.settings.palette .field {
+    flex: none;
+}
+
+.settings.palette .content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.settings.palette button.command {
+    display: flex;
+    flex: none;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 6px 10px;
+    border-color: transparent;
+    text-align: left;
+}
+
+.settings.palette button.command .name {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.settings.palette button.command .keys {
+    flex: none;
+    opacity: 0.6;
+}
+
+.settings.palette button.command[aria-selected="true"] {
+    background: var(--wash);
+    border-color: var(--line);
+}

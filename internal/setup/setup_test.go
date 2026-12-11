@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"golang.org/x/sys/windows/registry"
+
+	"recli/internal/conpty"
 )
 
 func write(t *testing.T, path, text string) {
@@ -115,5 +117,21 @@ func TestAProgramKnowsWhetherItIsRunning(t *testing.T) {
 	}
 	if Running(exe) { // this process does not count
 		t.Error("only this one is running")
+	}
+}
+
+func TestRemovingACleanInstallLeavesNoFolder(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "Recli")
+	source := filepath.Join(t.TempDir(), "download.exe")
+	write(t, source, "program")
+	if err := writeFiles(dir, source, []byte("licence")); err != nil {
+		t.Fatal(err)
+	}
+	if !conpty.Present(dir) {
+		t.Error("the console component was not copied")
+	}
+	removeFiles(dir, source)
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Error("the folder is still there")
 	}
 }

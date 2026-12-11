@@ -174,6 +174,7 @@ func Default() Settings {
 			"history":    "Ctrl+Shift+H",
 			"find":       "Ctrl+Shift+F",
 			"broadcast":  "Ctrl+Shift+B",
+			"palette":    "Ctrl+Shift+P",
 			"popout":     "Ctrl+Shift+O",
 
 			"fontBigger":  "Ctrl+Plus",

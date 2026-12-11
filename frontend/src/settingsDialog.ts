@@ -15,7 +15,8 @@ const sections = ['Startup', 'Interaction', 'Appearance', 'Terminal', 'Status ba
 
 const terminalFonts = ['VT323', 'Cascadia Mono', 'Cascadia Code', 'Consolas', 'Courier New', 'Lucida Console'];
 
-const actions: [string, string][] = [
+export const actions: [string, string][] = [
+    ['palette', 'Command palette'],
     ['splitRight', 'Split right'],
     ['splitDown', 'Split down'],
     ['focusLeft', 'Focus left'],
