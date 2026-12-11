@@ -1603,3 +1603,17 @@ body.statusbar-on #workspace {
     bottom: 30px;
 }
 
+/* A banner of one's own, typed as it will be printed. */
+.settings textarea {
+    flex: 1;
+    min-width: 0;
+    resize: vertical;
+    padding: 4px 6px;
+    background: var(--screen);
+    border: 1px solid color-mix(in srgb, var(--phosphor) 50%, var(--screen));
+    border-radius: 4px;
+    color: var(--phosphor);
+    font: 13px/1.25 "Cascadia Mono", Consolas, monospace;
+    user-select: text;
+}
+

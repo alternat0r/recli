@@ -38,6 +38,7 @@ func (a *App) readSettings() Preferences {
 	a.keepHistory.Store(loaded.History)
 	a.showBanner.Store(loaded.Banner)
 	a.randomBanner.Store(loaded.RandomBanner)
+	a.bannerText.Store(loaded.BannerText)
 	a.toTray.Store(loaded.MinimiseToTray)
 	if err != nil {
 		return Preferences{Settings: loaded, Problem: err.Error()}
@@ -122,6 +123,7 @@ func (a *App) SaveSettings(next settings.Settings) error {
 	a.keepHistory.Store(next.History)
 	a.showBanner.Store(next.Banner)
 	a.randomBanner.Store(next.RandomBanner)
+	a.bannerText.Store(next.BannerText)
 	a.toTray.Store(next.MinimiseToTray)
 	return nil
 }

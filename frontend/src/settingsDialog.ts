@@ -244,6 +244,15 @@ export function settingsDialog(options: {
             row('New to Recli?', tour);
             toggle('Banner in new terminals', 'banner');
             toggle('Random banner style', 'randomBanner');
+            const banner = make('textarea');
+            Object.assign(banner, {
+                value: draft.bannerText, rows: 6, maxLength: 2000, spellcheck: false, wrap: 'off',
+                placeholder: 'Empty: the built-in banner', ariaLabel: 'Your own banner',
+            });
+            banner.addEventListener('input', () => draft.bannerText = banner.value);
+            row('Your own banner', banner);
+            content.append(make('p', 'hint', 'Shown instead of the built-in banner, in terminals opened from now on. '
+                + 'These are filled in: {version} {user} {computer} {ip} {date} {time} {shell}'));
         },
         Interaction() {
             toggle('Copy highlighted text', 'copyOnSelect');

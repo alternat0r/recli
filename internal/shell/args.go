@@ -70,4 +70,4 @@ func Args(shell, nonce string, banner []string) (args, env []string, err error) 
 // cmdEscape protects text that Command Prompt will read again after putting it
 // in place of a variable.
 var cmdEscape = strings.NewReplacer("^", "^^", "&", "^&", "|", "^|", "<", "^<", ">", "^>",
-	"(", "^(", ")", "^)", `"`, "", "%", "", "\r", "", "\n", " ")
+	"(", "^(", ")", "^)", `"`, `^"`, "\r", "", "\n", " ")

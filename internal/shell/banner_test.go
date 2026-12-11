@@ -3,6 +3,7 @@ package shell
 import (
 	"bytes"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -81,5 +82,33 @@ func TestEveryBannerStyleCanBePrinted(t *testing.T) {
 			}
 		}
 		printedByCmd(t, lines)
+	}
+}
+
+// A banner of the user's own comes from the settings file, which any program of
+// theirs can change, and an administrator window prints it too. So none of it may
+// ever be run.
+func TestCmdRunsNothingFromTheBanner(t *testing.T) {
+	// The shell starts in the temporary folder, so a command run from the text
+	// would leave this file there.
+	const name = "recli-banner-ran.txt"
+	marker := filepath.Join(os.TempDir(), name)
+	os.Remove(marker)
+	t.Cleanup(func() { // also looked for if the banner is never printed
+		if _, err := os.Stat(marker); err == nil {
+			os.Remove(marker)
+			t.Error("text in the banner was run as a command")
+		}
+	})
+	// One at a time: a mistake in one line of a command stops all of it, which
+	// would hide what another could do.
+	for _, line := range []string{
+		`" & echo x>` + name + ` & "`,
+		`^" & echo x>` + name,
+		`a" | echo x>` + name + ` || echo "`,
+		`x & echo x>` + name,
+		`100% "quoted" !bang! %PATH% ^ <in> >out-file`,
+	} {
+		printedByCmd(t, []string{line, "END-OF-BANNER"})
 	}
 }

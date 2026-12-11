@@ -8,10 +8,11 @@ import (
 	"unicode/utf8"
 )
 
-// Lines gives the banner: the lettering, then Recli's version, the time, user
-// and address. A pane too small for all that gets the version alone. width is
-// the columns the full banner needs, or 0 if it was left out.
-func Lines(version string, random, admin bool, cols, rows int) (lines []string, width int) {
+// Lines gives the banner: the user's own if there is one, else the lettering,
+// then Recli's version, the time, user and address. A pane too small for it gets
+// the version alone. width is the columns the full banner needs, or 0 if it was
+// left out.
+func Lines(version, own, shell string, random, admin bool, cols, rows int) (lines []string, width int) {
 	name := "unknown"
 	if current, err := user.Current(); err == nil {
 		name = current.Username
@@ -19,13 +20,16 @@ func Lines(version string, random, admin bool, cols, rows int) (lines []string, 
 	if admin {
 		name += " (administrator)"
 	}
-	details := []string{"",
-		" Version : " + version,
-		" Time    : " + time.Now().Format("2006-01-02 15:04:05 -07:00"),
-		" User    : " + name,
-		" IP      : " + localAddress(),
-		""}
-	lines = append(Art(random), details...)
+	if lines = custom(own, version, shell, name); lines != nil {
+		lines = append(lines, "")
+	} else {
+		lines = append(Art(random), "",
+			" Version : "+version,
+			" Time    : "+time.Now().Format("2006-01-02 15:04:05 -07:00"),
+			" User    : "+name,
+			" IP      : "+localAddress(),
+			"")
+	}
 	for _, line := range lines {
 		width = max(width, utf8.RuneCountInString(line))
 	}

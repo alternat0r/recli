@@ -145,6 +145,7 @@ export namespace settings {
 	    restoreSession: boolean;
 	    banner: boolean;
 	    randomBanner: boolean;
+	    bannerText: string;
 	    checkUpdates: boolean;
 	    colorOutput: boolean;
 	    suggestions: boolean;
@@ -214,6 +215,7 @@ export namespace settings {
 	        this.restoreSession = source["restoreSession"];
 	        this.banner = source["banner"];
 	        this.randomBanner = source["randomBanner"];
+	        this.bannerText = source["bannerText"];
 	        this.checkUpdates = source["checkUpdates"];
 	        this.colorOutput = source["colorOutput"];
 	        this.suggestions = source["suggestions"];

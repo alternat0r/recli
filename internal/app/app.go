@@ -33,10 +33,11 @@ type App struct {
 	quitting     atomic.Bool // the app is closing itself, so do not ask
 	unanswered   atomic.Bool // the web side was told to ask and has not yet
 
-	startShell  string      // the shell this window was opened for, if one was named
-	openFolder  string      // the folder it was opened in, if one was named
-	keepHistory atomic.Bool // commands and terminals are being recorded
-	showBanner  atomic.Bool // new terminals print the banner
+	startShell  string       // the shell this window was opened for, if one was named
+	openFolder  string       // the folder it was opened in, if one was named
+	keepHistory atomic.Bool  // commands and terminals are being recorded
+	showBanner  atomic.Bool  // new terminals print the banner
+	bannerText  atomic.Value // the user's own banner, a string; "" for the built-in one
 	// randomBanner picks the banner's lettering anew each time.
 	randomBanner atomic.Bool
 	toTray       atomic.Bool // minimising hides the window by the clock
@@ -139,7 +140,8 @@ func (a *App) Start(launch Launch) (int, error) {
 	var lines []string
 	var lettering int
 	if a.showBanner.Load() {
-		lines, lettering = banner.Lines(version(), a.randomBanner.Load(), isAdmin(), launch.Cols, launch.Rows)
+		own, _ := a.bannerText.Load().(string)
+		lines, lettering = banner.Lines(version(), own, launch.Shell, a.randomBanner.Load(), isAdmin(), launch.Cols, launch.Rows)
 	}
 	args, env, err := shell.Args(launch.Shell, launch.Token, lines)
 	if err != nil {
