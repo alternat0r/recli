@@ -15,6 +15,7 @@ export function ask(options: {
     ready?: boolean; // Enter takes the action, as there is nothing to lose by it
     fields: string[]; // one password box for each
     working?: string; // said while submit is busy, if it may take a while
+    plain?: boolean; // the fields are ordinary text, not passwords
     submit(values: string[]): Promise<string>;
 }): Promise<boolean> {
     closePopover();
@@ -26,7 +27,8 @@ export function ask(options: {
     overlay.setAttribute('aria-label', options.title);
     const inputs = options.fields.map(name => {
         const input = make('input');
-        Object.assign(input, {type: 'password', placeholder: name, ariaLabel: name, autocomplete: 'off'});
+        Object.assign(input, {type: options.plain ? 'text' : 'password', placeholder: name, ariaLabel: name,
+            autocomplete: 'off', spellcheck: false});
         return input;
     });
     const message = make('p', 'message');
@@ -36,7 +38,7 @@ export function ask(options: {
     const footer = make('div', 'footer');
     footer.append(accept, cancel);
     const box = make('div', 'box');
-    const fields = inputs.map(input => textField(input, 'lock', revealButton(input)));
+    const fields = inputs.map(input => (options.plain ? textField(input, 'tag') : textField(input, 'lock', revealButton(input))));
     box.append(make('h1', '', options.title), make('p', '', options.text), ...fields, message, footer);
     overlay.append(box);
 

@@ -22,6 +22,9 @@ type SessionStore struct {
 // AdminSessions is where administrator windows keep theirs.
 var AdminSessions = SessionStore{registry.LOCAL_MACHINE, `SOFTWARE\Recli\Sessions`, true}
 
+// AdminLayouts is where they keep the layouts saved under a name.
+var AdminLayouts = SessionStore{registry.LOCAL_MACHINE, `SOFTWARE\Recli\Layouts`, true}
+
 // currentUser names the value, so that one user is not offered another's.
 func currentUser() (string, error) {
 	user, err := windows.GetCurrentProcessToken().GetTokenUser()

@@ -30,6 +30,9 @@
 - An optional status bar, for the window or for every terminal: CPU, GPU, free memory, characters typed, time, date, uptime and folder, each switched on or off, aligned left, center or right.
 - Statistics under Settings: when you started using Recli, time open and typing, terminals, commands and characters. Only numbers, kept on your PC.
 - Your own banner for new terminals, with `{version}`, `{user}`, `{computer}`, `{ip}`, `{date}`, `{time}` and `{shell}` filled in.
+- Find text in a terminal and its scrollback with Ctrl+Shift+F.
+- Type into all the terminals you can see at once with Ctrl+Shift+B.
+- Save a layout under a name, and open it again from the title bar.
 - A wallpaper behind the panes: your desktop picture or your own file, as faint or strong as you like.
 - A **Shooting** typing effect: each key fires at the cursor, with muzzle flash, sparks, bullet holes and gunfire sound.
 

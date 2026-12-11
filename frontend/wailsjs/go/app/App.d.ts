@@ -37,6 +37,8 @@ export function InExplorer():Promise<boolean>;
 
 export function InstallUpdate(arg1:string):Promise<boolean>;
 
+export function LoadLayouts():Promise<string>;
+
 export function LoadSession():Promise<string>;
 
 export function PopoutControl(arg1:number,arg2:string):Promise<void>;
@@ -62,6 +64,8 @@ export function RememberLabelPosition(arg1:string):Promise<void>;
 export function RememberShell(arg1:string):Promise<void>;
 
 export function Resize(arg1:number,arg2:number,arg3:number):Promise<void>;
+
+export function SaveLayouts(arg1:string):Promise<void>;
 
 export function SaveSession(arg1:string):Promise<void>;
 

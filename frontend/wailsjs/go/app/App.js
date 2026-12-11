@@ -62,6 +62,10 @@ export function InstallUpdate(arg1) {
   return window['go']['app']['App']['InstallUpdate'](arg1);
 }
 
+export function LoadLayouts() {
+  return window['go']['app']['App']['LoadLayouts']();
+}
+
 export function LoadSession() {
   return window['go']['app']['App']['LoadSession']();
 }
@@ -112,6 +116,10 @@ export function RememberShell(arg1) {
 
 export function Resize(arg1, arg2, arg3) {
   return window['go']['app']['App']['Resize'](arg1, arg2, arg3);
+}
+
+export function SaveLayouts(arg1) {
+  return window['go']['app']['App']['SaveLayouts'](arg1);
 }
 
 export function SaveSession(arg1) {

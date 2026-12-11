@@ -21,7 +21,8 @@ export function resizeGrip(resize: () => void): HTMLElement {
 
 // titleBar returns offer, which shows or, given '', hides the button for a
 // newer version.
-export function titleBar(title: string, openHistory: () => void, openSettings: () => void, update: () => void) {
+export function titleBar(title: string, layouts: HTMLButtonElement, openHistory: () => void, openSettings: () => void,
+    update: () => void) {
     const bar = make('div');
     bar.id = 'titlebar';
 
@@ -42,7 +43,9 @@ export function titleBar(title: string, openHistory: () => void, openSettings: (
     // Quit asks first, just as the Windows close button did.
     const close = control('close', 'Close', Quit);
 
-    bar.append(make('span', 'logo'), make('span', 'title', title), upgrade, clock, gear, minimise, maximise, close);
+    tip(layouts, 'Saved layouts');
+    layouts.addEventListener('mousedown', event => event.preventDefault());
+    bar.append(make('span', 'logo'), make('span', 'title', title), upgrade, layouts, clock, gear, minimise, maximise, close);
     bar.addEventListener('mousedown', event => event.preventDefault());
     bar.addEventListener('dblclick', event => {
         if (!(event.target as Element).closest('button')) WindowToggleMaximise();

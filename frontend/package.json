@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "node --test test/layout.test.ts test/theme.test.ts test/keys.test.ts test/labelStyle.test.ts test/color.test.ts test/session.test.ts test/paste.test.ts test/tooltip.test.ts test/animate.test.ts test/colorize.test.ts test/suggest.test.ts test/labelDrag.test.ts test/shoot.test.ts test/status.test.ts test/cramped.test.ts test/broadcast.test.ts"
+    "test": "node --test test/layout.test.ts test/theme.test.ts test/keys.test.ts test/labelStyle.test.ts test/color.test.ts test/session.test.ts test/paste.test.ts test/tooltip.test.ts test/animate.test.ts test/colorize.test.ts test/suggest.test.ts test/labelDrag.test.ts test/shoot.test.ts test/status.test.ts test/cramped.test.ts test/broadcast.test.ts test/layouts.test.ts"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",

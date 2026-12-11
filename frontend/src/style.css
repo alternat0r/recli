@@ -1727,3 +1727,10 @@ body.broadcasting .pane:not(.popped)::after {
     display: none;
 }
 
+/* Saved layouts, in the title bar. */
+#titlebar .layouts::before {
+    width: 12px;
+    height: 12px;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black'%3E%3Cpath d='M.5.5h11v11H.5zM6 .5v11M6 6h5.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+

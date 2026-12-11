@@ -3,7 +3,7 @@
 import '@xterm/xterm/css/xterm.css';
 import './style.css';
 
-import {EnablePopouts, CheckForUpdate, CountTyped, Statistics, SystemStats, TutorialSeen, Wallpaper, History, InstallUpdate, UpdatesAvailable, Version,
+import {EnablePopouts, CheckForUpdate, CountTyped, LoadLayouts, SaveLayouts, Statistics, SystemStats, TutorialSeen, Wallpaper, History, InstallUpdate, UpdatesAvailable, Version,
     CloseAsked, DefaultSettings, HasClosePassword, LoadSession, Preferences, RememberColour, RememberCRT, RememberEffect, RememberLabelPosition, RememberShell,
     SaveSession, SaveSettings, StartAsAdministrator,
 } from '../wailsjs/go/app/App';
@@ -17,6 +17,7 @@ import {historyDialog} from './historyDialog';
 import {ask, confirmQuit} from './password';
 import {popOut, type Popout} from './popout';
 import * as session from './session';
+import * as layouts from './layouts';
 import {others, shared} from './broadcast';
 import {cramped} from './cramped';
 import {StatusBar} from './status';
@@ -26,7 +27,7 @@ import {watchTips} from './tooltip';
 import {remember} from './suggest';
 import {button, toast} from './ui';
 import {titleBar} from './titlebar';
-import {closePopover} from './ui';
+import {closePopover, menu} from './ui';
 import type {settings as models} from '../wailsjs/go/models';
 
 const MIN_WIDTH = 220;
@@ -67,7 +68,9 @@ typedEver = (await Statistics()).typed;
 const {settings, problem, admin, startShell, openFolder, home, windowsBuild} = await Preferences();
 host.admin = admin;
 host.windowsBuild = windowsBuild;
-const offerUpdate = titleBar(admin ? 'Recli (Administrator)' : 'Recli', () => openHistory(),
+const layoutsButton = button('layouts');
+menu(layoutsButton, layoutChoices, value => chooseLayout(value).catch(report));
+const offerUpdate = titleBar(admin ? 'Recli (Administrator)' : 'Recli', layoutsButton, () => openHistory(),
     () => openSettings().catch(report), () => installUpdate().catch(report));
 
 const [version, updatable] = await Promise.all([Version(), UpdatesAvailable()]);
@@ -203,6 +206,95 @@ function broadcast(from: number, data: string) {
     const text = broadcasting ? shared(data) : '';
     if (!text) return;
     for (const id of others(from, [...panes.keys()], pane => popped.has(pane), zoomed)) panes.get(id)!.receive(text);
+}
+
+// The layouts saved under a name, as last read.
+let saved: layouts.Layout[] = layouts.parse(await LoadLayouts());
+
+function layoutChoices() {
+    return [
+        ...saved.map(({name}) => ({value: `open:${name}`, label: name})),
+        {value: 'save', label: 'Save this layout…', separated: saved.length > 0},
+        ...saved.map(({name}, i) => ({value: `delete:${name}`, label: `Delete “${name}”…`, separated: i === 0})),
+    ];
+}
+
+async function chooseLayout(value: string) {
+    if (settingsOpen || document.querySelector('.quit')) return;
+    // Another window may have changed them.
+    saved = layouts.parse(await LoadLayouts());
+    if (value === 'save') {
+        await saveLayout();
+        return;
+    }
+    const name = value.slice(value.indexOf(':') + 1);
+    const found = saved.find(kept => kept.name === name);
+    if (!found) return;
+    if (value.startsWith('delete:')) {
+        const sure = await ask({
+            title: 'Delete layout?', text: `“${name}” will be forgotten.`, action: 'Delete', fields: [], submit: async () => '',
+        });
+        if (!sure) return;
+        saved = layouts.without(saved, name);
+        await SaveLayouts(JSON.stringify(saved));
+        return;
+    }
+    const count = session.saved(found.layout).length;
+    const wanted = await ask({
+        title: `Open “${name}”?`,
+        text: `${count === 1 ? '1 pane' : `${count} panes`}, in place of the ones open now. ` +
+            'What is running in those will end.',
+        action: 'Open', fields: [], submit: async () => '',
+    });
+    if (wanted) openLayout(found.layout);
+}
+
+// currentLayout is how the window is split now, panes in other windows included.
+function currentLayout(): session.SavedNode {
+    let layout = session.save(root, id => panes.get(id)!.state());
+    // Panes in other windows are restored into the main one.
+    for (const id of popped.keys()) {
+        layout = {direction: 'row', ratio: 0.5, first: layout, second: {pane: panes.get(id)!.state()}};
+    }
+    return layout;
+}
+
+async function saveLayout() {
+    await ask({
+        title: 'Save this layout', text: 'Its panes, labels, colours and folders. One of the same name is replaced.',
+        action: 'Save', fields: ['Name'], plain: true,
+        submit: async ([typed]) => {
+            const name = typed.trim().slice(0, layouts.MAX_NAME);
+            if (!name) return 'Give it a name.';
+            const next = layouts.put(saved, name, currentLayout());
+            if (!next) return `There is room for ${layouts.MAX_LAYOUTS}. Delete one first.`;
+            await SaveLayouts(JSON.stringify(next));
+            saved = next;
+            return '';
+        },
+    });
+}
+
+// openLayout closes every pane and builds the saved ones in their place.
+function openLayout(layout: session.SavedNode) {
+    closePopover();
+    for (const id of [...popped.keys()]) bringBack(id);
+    for (const pane of panes.values()) pane.dispose();
+    panes.clear();
+    zoomed = 0;
+    root = restorePanes(layout);
+    focused = layoutPanes(root)[0];
+    render();
+    for (const id of layoutPanes(root)) panes.get(id)!.open();
+    panes.get(focused)!.focus();
+}
+
+function restorePanes(layout: session.SavedNode): Node {
+    return session.restore(layout, kept => {
+        const pane = createPane(kept);
+        pane.restore(kept);
+        return pane.id;
+    });
 }
 
 function showStatus() {
@@ -601,12 +693,7 @@ let lastSession = '';
 function saveSession() {
     // A window opened on a folder leaves the saved session for the next usual one.
     if (!keeping || !settings.restoreSession || openFolder) return;
-    let layout = session.save(root, id => panes.get(id)!.state());
-    // Panes in other windows are restored into the main one.
-    for (const id of popped.keys()) {
-        layout = {direction: 'row', ratio: 0.5, first: layout, second: {pane: panes.get(id)!.state()}};
-    }
-    const text = JSON.stringify(layout);
+    const text = JSON.stringify(currentLayout());
     if (text === lastSession) return;
     lastSession = text;
     SaveSession(text).catch(console.error);
@@ -755,11 +842,7 @@ async function previousLayout(): Promise<Node | undefined> {
         submit: async () => '',
     });
     if (!wanted) return undefined;
-    return session.restore(saved, kept => {
-        const pane = createPane(kept);
-        pane.restore(kept);
-        return pane.id;
-    });
+    return restorePanes(saved);
 }
 
 root = await previousLayout() ?? freshLayout();
