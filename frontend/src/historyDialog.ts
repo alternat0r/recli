@@ -9,7 +9,7 @@ import type {history} from '../wailsjs/go/models';
 
 const SHOWN = 500; // rows drawn at once; searching reaches the rest
 
-const shellNames: Record<string, string> = {powershell: 'PowerShell', cmd: 'Command Prompt'};
+const shellNames: Record<string, string> = {powershell: 'PowerShell', cmd: 'Command Prompt', gitbash: 'Git Bash', wsl: 'WSL'};
 
 const events: Record<string, string> = {
     opened: 'Terminal opened',

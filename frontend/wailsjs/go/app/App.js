@@ -50,12 +50,24 @@ export function EnablePopouts() {
   return window['go']['app']['App']['EnablePopouts']();
 }
 
+export function ExportSettings() {
+  return window['go']['app']['App']['ExportSettings']();
+}
+
+export function FindPaths(arg1, arg2) {
+  return window['go']['app']['App']['FindPaths'](arg1, arg2);
+}
+
 export function HasClosePassword() {
   return window['go']['app']['App']['HasClosePassword']();
 }
 
 export function History() {
   return window['go']['app']['App']['History']();
+}
+
+export function ImportSettings() {
+  return window['go']['app']['App']['ImportSettings']();
 }
 
 export function InExplorer() {
@@ -72,6 +84,10 @@ export function LoadLayouts() {
 
 export function LoadSession() {
   return window['go']['app']['App']['LoadSession']();
+}
+
+export function OpenPath(arg1, arg2) {
+  return window['go']['app']['App']['OpenPath'](arg1, arg2);
 }
 
 export function PopoutControl(arg1, arg2) {

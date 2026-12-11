@@ -31,9 +31,15 @@ export function Describe(arg1:number,arg2:string,arg3:string):Promise<void>;
 
 export function EnablePopouts():Promise<boolean>;
 
+export function ExportSettings():Promise<string>;
+
+export function FindPaths(arg1:string,arg2:Array<string>):Promise<Array<string>>;
+
 export function HasClosePassword():Promise<boolean>;
 
 export function History():Promise<Array<history.Record>>;
+
+export function ImportSettings():Promise<app.Imported>;
 
 export function InExplorer():Promise<boolean>;
 
@@ -42,6 +48,8 @@ export function InstallUpdate(arg1:string):Promise<boolean>;
 export function LoadLayouts():Promise<string>;
 
 export function LoadSession():Promise<string>;
+
+export function OpenPath(arg1:string,arg2:string):Promise<void>;
 
 export function PopoutControl(arg1:number,arg2:string):Promise<void>;
 

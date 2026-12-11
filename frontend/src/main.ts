@@ -3,7 +3,7 @@
 import '@xterm/xterm/css/xterm.css';
 import './style.css';
 
-import {EnablePopouts, CheckForUpdate, CancelUpdate, CountTyped, LoadLayouts, SaveLayouts, Statistics, SystemStats, TutorialSeen, Wallpaper, History, InstallUpdate, UpdatesAvailable, Version,
+import {EnablePopouts, CheckForUpdate, CancelUpdate, CountTyped, ExportSettings, ImportSettings, LoadLayouts, SaveLayouts, Statistics, SystemStats, TutorialSeen, Wallpaper, History, InstallUpdate, UpdatesAvailable, Version,
     CloseAsked, DefaultSettings, HasClosePassword, LoadSession, Preferences, RememberColour, RememberCRT, RememberEffect, RememberLabelPosition, RememberShell,
     SaveSession, SaveSettings, StartAsAdministrator,
 } from '../wailsjs/go/app/App';
@@ -68,9 +68,10 @@ watchTips(document);
 await CountTyped(Number(localStorage.getItem('recli.typed')) || 0);
 localStorage.removeItem('recli.typed');
 typedEver = (await Statistics()).typed;
-const {settings, problem, admin, startShell, openFolder, home, windowsBuild} = await Preferences();
+const {settings, problem, admin, startShell, openFolder, home, windowsBuild, shells} = await Preferences();
 host.admin = admin;
 host.windowsBuild = windowsBuild;
+host.shells = shells as Shell[];
 const layoutsButton = button('layouts');
 menu(layoutsButton, layoutChoices, value => chooseLayout(value).catch(report));
 const offerUpdate = titleBar(admin ? 'Recli (Administrator)' : 'Recli', layoutsButton, () => openHistory(),
@@ -638,6 +639,8 @@ function paletteCommands(): Command[] {
         .map(([action, name]) => ({name, keys: settings.keys[action], run: commands[action]}));
     const add = (name: string, run: () => void) => list.push({name, run});
     add('Settings', () => openSettings().catch(report));
+    add('Export settings and layouts…', () => exportSettings().then(said => said && toast(said, pane.element)).catch(report));
+    add('Import settings and layouts…', () => importSettings().catch(report));
     for (const {name} of saved) add(`Open layout: ${name}`, () => chooseLayout(`open:${name}`).catch(report));
     add('Save this layout…', () => chooseLayout('save').catch(report));
     for (const [value, preset] of Object.entries(presets)) {
@@ -693,6 +696,8 @@ async function openSettings() {
         defaults: DefaultSettings,
         version,
         tutorial: showTutorial,
+        exportSettings,
+        importSettings: () => importSettings().catch(report),
         checkForUpdate: () => findUpdate().catch(error => `Could not check: ${String(error).replace(/^Error: /, '')}`),
         save: async next => {
             await SaveSettings(next);
@@ -703,6 +708,43 @@ async function openSettings() {
             panes.get(focused)?.focus();
         },
     });
+}
+
+async function exportSettings(): Promise<string> {
+    try {
+        const path = await ExportSettings();
+        // What the screen shows may not have been saved yet.
+        return path ? 'Exported the saved settings and layouts.' : '';
+    } catch (error) {
+        return `Not exported: ${error}`;
+    }
+}
+
+// importSettings reads a backup and, once agreed to, puts it to use. Layouts are
+// added to those kept, replacing any of the same name.
+async function importSettings() {
+    const read = await ImportSettings();
+    if (!read) {
+        panes.get(focused)?.focus();
+        return;
+    }
+    const incoming = layouts.parse(read.layouts);
+    const count = incoming.length === 1 ? '1 layout' : `${incoming.length} layouts`;
+    const sure = await ask({
+        title: 'Import settings?',
+        text: `Your settings will be replaced${incoming.length ? ` and ${count} added` : ''}.` +
+            (read.problem ? `\n\nLeft at their defaults: ${read.problem}` : ''),
+        action: 'Import', fields: [], submit: async () => '',
+    });
+    if (sure) {
+        await SaveSettings(read.settings);
+        await apply(read.settings);
+        saved = layouts.parse(await LoadLayouts());
+        for (const {name, layout} of incoming) saved = layouts.put(saved, name, layout) ?? saved;
+        await SaveLayouts(JSON.stringify(saved));
+        toast('Settings imported', panes.get(focused)!.element);
+    }
+    panes.get(focused)?.focus();
 }
 
 function showTutorial() {

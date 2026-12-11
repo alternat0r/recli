@@ -8,7 +8,7 @@ import type {Node} from './layout.ts';
 const MAX_PANES = 16;
 
 export interface SavedPane {
-    shell: 'powershell' | 'cmd';
+    shell: 'powershell' | 'cmd' | 'gitbash' | 'wsl';
     colour: string;
     labelPosition: Position; // of the first label
     labels: Label[];
@@ -65,7 +65,7 @@ function pane(raw: Raw): SavedPane {
     // Sessions saved before there were three labels have one "name" and "style".
     const kept = Array.isArray(raw.labels) ? raw.labels : [{...record(raw.style), text: raw.name, position: labelPosition}];
     return {
-        shell: oneOf(raw.shell, ['powershell', 'cmd'], 'powershell'),
+        shell: oneOf(raw.shell, ['powershell', 'cmd', 'gitbash', 'wsl'], 'powershell'),
         colour: ['green', 'amber', 'white'].includes(colour) || isHex(colour) ? colour : 'green',
         labelPosition,
         labels: emptyLabels(labelPosition).map((empty, i) => (kept[i] ? label(record(kept[i]), empty) : empty)),

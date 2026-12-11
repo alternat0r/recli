@@ -13,11 +13,12 @@ import (
 	"strings"
 
 	"recli/internal/datadir"
+	"recli/internal/shell"
 )
 
 // Settings is the content of the file. Key bindings are checked by the web side.
 type Settings struct {
-	Shell    string            `json:"shell"` // "powershell" or "cmd"
+	Shell    string            `json:"shell"` // one of shell.Names
 	Font     string            `json:"font"`  // any installed font; VT323, the retro one, is built in
 	FontSize int               `json:"fontSize"`
 	Colour   string            `json:"colour"` // "green", "amber", "white" or "#rrggbb"
@@ -210,7 +211,16 @@ func Load(path string) (Settings, error) {
 	if err != nil {
 		return Default(), err
 	}
+	s, err := Parse(data)
+	if err != nil {
+		err = fmt.Errorf("%s: %w", path, err)
+	}
+	return s, err
+}
 
+// Parse reads settings as they are written in the file. The result is always
+// usable: anything wrong is replaced by its default and described in the error.
+func Parse(data []byte) (Settings, error) {
 	// Decoding over the defaults keeps them for anything the file leaves out,
 	// including single key bindings.
 	s := Default()
@@ -219,12 +229,12 @@ func Load(path string) (Settings, error) {
 	if err := json.Unmarshal(trimBOM(data), &s); err != nil {
 		d := Default()
 		d.TutorialSeen = true
-		return d, fmt.Errorf("%s is not valid, so the defaults are in use: %w", path, err)
+		return d, fmt.Errorf("not valid, so the defaults are in use: %w", err)
 	}
 
 	var problems []string
 	d := Default()
-	if s.Shell != "powershell" && s.Shell != "cmd" {
+	if !shell.Known(s.Shell) {
 		problems = append(problems, fmt.Sprintf("unknown shell %q", s.Shell))
 		s.Shell = d.Shell
 	}
@@ -288,7 +298,7 @@ func Load(path string) (Settings, error) {
 		s.Keys = d.Keys
 	}
 	if len(problems) > 0 {
-		return s, fmt.Errorf("%s: %s", path, strings.Join(problems, "; "))
+		return s, errors.New(strings.Join(problems, "; "))
 	}
 	return s, nil
 }

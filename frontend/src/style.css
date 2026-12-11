@@ -282,6 +282,14 @@ header .swatch:hover,
     --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'%3E%3Cpath fill-rule='evenodd' d='M0 0h16v14H0zM1.5 4v8.5h13V4z'/%3E%3Cpath d='M7.5 6H3v5h4.5V9.6H4.6V7.4h2.9zM9 9.6h4V11H9z'/%3E%3C/svg%3E");
 }
 
+[data-shell="gitbash"] {
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'%3E%3Cpath fill-rule='evenodd' d='M0 0h16v14H0zM1.5 1.5v11h13v-11zM7 3h1.4v1c.9.1 1.6.4 2.1.8l-.9 1.2c-.5-.4-1.1-.6-1.8-.6-.6 0-1 .2-1 .6s.4.5 1.4.8c1.6.4 2.5 1 2.5 2.1 0 1-.8 1.8-2.3 1.9v1H7v-1c-1-.1-1.900-.5-2.5-1.1l1-1.1c.5.5 1.3.8 2.1.8.7 0 1.1-.2 1.1-.6s-.4-.6-1.4-.8C5.700 7.600 4.900 7 4.900 5.900c0-1 .8-1.7 2.1-1.9z'/%3E%3C/svg%3E");
+}
+
+[data-shell="wsl"] {
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'%3E%3Cpath d='M8 0C6 0 5 1.5 5 3.500c0 1.600-.3 2.200-1.2 3.500C2.800 8.400 2.200 9.600 2.600 10.200c.3.4.8.1.8.1s.3 1 1.100 1.700L3 13c-.2.600.3 1 1.2 1h2.300c.6 0 .9-.4 1-.8h1c.1.4.4.8 1 .8h2.300c.9 0 1.4-.4 1.2-1l-1.500-1c.8-.7 1.100-1.700 1.1-1.700s.5.3.8-.1c.4-.6-.2-1.8-1.2-3.2C11.300 5.700 11 5.100 11 3.500 11 1.500 10 0 8 0zM6.800 3.200a.7.900 0 1 1 0 .1zM9.200 3.200a.7.900 0 1 1 0 .1z'/%3E%3C/svg%3E");
+}
+
 .terminal {
     position: relative;
     flex: 1;

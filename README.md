@@ -104,6 +104,9 @@ All but the last can be changed under **Settings → Keys**.
 
 ## Good to know
 
+- **Ctrl+click** opens web addresses, folders (in Explorer) and text files (in Visual Studio Code if you have it, else Notepad). Other files are only shown where they are; nothing is run.
+- **Git Bash** and **WSL** appear in the shell menu if installed. History, suggestions and folder tracking work with their usual prompts.
+- **Settings → Startup** exports your settings, banner and layouts to a file, and imports one. The close password, history and statistics are not in it.
 - Settings are behind the gear in the title bar and kept in `%APPDATA%\Recli\settings.json`.
 - Recli uses its own copy of Microsoft's newer console component, so lines stay whole when a window changes size. An administrator window of a copy that is not installed uses the one in Windows instead.
 - History is plain text in `%APPDATA%\Recli\history.jsonl`. Start a command with a space to leave it out, and do not type passwords into commands.

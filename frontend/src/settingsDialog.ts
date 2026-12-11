@@ -1,5 +1,6 @@
 // The settings screen. Nothing changes until Apply or Save.
 
+import {host, shellNames} from './pane';
 import {format} from './keys';
 import {editPassword} from './password';
 import {presets, schemes, swatch} from './theme';
@@ -50,6 +51,8 @@ export function settingsDialog(options: {
     version: string;
     checkForUpdate(): Promise<string>; // says what was found
     tutorial(): void;
+    exportSettings(): Promise<string>; // says what was done
+    importSettings(): void; // closes this screen first
 }) {
     let draft: Settings = structuredClone(options.current);
     // Starting with Windows is kept by Windows, not in the settings file.
@@ -210,7 +213,7 @@ export function settingsDialog(options: {
 
     const pages: Record<typeof sections[number], () => void> = {
         Startup() {
-            choose('Shell at start', 'shell', [['powershell', 'PowerShell'], ['cmd', 'Command Prompt']]);
+            choose('Shell at start', 'shell', host.shells.map((name): [string, string] => [name, shellNames[name]]));
             const browse = button('plain', 'Browse…');
             browse.addEventListener('click', async () => {
                 const folder = await ChooseFolder();
@@ -225,6 +228,14 @@ export function settingsDialog(options: {
             start.setAttribute('aria-label', 'Start with Windows');
             start.addEventListener('change', () => startAtSignIn = start.checked);
             row('Start with Windows', start);
+            const out = button('plain', 'Export…');
+            out.addEventListener('click', async () => message.textContent = await options.exportSettings());
+            const back = button('plain', 'Import…');
+            back.addEventListener('click', () => {
+                close();
+                options.importSettings();
+            });
+            row('Settings and layouts', out, back);
             const menu = make('input');
             menu.type = 'checkbox';
             menu.checked = inExplorer;

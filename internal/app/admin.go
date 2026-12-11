@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"golang.org/x/sys/windows"
+
+	"recli/internal/shell"
 )
 
 // Recli runs as a normal user. An administrator shell gets a second Recli of its
@@ -19,7 +21,7 @@ func isAdmin() bool { return windows.GetCurrentProcessToken().IsElevated() }
 // startShell reads the "--shell=cmd" that StartAsAdministrator passes on.
 func startShell(args []string) string {
 	for _, arg := range args {
-		if name, ok := strings.CutPrefix(arg, "--shell="); ok && (name == "powershell" || name == "cmd") {
+		if name, ok := strings.CutPrefix(arg, "--shell="); ok && shell.Known(name) {
 			return name
 		}
 	}
@@ -28,9 +30,9 @@ func startShell(args []string) string {
 
 // StartAsAdministrator opens another Recli as administrator, once the user has
 // agreed to the Windows prompt. Saying no to the prompt is not an error.
-func (a *App) StartAsAdministrator(shell string) error {
-	if startShell([]string{"--shell=" + shell}) == "" {
-		return fmt.Errorf("unknown shell %q", shell)
+func (a *App) StartAsAdministrator(name string) error {
+	if !shell.Known(name) {
+		return fmt.Errorf("unknown shell %q", name)
 	}
 	exe, err := os.Executable()
 	if err != nil {
@@ -44,7 +46,7 @@ func (a *App) StartAsAdministrator(shell string) error {
 	if err != nil {
 		return err
 	}
-	args, err := windows.UTF16PtrFromString("--shell=" + shell)
+	args, err := windows.UTF16PtrFromString("--shell=" + name)
 	if err != nil {
 		return err
 	}

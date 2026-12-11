@@ -8,6 +8,7 @@ import (
 	"recli/internal/desktop"
 	"recli/internal/pty"
 	"recli/internal/settings"
+	"recli/internal/shell"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -18,9 +19,10 @@ type Preferences struct {
 	Problem  string            `json:"problem"` // empty when the file is fine
 	Admin    bool              `json:"admin"`   // this window runs as administrator
 	// StartShell is the shell this window was opened for. It is not saved.
-	StartShell string `json:"startShell"`
-	OpenFolder string `json:"openFolder"` // asked for on the command line
-	Home       string `json:"home"`       // where shells start by default
+	StartShell string   `json:"startShell"`
+	OpenFolder string   `json:"openFolder"` // asked for on the command line
+	Home       string   `json:"home"`       // where shells start by default
+	Shells     []string `json:"shells"`     // those that can be started here
 	// WindowsBuild tells the terminal how Windows' console behaves.
 	WindowsBuild uint32 `json:"windowsBuild"`
 }
@@ -29,6 +31,7 @@ type Preferences struct {
 func (a *App) Preferences() Preferences {
 	p := a.readSettings()
 	p.Admin, p.StartShell, p.OpenFolder = isAdmin(), a.startShell, a.openFolder
+	p.Shells = shell.Available(p.Admin)
 	p.Home, _ = os.UserHomeDir()
 	p.WindowsBuild = windows.RtlGetVersion().BuildNumber
 	// Recli's own pseudo console behaves as a recent Windows' does, which tells

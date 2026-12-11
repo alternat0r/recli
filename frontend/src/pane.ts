@@ -9,12 +9,14 @@ import {bang} from './gunfire';
 import {Gunner} from './shoot';
 import {StatusBar} from './status';
 import {isCharacter} from './statusText';
+import {readReport} from './report';
+import {pieces} from './paths';
 import {remember, rest, typedOn} from './suggest';
 import {FitAddon} from '@xterm/addon-fit';
 import {SearchAddon} from '@xterm/addon-search';
 import {FindBar} from './findBar';
 
-import {Close, Describe, RecordCommand, Resize, Start, Write} from '../wailsjs/go/app/App';
+import {FindPaths, OpenPath, Close, Describe, RecordCommand, Resize, Start, Write} from '../wailsjs/go/app/App';
 import {BrowserOpenURL, ClipboardGetText, ClipboardSetText} from '../wailsjs/runtime/runtime';
 import {labelPanel, type Position} from './labelPanel';
 import {emptyLabels, MAX_LENGTH, textOn} from './labelStyle';
@@ -25,11 +27,12 @@ import {applyColour, presets, swatch, terminalTheme} from './theme';
 import type {settings as models} from '../wailsjs/go/models';
 import {button, closePopover, colorField, counter, make, menu, textField, toast} from './ui';
 
-export type Shell = 'powershell' | 'cmd';
+export type Shell = 'powershell' | 'cmd' | 'gitbash' | 'wsl';
 
-// Set once at start: whether this window runs as administrator.
-export const host = {admin: false, windowsBuild: 0};
-const shellNames: Record<Shell, string> = {powershell: 'PowerShell', cmd: 'Command Prompt'};
+// Set once at start: whether this window runs as administrator, and which
+// shells this computer has.
+export const host = {admin: false, windowsBuild: 0, shells: ['powershell', 'cmd'] as Shell[]};
+export const shellNames: Record<Shell, string> = {powershell: 'PowerShell', cmd: 'Command Prompt', gitbash: 'Git Bash', wsl: 'WSL'};
 export type {Position};
 export type Action = 'splitRight' | 'splitDown' | 'zoom' | 'popout' | 'close';
 
@@ -183,11 +186,11 @@ export class Pane {
         // The shell is shown as an icon that opens the list.
         // In a normal window it also offers administrator windows.
         menu(this.picker, () => [
-            ...Object.entries(shellNames).map(([value, label]) => ({
-                value, label, icon: shellIcon(value), checked: value === this.shell,
+            ...host.shells.map(value => ({
+                value, label: shellNames[value], icon: shellIcon(value), checked: value === this.shell,
             })),
-            ...(host.admin ? [] : Object.entries(shellNames).map(([value, label], i) => ({
-                value: `admin:${value}`, label: `${label} as administrator…`,
+            ...(host.admin ? [] : host.shells.map((value, i) => ({
+                value: `admin:${value}`, label: `${shellNames[value]} as administrator…`,
                 icon: make('span', 'icon shield'), separated: i === 0,
             }))),
         ], value => {
@@ -299,6 +302,7 @@ export class Pane {
         this.terminal.open(this.body);
         this.refit();
         this.setUpLinks();
+        this.setUpPaths();
         this.setUpInput();
         this.terminal.parser.registerOscHandler(9, data => this.folderReport(data));
         this.terminal.parser.registerOscHandler(7777, data => this.commandReport(data));
@@ -574,6 +578,37 @@ export class Pane {
         this.unzoom.textContent = `${percent}% ↺`;
     }
 
+    // Files and folders open with Ctrl as addresses do. Only those that are
+    // really there are marked.
+    private setUpPaths() {
+        this.terminal.registerLinkProvider({
+            provideLinks: (row, found) => {
+                const line = this.settings.openLinks && this.terminal.buffer.active.getLine(row - 1)?.translateToString(true);
+                const wanted = line ? pieces(line) : [];
+                if (!wanted.length) {
+                    found(undefined);
+                    return;
+                }
+                const folder = this.folder;
+                FindPaths(folder, wanted.map(piece => piece.text)).then(names => {
+                    let end = 0; // one piece may lie inside another
+                    found(wanted.flatMap(({at}, i) => {
+                        const text = names[i];
+                        if (!text || at < end) return [];
+                        end = at + text.length;
+                        return [{
+                            text,
+                            range: {start: {x: at + 1, y: row}, end: {x: at + text.length, y: row}},
+                            activate: (event: MouseEvent) => {
+                                if (event.ctrlKey) OpenPath(folder, text).catch(error => toast(`Not opened: ${error}`, this.element));
+                            },
+                        }];
+                    }));
+                }).catch(() => found(undefined));
+            },
+        });
+    }
+
     private setUpLinks() {
         this.terminal.registerLinkProvider({
             provideLinks: (row, found) => {
@@ -668,15 +703,15 @@ export class Pane {
         return true;
     }
 
-    // PowerShell reports each command that has finished.
+    // PowerShell and Bash report each command that has finished. PowerShell sends
+    // it all as one coded record, Bash as "b", the exit code and the coded line.
     private commandReport(data: string): boolean {
-        const [token, encoded] = data.split(';');
-        if (token !== this.token || !encoded) return true;
+        const [token, ...parts] = data.split(';');
+        if (token !== this.token || !parts[0]) return true;
         try {
-            const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
-            const report = JSON.parse(new TextDecoder().decode(bytes));
+            const report = readReport(parts);
             const session = this.session;
-            remember('powershell', report.command);
+            remember(this.shell, report.command);
             this.send(() => RecordCommand(session, {...report, folder: this.folder}));
         } catch (error) {
             console.error(error);

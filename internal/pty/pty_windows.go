@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"unsafe"
 
@@ -121,7 +122,7 @@ func spawn(command []string, dir string, env []string, console windows.Handle) (
 	var block *uint16 // nil hands down our own variables
 	if len(env) > 0 {
 		var joined []uint16
-		for _, variable := range append(os.Environ(), env...) {
+		for _, variable := range replaced(os.Environ(), env) {
 			encoded, err := windows.UTF16FromString(variable)
 			if err != nil {
 				return 0, err
@@ -143,6 +144,27 @@ func spawn(command []string, dir string, env []string, console windows.Handle) (
 	}
 	windows.CloseHandle(info.Thread)
 	return info.Process, nil
+}
+
+// replaced is the variables in base with those in added, which take the place
+// of any of the same name: Windows would go by the first of two.
+func replaced(base, added []string) []string {
+	name := func(variable string) string {
+		// A few of Windows' own begin with "=".
+		end := strings.Index(variable[min(1, len(variable)):], "=")
+		return strings.ToUpper(variable[:end+1])
+	}
+	taken := map[string]bool{}
+	for _, variable := range added {
+		taken[name(variable)] = true
+	}
+	var all []string
+	for _, variable := range base {
+		if !taken[name(variable)] {
+			all = append(all, variable)
+		}
+	}
+	return append(all, added...)
 }
 
 // Read returns program output. It fails once the program has ended, and then

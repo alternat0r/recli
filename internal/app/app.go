@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -155,6 +156,10 @@ func (a *App) Start(launch Launch) (int, error) {
 	}
 	if stat, err := os.Stat(launch.Folder); err == nil && stat.IsDir() && filepath.IsAbs(launch.Folder) {
 		folder = launch.Folder
+	}
+	// A folder inside Linux is one WSL is better asked for by name.
+	if launch.Shell == "wsl" && strings.HasPrefix(folder, `\\`) {
+		args = append(args, "--cd", folder)
 	}
 	session, err := pty.Start(path, folder, launch.Cols, launch.Rows, env, args...)
 	if err != nil {

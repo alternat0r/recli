@@ -47,6 +47,10 @@ func Args(shell, nonce string, banner []string) (args, env []string, err error) 
 	if !plainToken.MatchString(nonce) {
 		return nil, nil, errors.New("bad token")
 	}
+	if shell == "gitbash" || shell == "wsl" {
+		args, env = bash(shell, nonce, banner)
+		return args, env, nil
+	}
 	if shell == "cmd" {
 		var show, forget strings.Builder
 		for i, line := range banner {

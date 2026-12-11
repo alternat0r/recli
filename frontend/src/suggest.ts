@@ -1,5 +1,5 @@
 // Offers the rest of a command from the history, faded, after what has been
-// typed. Neither Windows PowerShell nor Command Prompt does this, so what is
+// typed. Windows PowerShell, Command Prompt and Bash do not do this, so what is
 // typed is read off the screen: whatever follows the shell's prompt, up to the
 // cursor. A prompt the user has restyled is not recognised, and gets no offers.
 
@@ -33,11 +33,18 @@ export function rest(shell: string, typed: string): string {
     return found?.slice(typed.length) ?? '';
 }
 
+// The shells' own prompts. Git Bash puts "$ " on a line of its own.
+const prompts: Record<string, RegExp> = {
+    powershell: /^PS [^>]*> /,
+    cmd: /^[A-Za-z]:\\[^<>|"]*>/,
+    gitbash: /^\$ /,
+    wsl: /^[^\s@]+@[^\s:]+:[^$#]*[$#] /,
+};
+
 // typedAfter gives what follows the prompt in a line up to the cursor, or ''
 // if it does not start with one.
 export function typedAfter(shell: string, line: string): string {
-    const prompt = shell === 'cmd' ? /^[A-Za-z]:\\[^<>|"]*>/ : /^PS [^>]*> /;
-    const match = prompt.exec(line);
+    const match = (prompts[shell] ?? prompts.powershell).exec(line);
     return match ? line.slice(match[0].length) : '';
 }
 
