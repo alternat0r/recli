@@ -11,6 +11,8 @@ import {StatusBar} from './status';
 import {isCharacter} from './statusText';
 import {remember, rest, typedOn} from './suggest';
 import {FitAddon} from '@xterm/addon-fit';
+import {SearchAddon} from '@xterm/addon-search';
+import {FindBar} from './findBar';
 
 import {Close, Describe, RecordCommand, Resize, Start, Write} from '../wailsjs/go/app/App';
 import {BrowserOpenURL, ClipboardGetText, ClipboardSetText} from '../wailsjs/runtime/runtime';
@@ -134,6 +136,8 @@ export class Pane {
     private readonly tools = new Map<Action, [HTMLButtonElement, string]>();
     private readonly body = document.createElement('div');
     private readonly gunner = new Gunner(this.body);
+    private readonly searcher = new SearchAddon();
+    private finder?: FindBar;
     readonly status = new StatusBar();
     typed = 0; // characters, for the status bar
     private readonly lookMenu = button('look');
@@ -213,6 +217,7 @@ export class Pane {
                 value, label: preset.name, icon: dot(swatch(value)), checked: value === this.colour,
             })),
             {value: 'label', label: 'Label…', separated: true},
+            {value: 'find', label: 'Find…'},
             {value: 'effect', label: 'Retro effect', checked: this.effect},
             {value: 'crt', label: 'CRT screen', checked: document.body.classList.contains('crt')},
             // Settings open in the main window, so are offered only there.
@@ -220,6 +225,10 @@ export class Pane {
         ], value => {
             if (value === 'label') {
                 this.editLabel();
+                return;
+            }
+            if (value === 'find') {
+                this.find();
                 return;
             }
             if (value === 'settings') {
@@ -278,6 +287,7 @@ export class Pane {
     // open draws the terminal and starts the shell. The element must be on the page.
     open() {
         this.terminal.loadAddon(this.fit);
+        this.terminal.loadAddon(this.searcher);
         this.terminal.open(this.body);
         this.refit();
         this.setUpLinks();
@@ -939,6 +949,18 @@ export class Pane {
 
     private send(call: () => Promise<unknown>) {
         this.pending = this.pending.then(call).catch(console.error);
+    }
+
+    // find opens the box for looking through the terminal and its scrollback.
+    find() {
+        if (!this.finder) {
+            this.finder = new FindBar(this.searcher, () => {
+                this.finder = undefined;
+                this.focus();
+            });
+            this.body.append(this.finder.element);
+        }
+        this.finder.open(this.terminal.getSelection());
     }
 
     // roomFor gives the columns and rows a new pane like this one would have in

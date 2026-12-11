@@ -376,7 +376,7 @@ function popoutShortcut(id: number, event: KeyboardEvent) {
     }
     const target = event.target as Element;
     if (target.closest('.popover, .panel, input[type="text"], input:not([type])')) return;
-    const action = (['close', 'rename', 'popout', 'fontBigger', 'fontSmaller', 'fontReset'] as const).find(name => {
+    const action = (['close', 'rename', 'popout', 'fontBigger', 'fontSmaller', 'fontReset', 'find'] as const).find(name => {
         const chord = parse(settings.keys[name] ?? '');
         return chord && matches(chord, event);
     });
@@ -384,7 +384,8 @@ function popoutShortcut(id: number, event: KeyboardEvent) {
     event.preventDefault();
     event.stopPropagation();
     const pane = panes.get(id);
-    if (action === 'rename') pane?.rename();
+    if (action === 'find') pane?.find();
+    else if (action === 'rename') pane?.rename();
     else if (action === 'close' || action === 'popout') run(action, id);
     else pane?.zoomText({fontBigger: 1, fontSmaller: -1, fontReset: 0}[action]);
 }
@@ -612,6 +613,7 @@ const commands: Record<string, () => void> = {
     close: () => run('close', focused),
     fullscreen: () => toggleFullscreen().catch(report),
     history: openHistory,
+    find: () => panes.get(focused)?.find(),
 };
 
 let bindings: [Chord, () => void][] = [];

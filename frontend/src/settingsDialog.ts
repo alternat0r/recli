@@ -28,6 +28,7 @@ const actions: [string, string][] = [
     ['close', 'Close pane'],
     ['fullscreen', 'Full screen'],
     ['history', 'History'],
+    ['find', 'Find in terminal'],
     ['fontBigger', 'Bigger text'],
     ['fontSmaller', 'Smaller text'],
     ['fontReset', 'Normal text size'],

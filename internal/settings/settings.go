@@ -169,6 +169,7 @@ func Default() Settings {
 			"close":      "Ctrl+Shift+W",
 			"fullscreen": "F11",
 			"history":    "Ctrl+Shift+H",
+			"find":       "Ctrl+Shift+F",
 			"popout":     "Ctrl+Shift+O",
 
 			"fontBigger":  "Ctrl+Plus",

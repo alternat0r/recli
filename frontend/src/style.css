@@ -1639,3 +1639,59 @@ body.statusbar-on #workspace {
     user-select: text;
 }
 
+/* Looking for text, over the top right of a terminal. */
+.find {
+    position: absolute;
+    top: 0;
+    right: 14px; /* clear of the scrollbar */
+    z-index: 18;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    max-width: calc(100% - 14px);
+    box-sizing: border-box;
+    padding: 3px;
+    background: var(--screen);
+    border: 1px solid color-mix(in srgb, var(--phosphor) 50%, var(--screen));
+    border-radius: 4px;
+    color: var(--phosphor);
+    font: 13px "Segoe UI", sans-serif;
+}
+
+.find input {
+    flex: 1;
+    width: 150px;
+    min-width: 40px;
+    padding: 2px 4px;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    color: inherit;
+    font: inherit;
+}
+
+.find output {
+    flex: none;
+    min-width: 52px;
+    text-align: right;
+    opacity: .75;
+    white-space: nowrap;
+}
+
+.find button {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 3px;
+    color: inherit;
+    cursor: pointer;
+}
+
+.find button:hover,
+.find button[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--phosphor) 30%, transparent);
+}
+
