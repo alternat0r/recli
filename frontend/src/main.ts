@@ -17,6 +17,7 @@ import {historyDialog} from './historyDialog';
 import {ask, confirmQuit} from './password';
 import {popOut, type Popout} from './popout';
 import * as session from './session';
+import {cramped} from './cramped';
 import {StatusBar} from './status';
 import {items} from './statusText';
 import {tutorial} from './tutorial';
@@ -266,14 +267,29 @@ function focusPane(id: number) {
     panes.get(id)?.focus();
 }
 
-function splitPane(id: number, direction: 'row' | 'column') {
+async function splitPane(id: number, direction: 'row' | 'column') {
+    if (settingsOpen || document.querySelector('.quit')) return;
     zoomed = 0;
     render();
     const rect = rects.get(id)!;
     const row = direction === 'row';
+    const source = panes.get(id)!;
     // Refuse when the halves would be too small to use.
-    if ((row ? rect.width / 2 : rect.height / 2) < (row ? MIN_WIDTH : MIN_HEIGHT)) return;
-    const {shell, colour, labelPosition} = panes.get(id)!;
+    if ((row ? rect.width / 2 : rect.height / 2) < (row ? MIN_WIDTH : MIN_HEIGHT)) {
+        toast('No room to split: the new terminal would be too small to type in', source.element);
+        return;
+    }
+    // Ask when it would be possible, but cramped. The halves share a divider.
+    const {cols, rows} = source.roomFor(row ? (rect.width - 4) / 2 : rect.width, row ? rect.height : (rect.height - 4) / 2);
+    if (cramped(cols, rows)) {
+        const wanted = await ask({
+            title: 'Small terminal',
+            text: `The new terminal would be only ${cols} columns by ${rows} rows, with little room to type.`,
+            action: 'Split anyway', fields: [], ready: true, submit: async () => '',
+        });
+        if (!wanted || !panes.has(id) || popped.has(id)) return; // it may have closed meanwhile
+    }
+    const {shell, colour, labelPosition} = source;
     const pane = createPane({shell, colour, labelPosition});
     root = split(root, id, direction, pane.id);
     focused = pane.id;
@@ -441,10 +457,10 @@ async function removePane(id: number): Promise<boolean> {
 function run(action: Action, id: number) {
     switch (action) {
         case 'splitRight':
-            if (!popped.has(id)) splitPane(id, 'row');
+            if (!popped.has(id)) splitPane(id, 'row').catch(report);
             break;
         case 'splitDown':
-            if (!popped.has(id)) splitPane(id, 'column');
+            if (!popped.has(id)) splitPane(id, 'column').catch(report);
             break;
         case 'popout':
             if (popped.has(id)) bringBack(id);

@@ -4,6 +4,7 @@ import {tip} from './tooltip';
 import {Terminal} from '@xterm/xterm';
 import {Animator, type Mode, isReply} from './animate';
 import {Colorizer} from './colorize';
+import {room} from './cramped';
 import {bang} from './gunfire';
 import {Gunner} from './shoot';
 import {StatusBar} from './status';
@@ -935,6 +936,20 @@ export class Pane {
 
     private send(call: () => Promise<unknown>) {
         this.pending = this.pending.then(call).catch(console.error);
+    }
+
+    // roomFor gives the columns and rows a new pane like this one would have in
+    // this many pixels. It has no labels, and the set text size.
+    roomFor(width: number, height: number) {
+        const screen = this.body.querySelector<HTMLElement>('.xterm-screen')!;
+        const scale = this.settings.fontSize / this.terminal.options.fontSize!;
+        return room({width, height}, {
+            width: this.element.offsetWidth - this.body.offsetWidth + (this.settings.scrollbar ? 14 : 0),
+            height: this.element.offsetHeight - this.body.offsetHeight - this.labelBar.offsetHeight,
+        }, {
+            width: screen.offsetWidth / this.terminal.cols * scale,
+            height: screen.offsetHeight / this.terminal.rows * scale,
+        });
     }
 
     refit() {

@@ -17,7 +17,7 @@
 ## Features
 
 **Panes**
-- Split right or down as often as you like, drag to resize, zoom one to fill the window.
+- Split right or down as often as you like, drag to resize, zoom one to fill the window. Recli asks before a split that would leave little room to type.
 - Each pane has its own shell (PowerShell or Command Prompt) and colour.
 - Up to three labels a pane, which you can drag left and right, each with its own font, background and blinking.
 - Move a pane to its own window and merge it back, with its shell still running.
