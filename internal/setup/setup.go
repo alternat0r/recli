@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 	"unsafe"
@@ -51,6 +52,9 @@ func shortcuts() ([]string, error) {
 }
 
 func shortcut(path, target string) error {
+	// COM belongs to the thread it was started on, so stay on it.
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
 	if err := ole.CoInitializeEx(0, ole.COINIT_APARTMENTTHREADED); err != nil {
 		var failed *ole.OleError
 		if !errors.As(err, &failed) || failed.Code() != 1 { // 1: already done

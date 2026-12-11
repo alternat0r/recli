@@ -9,6 +9,8 @@ import {sysinfo} from '../models';
 
 export function AutoStart():Promise<boolean>;
 
+export function CancelUpdate():Promise<void>;
+
 export function CheckForUpdate():Promise<update.Update>;
 
 export function ChooseFolder():Promise<string>;

@@ -5,6 +5,7 @@ package app
 // would then choose what gets run, perhaps as administrator.
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -58,24 +59,47 @@ func (a *App) CheckForUpdate() (update.Update, error) {
 
 // InstallUpdate downloads the newest release, puts it in place of this one and
 // closes Recli: an installed copy has the new one install itself, and any other
-// has its own file replaced. As with closing, it returns false if a close password is set and this
+// has its own file replaced. How far the download has got is sent to the web
+// side as "update-progress". As with closing, it returns false if a close password is set and this
 // is not it.
 func (a *App) InstallUpdate(password string) (bool, error) {
 	if stored := storedPassword(); stored != "" && !passwordMatches(stored, password) {
 		return false, nil
 	}
+	// From here on, so that Cancel counts while GitHub is still being asked.
+	ctx, stop := context.WithCancel(a.ctx)
+	defer stop()
+	a.mu.Lock()
+	a.stopUpdate = stop
+	a.mu.Unlock()
 	source, err := update.GitHub(updateRepository, version())
 	if err != nil {
 		return true, err
 	}
-	found, file, err := source.Check(a.ctx)
+	found, file, err := source.Check(ctx)
+	if ctx.Err() != nil {
+		return true, nil // stopped by the user, who knows
+	}
 	if err != nil {
 		return true, err
 	}
 	if found.Version == "" {
 		return true, errors.New("there is no newer version any more")
 	}
-	path, held, err := source.Download(a.ctx, file)
+	last := int64(-1)
+	path, held, err := source.Download(ctx, file, func(done, total int64) {
+		// Once for each hundredth, not for every piece that arrives.
+		if step := done * 100 / max(total, 1); step != last {
+			last = step
+			wails.EventsEmit(a.ctx, "update-progress", done, total)
+		}
+	})
+	if ctx.Err() != nil {
+		if held != nil {
+			held.Close()
+		}
+		return true, nil // stopped by the user, who knows
+	}
 	if err != nil {
 		return true, err
 	}
@@ -86,6 +110,15 @@ func (a *App) InstallUpdate(password string) (bool, error) {
 	a.quitting.Store(true)
 	wails.Quit(a.ctx)
 	return true, nil
+}
+
+// CancelUpdate stops a download under way.
+func (a *App) CancelUpdate() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.stopUpdate != nil {
+		a.stopUpdate()
+	}
 }
 
 // replaceWith hands over to the program downloaded to path, which is held so

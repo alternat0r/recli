@@ -16,7 +16,9 @@ export function ask(options: {
     fields: string[]; // one password box for each
     working?: string; // said while submit is busy, if it may take a while
     plain?: boolean; // the fields are ordinary text, not passwords
-    submit(values: string[]): Promise<string>;
+    // progress shows how far submit has got, from 0 to 1, and says so.
+    submit(values: string[], progress: (done: number, said: string) => void): Promise<string>;
+    abandon?(): void; // the question was cancelled while submit was busy
 }): Promise<boolean> {
     closePopover();
     const before = document.activeElement as HTMLElement | null;
@@ -33,37 +35,50 @@ export function ask(options: {
     });
     const message = make('p', 'message');
     message.setAttribute('role', 'status');
+    const bar = make('progress');
+    bar.max = 1;
+    bar.hidden = true;
+    const progress = (done: number, said: string) => {
+        bar.hidden = false;
+        bar.value = done;
+        message.textContent = said;
+    };
     const accept = button('primary', options.action);
     const cancel = button('plain', options.refuse ?? 'Cancel');
     const footer = make('div', 'footer');
     footer.append(accept, cancel);
     const box = make('div', 'box');
     const fields = inputs.map(input => (options.plain ? textField(input, 'tag') : textField(input, 'lock', revealButton(input))));
-    box.append(make('h1', '', options.title), make('p', '', options.text), ...fields, message, footer);
+    box.append(make('h1', '', options.title), make('p', '', options.text), ...fields, bar, message, footer);
     overlay.append(box);
 
     return new Promise(resolve => {
+        let busy = false;
+        let settled = false;
         const finish = (done: boolean) => {
+            if (settled) return;
+            settled = true;
+            if (busy && !done) options.abandon?.();
             overlay.remove();
             before?.focus();
             resolve(done);
         };
-        let busy = false;
         const submit = async () => {
             if (busy) return;
             busy = true;
             message.textContent = options.working ?? '';
             let problem: string;
             try {
-                problem = await options.submit(inputs.map(input => input.value));
+                problem = await options.submit(inputs.map(input => input.value), progress);
             } catch (error) {
                 problem = String(error);
             }
-            busy = false;
             if (!problem) {
                 finish(true);
                 return;
             }
+            busy = false;
+            bar.hidden = true;
             message.textContent = problem;
             for (const input of inputs) input.value = '';
             inputs[0]?.focus();

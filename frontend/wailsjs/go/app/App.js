@@ -6,6 +6,10 @@ export function AutoStart() {
   return window['go']['app']['App']['AutoStart']();
 }
 
+export function CancelUpdate() {
+  return window['go']['app']['App']['CancelUpdate']();
+}
+
 export function CheckForUpdate() {
   return window['go']['app']['App']['CheckForUpdate']();
 }

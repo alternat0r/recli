@@ -1,6 +1,7 @@
 package update
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -43,6 +44,7 @@ func fakeReleases(t *testing.T, tag string, content []byte, change func(*Asset))
 		Name:   "recli.exe",
 		URL:    server.URL + "/download/installer",
 		Digest: fmt.Sprintf("sha256:%x", sha256.Sum256(content)),
+		Size:   int64(len(content)),
 	}
 	if change != nil {
 		change(&file)
@@ -81,7 +83,7 @@ func TestTheDownloadMustMatchItsFingerprint(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if path, _, err := source.Download(context.Background(), file); err == nil {
+		if path, _, err := source.Download(context.Background(), file, nil); err == nil {
 			t.Errorf("%s fingerprint: accepted %s", name, path)
 		}
 	}
@@ -102,7 +104,7 @@ func TestTheCheckedFileCanBeRunButNotChanged(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	path, held, err := source.Download(context.Background(), file)
+	path, held, err := source.Download(context.Background(), file, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,5 +123,41 @@ func TestTheCheckedFileCanBeRunButNotChanged(t *testing.T) {
 func TestWithoutARepositoryNothingIsAsked(t *testing.T) {
 	if _, err := GitHub("", "1.0.0"); err == nil {
 		t.Error("no error")
+	}
+}
+
+func TestADownloadSaysHowFarItHasGot(t *testing.T) {
+	content := bytes.Repeat([]byte("recli"), 100_000)
+	source := fakeReleases(t, "v0.21.0", content, nil)
+	_, file, err := source.Check(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var done, total, calls int64
+	_, held, err := source.Download(context.Background(), file, func(d, of int64) {
+		if d < done {
+			t.Errorf("went back from %d to %d", done, d)
+		}
+		done, total, calls = d, of, calls+1
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	held.Close()
+	if size := int64(len(content)); done != size || total != size || calls < 2 {
+		t.Errorf("%d of %d after %d reports", done, total, calls)
+	}
+}
+
+func TestAStoppedDownloadGivesNothing(t *testing.T) {
+	source := fakeReleases(t, "v0.21.0", bytes.Repeat([]byte("x"), 1<<20), nil)
+	_, file, err := source.Check(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	path, _, err := source.Download(ctx, file, func(int64, int64) { cancel() })
+	if err == nil || path != "" {
+		t.Errorf("got %q, %v", path, err)
 	}
 }

@@ -47,6 +47,18 @@ export const date = (now: Date) => `${days[now.getDay()]} ${now.getDate()} ${mon
 export const size = (bytes: number) =>
     (bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(1)} GB` : `${Math.round(bytes / 1024 ** 2)} MB`);
 
+// downloading says how far a download has got, as a part of one and in words.
+export function downloading(done: number, total: number): [number, string] {
+    if (total <= 0) return [0, `Downloading… ${size(done)}`];
+    const part = Math.min(1, done / total);
+    const megabytes = (bytes: number) => (bytes / 1024 ** 2).toFixed(1);
+    return [part, `Downloading… ${Math.floor(part * 100)}% (${megabytes(done)} of ${megabytes(total)} MB)`];
+}
+
+// plainNotes leaves out of a release's notes what means nothing in a small box.
+export const plainNotes = (notes: string) =>
+    notes.replace(/^\*\*Full Changelog\*\*:.*$/gm, '').replace(/\*\*/g, '').trim();
+
 export const percent = (value: number) => (value < 0 ? '–' : `${Math.round(value)}%`);
 
 export function duration(seconds: number): string {

@@ -44,6 +44,8 @@ type App struct {
 
 	sampler sysinfo.Sampler // for the status bar
 	counter counter         // for the statistics
+
+	stopUpdate context.CancelFunc // of the download under way, kept under mu
 }
 
 func NewApp() *App {

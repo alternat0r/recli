@@ -771,6 +771,33 @@ input:disabled {
     text-align: center;
 }
 
+/* Long words and addresses wrap, and the question's own line breaks show. */
+.settings.quit p {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.settings.quit progress {
+    width: 100%;
+    height: 10px;
+    margin-top: 6px;
+    appearance: none;
+    background: none;
+    border: 1px solid color-mix(in srgb, var(--phosphor) 50%, var(--screen));
+}
+
+.settings.quit progress[hidden] {
+    display: none;
+}
+
+.settings.quit progress::-webkit-progress-bar {
+    background: var(--screen);
+}
+
+.settings.quit progress::-webkit-progress-value {
+    background: var(--phosphor);
+}
+
 .settings.quit .footer {
     justify-content: center;
 }

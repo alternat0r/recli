@@ -3,7 +3,7 @@
 import '@xterm/xterm/css/xterm.css';
 import './style.css';
 
-import {EnablePopouts, CheckForUpdate, CountTyped, LoadLayouts, SaveLayouts, Statistics, SystemStats, TutorialSeen, Wallpaper, History, InstallUpdate, UpdatesAvailable, Version,
+import {EnablePopouts, CheckForUpdate, CancelUpdate, CountTyped, LoadLayouts, SaveLayouts, Statistics, SystemStats, TutorialSeen, Wallpaper, History, InstallUpdate, UpdatesAvailable, Version,
     CloseAsked, DefaultSettings, HasClosePassword, LoadSession, Preferences, RememberColour, RememberCRT, RememberEffect, RememberLabelPosition, RememberShell,
     SaveSession, SaveSettings, StartAsAdministrator,
 } from '../wailsjs/go/app/App';
@@ -21,7 +21,7 @@ import * as layouts from './layouts';
 import {others, shared} from './broadcast';
 import {cramped} from './cramped';
 import {StatusBar} from './status';
-import {items} from './statusText';
+import {downloading, items, plainNotes} from './statusText';
 import {tutorial} from './tutorial';
 import {watchTips} from './tooltip';
 import {remember} from './suggest';
@@ -91,11 +91,20 @@ async function installUpdate() {
     saveSession();
     await ask({
         title: `Install Recli ${newer.version}?`,
-        text: `${newer.notes ? `${newer.notes}\n\n` : ''}Recli will close, ending everything in its panes, and the installer will open.`,
+        text: `${plainNotes(newer.notes) ? `${plainNotes(newer.notes)}\n\n` : ''}Recli will close, ending everything in its panes, ` +
+            'and the new version will take its place.',
         action: 'Download and install',
         fields: locked ? ['Password'] : [],
         working: 'Downloading…',
-        submit: async ([password = '']) => await InstallUpdate(password) ? '' : 'Wrong password.',
+        submit: async ([password = ''], progress) => {
+            const stop = EventsOn('update-progress', (done: number, total: number) => progress(...downloading(done, total)));
+            try {
+                return await InstallUpdate(password) ? '' : 'Wrong password.';
+            } finally {
+                stop();
+            }
+        },
+        abandon: () => CancelUpdate().catch(report),
     });
     panes.get(focused)?.focus();
 }

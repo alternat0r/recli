@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 
-import {clock, count, duration, isCharacter, items, size, statistics, type Choices, type Readings} from '../src/statusText.ts';
+import {clock, count, downloading, duration, isCharacter, plainNotes, items, size, statistics, type Choices, type Readings} from '../src/statusText.ts';
 
 test('times, sizes and counts are written plainly', () => {
     const at = new Date(2026, 11, 11, 0, 5, 9);
@@ -40,6 +40,17 @@ test('the totals are listed', () => {
     assert.equal(shown['Characters typed'], '12,345');
     const first = new Date(2026, 11, 1, 8, 5).getTime() / 1000;
     assert.equal(statistics({...totals, firstUsed: first})[0][1], 'Tue 1 Dec 2026, 08:05');
+});
+
+test('a download says how far it is', () => {
+    assert.deepEqual(downloading(0, 13 * 1024 ** 2), [0, 'Downloading… 0% (0.0 of 13.0 MB)']);
+    assert.equal(downloading(13 * 1024 ** 2, 13 * 1024 ** 2)[0], 1);
+    assert.equal(downloading(2 * 1024 ** 2, -1)[1], 'Downloading… 2 MB');
+});
+
+test('release notes lose what the box cannot use', () => {
+    assert.equal(plainNotes('**Full Changelog**: https://example.com/compare/v1...v2'), '');
+    assert.equal(plainNotes('**New**: tabs\n\n**Full Changelog**: https://x/y'), 'New: tabs');
 });
 
 test('characters are counted, keys that only do something are not', () => {

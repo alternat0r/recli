@@ -156,9 +156,25 @@ func newer(a, b string) bool {
 	return slices.Compare(x, y) > 0
 }
 
+// counted tells how far a download has got, each time more of it arrives.
+type counted struct {
+	from        io.Reader
+	done, total int64
+	report      func(done, total int64)
+}
+
+func (c *counted) Read(b []byte) (int, error) {
+	n, err := c.from.Read(b)
+	if n > 0 {
+		c.done += int64(n)
+		c.report(c.done, c.total)
+	}
+	return n, err
+}
+
 // Download saves the program in a folder of its own and returns its path and
 // a hold on it, which keeps others from changing it until it is closed.
-func (s Source) Download(ctx context.Context, file Asset) (string, io.Closer, error) {
+func (s Source) Download(ctx context.Context, file Asset, progress func(done, total int64)) (string, io.Closer, error) {
 	want, found := strings.CutPrefix(file.Digest, "sha256:")
 	if !found || len(want) != 2*sha256.Size {
 		return "", nil, errors.New("GitHub gave no fingerprint to check the download against")
@@ -178,7 +194,15 @@ func (s Source) Download(ctx context.Context, file Asset) (string, io.Closer, er
 	if err != nil {
 		return "", nil, err
 	}
-	_, err = io.Copy(target, io.LimitReader(response.Body, downloadLimit))
+	body := io.Reader(io.LimitReader(response.Body, downloadLimit))
+	if progress != nil {
+		total := file.Size // 0 or less if neither knows
+		if total <= 0 {
+			total = response.ContentLength
+		}
+		body = &counted{from: body, total: total, report: progress}
+	}
+	_, err = io.Copy(target, body)
 	if closed := target.Close(); err == nil {
 		err = closed
 	}
