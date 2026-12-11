@@ -12,7 +12,7 @@
 
 ![Recli with three labelled panes in green, amber and white over a photograph of a starry night, with the CRT screen effect](docs/screenshots/main.png)
 
-![The Shooting typing effect: each key fires a shot at the cursor, with sparks and spent casings](docs/screenshots/shooting.gif)
+<img src="docs/screenshots/shooting.gif" width="100%" alt="The Shooting typing effect: each key fires a shot at the cursor, with sparks and spent casings">
 
 ## Features
 
@@ -147,6 +147,10 @@ Raise `productVersion` in `wails.json`, commit and push to `main`, then push a t
 Releases built this way carry a signed record of the commit and workflow that made them. To check a download:
 
     gh attestation verify recli.exe --repo alternat0r/recli
+
+## Privacy
+
+Recli collects no data about you; what it keeps stays on your computer, and it goes online only for updates. See the [Privacy Policy](PRIVACY.md).
 
 ## Licence & Credit
 
