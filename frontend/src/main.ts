@@ -651,6 +651,7 @@ function paletteCommands(): Command[] {
     }
     add(`Retro effect: turn ${effect ? 'off' : 'on'}`, toggleEffect);
     add(`CRT screen: turn ${settings.crt ? 'off' : 'on'}`, toggleCRT);
+    if (!admin && settings.aiEnabled) add(`Ask ${settings.aiName}`, () => pane.askAI());
     if (!admin) add('Open an administrator window', () => StartAsAdministrator(pane.shell).catch(report));
     if (newer) add(`Install Recli ${newer.version}`, () => installUpdate().catch(report));
     add('Show the tutorial', showTutorial);

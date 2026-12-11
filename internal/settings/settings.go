@@ -58,6 +58,14 @@ type Settings struct {
 	StatusUptime  bool   `json:"statusUptime"`
 	StatusFolder  bool   `json:"statusFolder"`
 	StatusVersion bool   `json:"statusVersion"` // of Recli
+	// AIEnabled answers questions asked at a prompt as "@name …", where name is
+	// AIName. AIScreen lets the end of the terminal's text go with them. The
+	// server's key is not here: see keyFor in package app.
+	AIEnabled bool   `json:"aiEnabled"`
+	AIName    string `json:"aiName"` // 1 to 10 letters
+	AIURL     string `json:"aiURL"`  // of an OpenAI-style API, ending in /v1
+	AIModel   string `json:"aiModel"`
+	AIScreen  bool   `json:"aiScreen"`
 	// TutorialSeen is set once the tour for new users has been closed.
 	TutorialSeen bool `json:"tutorialSeen"`
 	// Wallpaper puts a picture behind the panes: "none", the "desktop" one, or
@@ -115,6 +123,8 @@ func Default() Settings {
 		RestoreSession: true,
 		Banner:         true,
 		OutputEffect:   "off",
+
+		AIName: "ai",
 
 		StatusBar:    "off",
 		StatusAlign:  "center",
@@ -198,6 +208,8 @@ func Path() (string, error) {
 	return filepath.Join(dir, "settings.json"), nil
 }
 
+var aiName = regexp.MustCompile(`^[A-Za-z]{1,10}$`)
+
 var hexColour = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
 // Load reads the file, creating it with the defaults if it does not exist.
@@ -275,6 +287,10 @@ func Parse(data []byte) (Settings, error) {
 	choice("cursorStyle", &s.CursorStyle, d.CursorStyle, "block", "bar", "underline")
 	choice("bell", &s.Bell, d.Bell, "none", "visual", "sound", "both")
 	choice("closeOnExit", &s.CloseOnExit, d.CloseOnExit, "ask", "close", "keep")
+	if !aiName.MatchString(s.AIName) {
+		problems = append(problems, "aiName must be 1 to 10 letters, a to z")
+		s.AIName = d.AIName
+	}
 	number := func(name string, value *int, fallback, low, high int) {
 		if *value < low || *value > high {
 			problems = append(problems, fmt.Sprintf("%s must be from %d to %d", name, low, high))

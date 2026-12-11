@@ -14,7 +14,8 @@ import (
 )
 
 // A backup is the settings, the banner among them, and the saved layouts, in one
-// file to take to another computer. The close password is left out.
+// file to take to another computer. The close password and the AI server, with
+// its key, are left out.
 type backup struct {
 	Recli    int             `json:"recli"` // the version of this format
 	Settings json.RawMessage `json:"settings"`
@@ -68,10 +69,19 @@ func (a *App) ImportSettings() (*Imported, error) {
 	if err != nil {
 		return nil, err
 	}
-	return readBackup(data)
+	read, err := readBackup(data)
+	if err != nil {
+		return nil, err
+	}
+	// This computer keeps the AI settings it has.
+	here := a.readSettings().Settings
+	read.Settings.AIEnabled, read.Settings.AIScreen = here.AIEnabled, here.AIScreen
+	read.Settings.AIURL, read.Settings.AIModel = here.AIURL, here.AIModel
+	return read, nil
 }
 
 func makeBackup(current settings.Settings, layouts string) ([]byte, error) {
+	current.AIEnabled, current.AIScreen, current.AIURL, current.AIModel = false, false, "", ""
 	data, err := json.Marshal(current)
 	if err != nil {
 		return nil, err
@@ -96,6 +106,8 @@ func readBackup(data []byte) (*Imported, error) {
 	if problem != nil {
 		read.Problem = problem.Error()
 	}
+	// Where questions are sent is chosen on this computer, never by a file.
+	read.Settings.AIEnabled, read.Settings.AIScreen, read.Settings.AIURL, read.Settings.AIModel = false, false, "", ""
 	if links.Remote(read.Settings.StartFolder) {
 		read.Settings.StartFolder = ""
 	}

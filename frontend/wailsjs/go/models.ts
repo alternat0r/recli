@@ -1,3 +1,22 @@
+export namespace ai {
+	
+	export class Message {
+	    role: string;
+	    content: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Message(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.role = source["role"];
+	        this.content = source["content"];
+	    }
+	}
+
+}
+
 export namespace app {
 	
 	export class Command {
@@ -200,6 +219,11 @@ export namespace settings {
 	    statusUptime: boolean;
 	    statusFolder: boolean;
 	    statusVersion: boolean;
+	    aiEnabled: boolean;
+	    aiName: string;
+	    aiURL: string;
+	    aiModel: string;
+	    aiScreen: boolean;
 	    tutorialSeen: boolean;
 	    wallpaper: string;
 	    wallpaperFile: string;
@@ -271,6 +295,11 @@ export namespace settings {
 	        this.statusUptime = source["statusUptime"];
 	        this.statusFolder = source["statusFolder"];
 	        this.statusVersion = source["statusVersion"];
+	        this.aiEnabled = source["aiEnabled"];
+	        this.aiName = source["aiName"];
+	        this.aiURL = source["aiURL"];
+	        this.aiModel = source["aiModel"];
+	        this.aiScreen = source["aiScreen"];
 	        this.tutorialSeen = source["tutorialSeen"];
 	        this.wallpaper = source["wallpaper"];
 	        this.wallpaperFile = source["wallpaperFile"];

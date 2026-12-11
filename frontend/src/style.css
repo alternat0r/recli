@@ -396,6 +396,7 @@ body {
 input,
 textarea,
 .history .content,
+.assistant .talk,
 #notice {
     user-select: text;
 }
@@ -652,6 +653,90 @@ input:disabled {
 }
 
 /* The label panel, over one pane. */
+.assistant {
+    --line: color-mix(in srgb, var(--phosphor) 55%, var(--screen));
+    --wash: color-mix(in srgb, var(--phosphor) 14%, var(--screen));
+    position: absolute;
+    inset: auto 6px 6px;
+    z-index: 23;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 60%;
+    padding: 8px 10px;
+    box-sizing: border-box;
+    background: var(--screen);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    color: var(--phosphor);
+    font: 13px "Segoe UI", sans-serif;
+}
+
+.assistant .head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.assistant .head .hint {
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.assistant .who,
+.assistant .question {
+    font-weight: 600;
+}
+
+.assistant .talk {
+    overflow: auto;
+    min-height: 0;
+}
+
+.assistant p {
+    margin: 4px 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.assistant .hint {
+    font-size: 12px;
+    opacity: 0.7;
+}
+
+.assistant .code {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 4px 0;
+    padding: 6px 8px;
+    background: var(--wash);
+    border-radius: 4px;
+}
+
+.assistant pre {
+    flex: 1;
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: 13px "Cascadia Mono", Consolas, monospace;
+}
+
+.assistant button {
+    background: var(--screen);
+    color: var(--phosphor);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.assistant .field {
+    flex: none;
+}
+
 .panel {
     position: absolute;
     inset: 28px 0 0;

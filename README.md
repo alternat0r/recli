@@ -22,6 +22,12 @@
 - Up to three labels a pane, which you can drag left and right, each with its own font, background and blinking.
 - Move a pane to its own window and merge it back, with its shell still running.
 
+**AI (off until you turn it on)**
+- Type `@ai` and a question at a prompt; the answer appears at the foot of the pane, with commands you can copy. It cannot run anything.
+- Name it as you like, up to 10 letters, such as `@jarvis`.
+- Bring your own server: any OpenAI-style address, with a model and API key, set under **Settings → AI**. The key is encrypted by Windows.
+- Allow **Send screen text** and it can explain the error in front of you.
+
 **Look**
 - Green, amber, white or any colour, with an optional retro glow and CRT screen.
 - Five Windows Terminal colour schemes.
@@ -150,7 +156,7 @@ Releases built this way carry a signed record of the commit and workflow that ma
 
 ## Privacy
 
-Recli collects no data about you; what it keeps stays on your computer, and it goes online only for updates. See the [Privacy Policy](PRIVACY.md).
+Recli collects no data about you; what it keeps stays on your computer. It goes online for updates and, if you turn it on, to ask the AI server you choose. See the [Privacy Policy](PRIVACY.md).
 
 ## Licence & Credit
 

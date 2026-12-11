@@ -10,6 +10,8 @@ import {Gunner} from './shoot';
 import {StatusBar} from './status';
 import {isCharacter} from './statusText';
 import {readReport} from './report';
+import {aiPanel} from './aiPanel';
+import {instructions, invocation, recent} from './assistant';
 import {pieces} from './paths';
 import {remember, rest, typedOn} from './suggest';
 import {FitAddon} from '@xterm/addon-fit';
@@ -135,6 +137,7 @@ export class Pane {
     // A Command Prompt line that has been entered and not yet finished.
     private entered?: {command: string; at: number};
     private panel?: ReturnType<typeof labelPanel>;
+    private assistant?: ReturnType<typeof aiPanel>;
     private readonly events: PaneEvents;
     private readonly labelBar = document.createElement('div');
     private readonly header = make('header');
@@ -316,6 +319,10 @@ export class Pane {
             if (!isReply(data)) this.used = true;
             this.animator.typed(data);
             this.unseen = true;
+            if (data === '\r' && this.mayBeForAI()) {
+                this.enterForAI();
+                return;
+            }
             if (data === '\r' && this.shell === 'cmd' && this.running) this.noteEntered();
             const session = this.session;
             this.send(() => Write(session, data));
@@ -425,6 +432,7 @@ export class Pane {
     focus() {
         if (this.prompt) this.prompt.button.focus();
         else if (this.panel) this.panel.focus();
+        else if (this.assistant) this.assistant.focus();
         else this.terminal.focus();
     }
 
@@ -750,6 +758,73 @@ export class Pane {
         this.send(() => RecordCommand(session, record));
     }
 
+    // A line that starts with the AI's name is not the shell's to run. Only one
+    // at a shell's own prompt is read, so programs in the shell get theirs.
+    private mayBeForAI() {
+        return this.running && this.settings.aiEnabled &&
+            typedOn(this.shell, this.terminal.buffer.active).startsWith('@');
+    }
+
+    // enterForAI holds Enter back until the screen shows all that was typed, and
+    // then gives the line to the AI or, if it is not for it, to the shell.
+    private enterForAI() {
+        const session = this.session;
+        this.send(async () => {
+            await new Promise(done => setTimeout(done, 150));
+            if (session !== this.session) return;
+            const question = invocation(this.settings.aiName, typedOn(this.shell, this.terminal.buffer.active));
+            // The key that empties the line: Ctrl+U for Bash, Escape for the rest.
+            const key = question === undefined ? '\r' : this.shell === 'gitbash' || this.shell === 'wsl' ? '\x15' : '\x1b';
+            if (question === undefined && this.shell === 'cmd') this.noteEntered();
+            await Write(session, key);
+            this.events.input(key);
+            if (question !== undefined) this.askAI(question);
+        });
+    }
+
+    // askAI opens the AI's panel, and asks it the question if there is one.
+    askAI(question = '') {
+        if (this.prompt || this.panel) return;
+        if (!this.assistant) {
+            this.assistant = aiPanel({
+                name: this.settings.aiName,
+                context: () => this.aiContext(),
+                close: () => {
+                    this.assistant = undefined;
+                    this.focus();
+                },
+            });
+            this.element.append(this.assistant.element);
+        }
+        this.assistant.focus();
+        if (question) this.assistant.send(question).catch(console.error);
+    }
+
+    // aiContext is what goes with a question: the end of the terminal's text only
+    // if the user has allowed that.
+    private aiContext() {
+        const name = this.settings.aiName;
+        if (!this.settings.aiScreen) {
+            return {
+                instructions: instructions(name, shellNames[this.shell]),
+                note: 'Sent your words only. To let it see errors, turn on Settings → AI → Send screen text.',
+            };
+        }
+        const buffer = this.terminal.buffer.active;
+        const lines: string[] = [];
+        for (let row = 0; row < buffer.length; row++) {
+            const line = buffer.getLine(row);
+            const text = line?.translateToString(false) ?? '';
+            if (line?.isWrapped && lines.length) lines[lines.length - 1] += text;
+            else lines.push(text);
+        }
+        const text = recent(lines);
+        return {
+            instructions: instructions(name, shellNames[this.shell], {folder: this.folder, text}),
+            note: `Sent with the folder and the last ${text ? text.split('\n').length : 0} lines of this terminal.`,
+        };
+    }
+
     // shoot fires at the cursor, if the typing effect asks for it.
     private shoot(key: string) {
         if (this.settings.typingEffect !== 'shooting') return;
@@ -852,6 +927,7 @@ export class Pane {
 
     dispose() {
         this.prompt?.dismiss();
+        this.assistant?.close();
         closePopover();
         this.stop();
         clearTimeout(this.restart);

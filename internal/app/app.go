@@ -43,6 +43,8 @@ type App struct {
 	randomBanner atomic.Bool
 	toTray       atomic.Bool // minimising hides the window by the clock
 
+	asking sync.Map // the answers awaited from the AI: id to context.CancelFunc
+
 	sampler sysinfo.Sampler // for the status bar
 	counter counter         // for the statistics
 

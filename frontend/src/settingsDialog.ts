@@ -5,14 +5,14 @@ import {format} from './keys';
 import {editPassword} from './password';
 import {presets, schemes, swatch} from './theme';
 import {button, closePopover, colorField, make, selectField, textField} from './ui';
-import {AutoStart, ChooseFolder, ChooseImage, HasClosePassword, InExplorer, SetAutoStart, SetInExplorer} from '../wailsjs/go/app/App';
+import {AIModels, HasAIKey, SaveAIKey, AutoStart, ChooseFolder, ChooseImage, HasClosePassword, InExplorer, SetAutoStart, SetInExplorer} from '../wailsjs/go/app/App';
 import type {settings} from '../wailsjs/go/models';
 import {statistics, type Totals} from './statusText';
 
 type Settings = settings.Settings;
 type Key<T> = {[K in keyof Settings]: Settings[K] extends T ? K : never}[keyof Settings];
 
-const sections = ['Startup', 'Interaction', 'Appearance', 'Terminal', 'Status bar', 'Statistics', 'Keys'] as const;
+const sections = ['Startup', 'Interaction', 'Appearance', 'Terminal', 'Status bar', 'AI', 'Statistics', 'Keys'] as const;
 
 const terminalFonts = ['VT323', 'Cascadia Mono', 'Cascadia Code', 'Consolas', 'Courier New', 'Lucida Console'];
 
@@ -211,7 +211,88 @@ export function settingsDialog(options: {
         show();
     };
 
+    const said = (error: unknown) => message.textContent = String(error).replace(/^Error: /, '');
+    let models: string[] = []; // what the server last listed
+    const aiRows = () => {
+        toggle('Use AI', 'aiEnabled');
+        const hint = make('p', 'hint');
+        const explain = () => hint.textContent =
+            `At a prompt, type @${draft.aiName || 'ai'} and your question. 1 to 10 letters.`;
+        const name = make('input');
+        Object.assign(name, {type: 'text', value: draft.aiName, maxLength: 10, spellcheck: false, ariaLabel: 'AI name'});
+        name.addEventListener('input', () => {
+            name.value = name.value.replace(/[^A-Za-z]/g, '');
+            draft.aiName = name.value;
+            explain();
+        });
+        row('Name', textField(name, 'tag'));
+        explain();
+        content.append(hint);
+
+        const address = make('input');
+        Object.assign(address, {type: 'text', value: draft.aiURL, placeholder: 'https://example.com/v1', spellcheck: false, ariaLabel: 'Server address'});
+        address.addEventListener('input', () => draft.aiURL = address.value.trim());
+        row('Server address', textField(address, 'tag'));
+
+        // The key is saved as soon as it is entered, encrypted, and never shown again.
+        const key = make('input');
+        Object.assign(key, {type: 'password', autocomplete: 'off', ariaLabel: 'API key'});
+        const keep = button('plain', 'Save key');
+        const forget = button('plain', 'Remove');
+        const show = async () => {
+            const has = await HasAIKey(draft.aiURL);
+            key.placeholder = has ? 'Saved' : 'None for this address';
+            forget.hidden = !has;
+        };
+        const store = async (value: string, done: string) => {
+            try {
+                await SaveAIKey(draft.aiURL, value);
+                key.value = '';
+                message.textContent = done;
+                await show();
+            } catch (error) {
+                said(error);
+            }
+        };
+        keep.addEventListener('click', () => key.value.trim() && store(key.value, 'Key saved.'));
+        forget.addEventListener('click', () => store('', 'Key removed.'));
+        address.addEventListener('change', () => show().catch(said));
+        row('API key', textField(key, 'lock'), keep, forget);
+        forget.hidden = true;
+        show().catch(said);
+
+        const list = button('plain', 'List models');
+        list.addEventListener('click', async () => {
+            list.disabled = true;
+            message.textContent = 'Asking the server…';
+            try {
+                models = await AIModels(draft.aiURL) ?? [];
+                message.textContent = models.length ? `${models.length} models. Choose one.` : 'The server listed no models.';
+                if (current === 'AI') render();
+            } catch (error) {
+                said(error);
+            } finally {
+                list.disabled = false;
+            }
+        });
+        if (models.length) {
+            const choices = models.includes(draft.aiModel) ? models : [draft.aiModel, ...models];
+            row('Model', selectField(choices.map(value => ({value, label: value || 'Choose…'})), draft.aiModel,
+                value => draft.aiModel = value).element, list);
+        } else {
+            const model = make('input');
+            Object.assign(model, {type: 'text', value: draft.aiModel, spellcheck: false, ariaLabel: 'Model'});
+            model.addEventListener('input', () => draft.aiModel = model.value.trim());
+            row('Model', textField(model, 'tag'), list);
+        }
+        toggle('Send screen text', 'aiScreen');
+        content.append(make('p', 'hint', 'Questions go to the server above. With Send screen text on, so do the folder ' +
+            'and the last lines of the terminal; what looks like a password or key is hidden, but not all can be found. ' +
+            'The AI cannot run anything, and is off in administrator windows.'));
+    };
+
     const pages: Record<typeof sections[number], () => void> = {
+        AI: aiRows,
         Startup() {
             choose('Shell at start', 'shell', host.shells.map((name): [string, string] => [name, shellNames[name]]));
             const browse = button('plain', 'Browse…');
@@ -386,6 +467,7 @@ export function settingsDialog(options: {
     // store saves what is on the screen and puts it to work.
     const store = async () => {
         applyNow.disabled = save.disabled = true;
+        draft.aiName ||= 'ai';
         try {
             // A copy, so that later changes here wait to be applied too.
             await options.save(structuredClone(draft));
