@@ -8,6 +8,7 @@ import (
 
 	"recli/internal/datadir"
 	"recli/internal/desktop"
+	"recli/internal/pty"
 	"recli/internal/settings"
 	"recli/internal/setup"
 	"recli/internal/update"
@@ -37,6 +38,7 @@ func Run(files Files) error {
 
 	title := "Recli"
 	platform := &windows.Options{}
+	pty.Use(pseudoConsole())
 	if isAdmin() {
 		title = "Recli (Administrator)"
 		// Not beside a portable copy, where any program could get at it.

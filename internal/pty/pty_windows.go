@@ -1,4 +1,5 @@
-// Package pty runs a program inside a Windows pseudo console (ConPTY).
+// Package pty runs a program inside a Windows pseudo console (ConPTY): the one
+// Recli brings, or else the one in Windows.
 package pty
 
 import (
@@ -9,7 +10,19 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"recli/internal/conpty"
 )
+
+// bundled is the pseudo console to use in place of Windows', if there is one.
+var bundled *conpty.API
+
+// Use chooses the pseudo console for programs started from now on. Call it
+// before the first.
+func Use(api *conpty.API) { bundled = api }
+
+// Bundled says whether Recli's own is in use.
+func Bundled() bool { return bundled != nil }
 
 // PTY is one running program and its pseudo console.
 type PTY struct {
@@ -18,6 +31,7 @@ type PTY struct {
 
 	mu      sync.Mutex
 	console windows.Handle
+	own     *conpty.API // nil for Windows' pseudo console
 	closed  bool
 }
 
@@ -45,8 +59,14 @@ func Start(path, dir string, cols, rows int, env []string, args ...string) (*PTY
 	p := &PTY{
 		in:  os.NewFile(uintptr(inWrite), "pty-in"),
 		out: os.NewFile(uintptr(outRead), "pty-out"),
+		own: bundled,
 	}
-	if err := windows.CreatePseudoConsole(size, inRead, outWrite, 0, &p.console); err != nil {
+	if p.own != nil {
+		err = p.own.Create(size, inRead, outWrite, &p.console)
+	} else {
+		err = windows.CreatePseudoConsole(size, inRead, outWrite, 0, &p.console)
+	}
+	if err != nil {
 		p.in.Close()
 		p.out.Close()
 		return nil, fmt.Errorf("create pseudo console: %w", err)
@@ -149,6 +169,9 @@ func (p *PTY) Resize(cols, rows int) error {
 	if p.closed {
 		return nil
 	}
+	if p.own != nil {
+		return p.own.Resize(p.console, size)
+	}
 	return windows.ResizePseudoConsole(p.console, size)
 }
 
@@ -166,6 +189,10 @@ func (p *PTY) closeConsole() {
 		return
 	}
 	p.closed = true
+	if p.own != nil {
+		p.own.Close(p.console)
+		return
+	}
 	windows.ClosePseudoConsole(p.console)
 }
 

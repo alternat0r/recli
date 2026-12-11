@@ -6,6 +6,7 @@ import (
 	"golang.org/x/sys/windows"
 
 	"recli/internal/desktop"
+	"recli/internal/pty"
 	"recli/internal/settings"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -30,6 +31,11 @@ func (a *App) Preferences() Preferences {
 	p.Admin, p.StartShell, p.OpenFolder = isAdmin(), a.startShell, a.openFolder
 	p.Home, _ = os.UserHomeDir()
 	p.WindowsBuild = windows.RtlGetVersion().BuildNumber
+	// Recli's own pseudo console behaves as a recent Windows' does, which tells
+	// the terminal to rearrange its lines when the size changes.
+	if pty.Bundled() {
+		p.WindowsBuild = max(p.WindowsBuild, 22000)
+	}
 	return p
 }
 

@@ -190,6 +190,13 @@ func Uninstall(running string) (finish func() error, err error) {
 	if data, err := os.UserConfigDir(); err == nil {
 		os.RemoveAll(filepath.Join(data, exeName))
 	}
+	// Copies of the console component unpacked for runs that were not installed.
+	if local, err := os.UserCacheDir(); err == nil {
+		left, _ := filepath.Glob(filepath.Join(local, "Recli", "conpty-*"))
+		for _, path := range left {
+			os.RemoveAll(path)
+		}
+	}
 	if !removeFiles(dir, running) {
 		return func() error { return nil }, nil
 	}

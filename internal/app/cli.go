@@ -11,6 +11,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
+	"recli/internal/conpty"
 	"recli/internal/datadir"
 	"recli/internal/setup"
 )
@@ -23,7 +24,7 @@ const usage = `Recli %s
   recli --uninstall      remove it; settings and history are kept
   recli --portable       keep settings beside the program, from now on
   recli --version        say which version this is
-  recli --licences       print the licence of the built-in font
+  recli --licences       print the licences of what is built in
 
 Add --quiet to --install or --uninstall to be asked nothing.`
 
@@ -86,7 +87,7 @@ func HandleArguments(files Files, args []string) (handled bool, code int) {
 	case "help":
 		print(fmt.Sprintf(usage, version()))
 	case "licences":
-		print(string(files.Licence))
+		print(string(files.Licence) + "\n\nMicrosoft's console component (ConPTY):\n\n" + string(conpty.Licence))
 	default:
 		return true, c.change(exe, files)
 	}

@@ -102,6 +102,7 @@ All but the last can be changed under **Settings → Keys**.
 ## Good to know
 
 - Settings are behind the gear in the title bar and kept in `%APPDATA%\Recli\settings.json`.
+- Recli uses its own copy of Microsoft's newer console component, so lines stay whole when a window changes size. An administrator window of a copy that is not installed uses the one in Windows instead.
 - History is plain text in `%APPDATA%\Recli\history.jsonl`. Start a command with a space to leave it out, and do not type passwords into commands.
 - The close password stops accidents and passers-by, not a determined person. If you forget it, delete the `closePassword` line from the settings file.
 - Administrator windows keep their saved layout apart, where only administrators can change it.
@@ -122,6 +123,7 @@ You need [Go](https://go.dev/dl/), [Node.js](https://nodejs.org/) and Wails (`go
 |---|---|
 | `main.go` | The entry point, which builds in the page and the font |
 | `internal/app/` | The window, its shells and everything the page can ask for |
+| `internal/conpty/` | Microsoft's console component, built into the program |
 | `internal/` (the rest) | Shells, settings, history, banner, updates and Windows integration |
 | `frontend/` | The interface (TypeScript and xterm.js) and its tests |
 | `build/` | Icon and Windows details |
@@ -137,5 +139,5 @@ Copies of Recli then offer the update, and the `irm` line installs it. Drafts an
 
 ## Licence & Credit
 
-[Apache 2.0](LICENSE). The VT323 font is under the [SIL Open Font License](frontend/src/assets/VT323-OFL.txt).
+[Apache 2.0](LICENSE). The VT323 font is under the [SIL Open Font License](frontend/src/assets/VT323-OFL.txt). Recli carries Microsoft's [console component (ConPTY)](https://github.com/microsoft/terminal), under the [MIT License](internal/conpty/files/LICENSE).
 Wallpaper: <a href="https://commons.wikimedia.org/wiki/File:Milky_Way_over_Brofjorden_as_seen_from_Sandvik_5.jpg">Milky Way over Brofjorden</a> by W.carter, CC0.

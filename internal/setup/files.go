@@ -10,6 +10,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"recli/internal/conpty"
 )
 
 const (
@@ -86,6 +88,9 @@ func writeFiles(dir, source string, licence []byte) error {
 	}
 	RemoveOld(target)
 	os.Remove(filepath.Join(dir, oldUninstaller))
+	if err := conpty.Write(dir); err != nil {
+		return fmt.Errorf("the console component could not be copied: %w", err)
+	}
 	return os.WriteFile(filepath.Join(dir, licenceName), licence, 0o644)
 }
 
@@ -97,6 +102,11 @@ func removeFiles(dir, running string) (later bool) {
 	RemoveOld(target)
 	os.Remove(filepath.Join(dir, oldUninstaller))
 	os.Remove(filepath.Join(dir, licenceName))
+	for _, name := range conpty.Names() {
+		path := filepath.Join(dir, name)
+		RemoveOld(path)
+		os.Remove(path)
+	}
 	later = Same(target, running)
 	if !later {
 		os.Remove(target)

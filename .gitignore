@@ -35,3 +35,6 @@ desktop.ini
 *.tmp
 *.bak
 *.bundle
+
+# Microsoft's console component, built into Recli (see internal/conpty).
+!/internal/conpty/files/*
