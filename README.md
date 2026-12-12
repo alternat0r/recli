@@ -151,10 +151,7 @@ You need [Go](https://go.dev/dl/), [Node.js](https://nodejs.org/) and Wails (`go
 
 ## Release
 
-Raise `productVersion` in `wails.json`, commit and push to `main`, then push a tag of `v` plus that version:
-
-    git tag v1.2.3
-    git push origin v1.2.3
+Run `release.bat` on `main` with no changes waiting to be committed. It raises the last number of `productVersion` in `wails.json` (`0.39.0` becomes `0.39.1`), commits and pushes that, then pushes the tag of `v` plus that version. Run `release.bat check` to build and test without releasing.
 
 [GitHub then builds, tests and publishes it](.github/workflows/release.yml) as `recli.exe`, the file that `release.bat` and `build.bat` make. Copies of Recli then offer the update, and the `irm` line installs it. Drafts and pre-releases are ignored, and the repository must be public.
 
