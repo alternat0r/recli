@@ -92,6 +92,7 @@ export function settingsDialog(options: {
 
     const close = () => {
         closePopover();
+        document.removeEventListener('keydown', keys, true);
         overlay.remove();
         options.closed();
     };
@@ -529,8 +530,16 @@ export function settingsDialog(options: {
     save.addEventListener('click', async () => {
         if (await store()) close();
     });
-    overlay.addEventListener('keydown', event => {
+    // The whole window listens, so Escape works with the keyboard anywhere:
+    // a click can leave the focus outside the box.
+    function keys(event: KeyboardEvent) {
+        const target = event.target as Element | null;
         if (event.key === 'Escape') {
+            // An open list closes first, and a key button takes Escape itself.
+            if (document.querySelector('.popover') || target?.closest('.key.recording')) return;
+            // A password box on top of this screen closes only itself.
+            const boxes = document.querySelectorAll('.settings');
+            if (boxes[boxes.length - 1] !== overlay) return;
             event.preventDefault();
             close();
         } else if (event.key === 'Tab') {
@@ -540,7 +549,8 @@ export function settingsDialog(options: {
             event.preventDefault();
             all[(next + all.length) % all.length].focus();
         }
-    });
+    }
+    document.addEventListener('keydown', keys, true);
 
     render();
     document.body.append(overlay);

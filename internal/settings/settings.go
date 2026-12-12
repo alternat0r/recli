@@ -126,14 +126,18 @@ func Default() Settings {
 
 		AIName: "ai",
 
-		StatusBar:    "off",
-		StatusAlign:  "center",
-		StatusClock:  true,
-		StatusHours:  "24",
-		StatusCPU:    true,
-		StatusGPU:    true,
-		StatusMemory: true,
-		StatusTyped:  true,
+		StatusBar:     "window",
+		StatusAlign:   "center",
+		StatusClock:   true,
+		StatusHours:   "24",
+		StatusSeconds: true,
+		StatusDate:    true,
+		StatusCPU:     true,
+		StatusGPU:     true,
+		StatusMemory:  true,
+		StatusTyped:   true,
+		StatusUptime:  true,
+		StatusVersion: true,
 
 		Wallpaper:        "none",
 		WallpaperOpacity: 25,
@@ -143,6 +147,7 @@ func Default() Settings {
 
 		CheckUpdates: true,
 		Suggestions:  true,
+		ColorOutput:  true,
 
 		LaunchMode: "windowed",
 		WindowSize: "normal",
@@ -171,6 +176,7 @@ func Default() Settings {
 		FontSize: 16,
 		Colour:   "green",
 		Effect:   true,
+		CRT:      true,
 		Keys: map[string]string{
 			"splitRight": "Alt+Shift+Plus",
 			"splitDown":  "Alt+Shift+Minus",

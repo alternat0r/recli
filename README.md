@@ -10,7 +10,7 @@
 
 **Reincarnate Command Line Interface**: a retro-looking Windows terminal with split panes, for PowerShell and Command Prompt.
 
-![Recli with three labelled panes in green, amber and white over a photograph of a starry night, with the CRT screen effect](docs/screenshots/main.png)
+![Recli with three labelled panes in green, amber and white over a photograph of a lake at dusk, with the CRT screen effect and the status bar along the bottom](docs/screenshots/main.png)
 
 <img src="docs/screenshots/shooting.gif" width="100%" alt="The Shooting typing effect: each key fires a shot at the cursor, with sparks and spent casings">
 
@@ -154,7 +154,7 @@ Raise `productVersion` in `wails.json`, commit and push to `main`, then push a t
     git tag v1.2.3
     git push origin v1.2.3
 
-[GitHub then builds, tests and publishes it](.github/workflows/release.yml), under both `recli.exe` and `recli-amd64-installer.exe` (how version 0.34.0 and earlier find an update). Copies of Recli then offer the update, and the `irm` line installs it. Drafts and pre-releases are ignored, and the repository must be public.
+[GitHub then builds, tests and publishes it](.github/workflows/release.yml) as `recli.exe`, the file that `release.bat` and `build.bat` make. Copies of Recli then offer the update, and the `irm` line installs it. Drafts and pre-releases are ignored, and the repository must be public.
 
 Releases built this way carry a signed record of the commit and workflow that made them. To check a download:
 

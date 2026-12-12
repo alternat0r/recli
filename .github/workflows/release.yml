@@ -45,11 +45,9 @@ jobs:
       - run: go test ./...
       - run: npm test --prefix frontend
 
-      # The second name is how version 0.34.0 and earlier find an update.
-      - run: Copy-Item build/bin/recli.exe build/bin/recli-amd64-installer.exe
       - uses: actions/attest-build-provenance@v4
         with:
-          subject-path: build/bin/recli*.exe
+          subject-path: build/bin/recli.exe
 
       - name: Publish
         shell: bash
@@ -57,5 +55,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: >
           gh release create "$GITHUB_REF_NAME"
-          build/bin/recli.exe build/bin/recli-amd64-installer.exe
+          build/bin/recli.exe
           --title "Recli ${GITHUB_REF_NAME#v}" --generate-notes --latest --verify-tag
