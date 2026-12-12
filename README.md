@@ -21,7 +21,7 @@
 **Panes**
 - Split right or down as often as you like, drag to resize, zoom one to fill the window. Recli asks before a split that would leave little room to type.
 - Each pane has its own shell (PowerShell or Command Prompt) and colour.
-- Up to three labels a pane, which you can drag left and right, each with its own font, background and blinking.
+- Up to three labels a pane, which you can drag left and right, each with its own font, background and animation: blink, marquee, pulse or flicker, at a speed you set.
 - Move a pane to its own window and merge it back, with its shell still running.
 
 **AI (off until you turn it on)**
@@ -169,4 +169,4 @@ Recli collects no data about you; what it keeps stays on your computer. It goes 
 ## Licence & Credit
 
 [Apache 2.0](LICENSE). The VT323 font is under the [SIL Open Font License](frontend/src/assets/VT323-OFL.txt). Recli carries Microsoft's [console component (ConPTY)](https://github.com/microsoft/terminal), under the [MIT License](internal/conpty/files/LICENSE).
-Wallpaper: <a href="https://commons.wikimedia.org/wiki/File:Milky_Way_over_Brofjorden_as_seen_from_Sandvik_5.jpg">Milky Way over Brofjorden</a> by W.carter, CC0.
+

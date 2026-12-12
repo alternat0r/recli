@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {MAX_SPEED, plainLabel, textOn} from '../src/labelStyle.ts';
+import {cycleSeconds, MAX_SPEED, plainLabel, textOn} from '../src/labelStyle.ts';
 
 test('label text stays readable on any background', () => {
     assert.equal(textOn('#ffffff'), '#000000');
@@ -9,8 +9,14 @@ test('label text stays readable on any background', () => {
     assert.equal(textOn('#0000cc'), '#ffffff');
 });
 
-test('a new label is plain, and blinking is limited', () => {
-    assert.equal(plainLabel().blink, false);
+test('a new label is still, and flashing is limited', () => {
+    assert.equal(plainLabel().animation, 'none');
     assert.equal(plainLabel().background, '');
     assert.ok(MAX_SPEED <= 3);
+});
+
+test('a marquee takes longer than a flash', () => {
+    assert.equal(cycleSeconds('blink', 1), 1);
+    assert.equal(cycleSeconds('blink', 2), 0.5);
+    assert.equal(cycleSeconds('marquee', 1), 4);
 });

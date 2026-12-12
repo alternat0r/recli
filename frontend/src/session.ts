@@ -2,7 +2,7 @@
 // What is read back comes from a file, so nothing in it is taken on trust.
 
 import {isHex} from './color.ts';
-import {emptyLabels, fonts, MAX_LENGTH, MAX_SPEED, MIN_SPEED, plainLabel, type Label, type Position} from './labelStyle.ts';
+import {animations, emptyLabels, fonts, MAX_LENGTH, MAX_SPEED, MIN_SPEED, plainLabel, type Label, type Position} from './labelStyle.ts';
 import type {Node} from './layout.ts';
 
 const MAX_PANES = 16;
@@ -53,7 +53,8 @@ function label(raw: Raw, empty: Label): Label {
         position: oneOf(raw.position, positions, empty.position),
         font: oneOf(raw.font, fonts, plainLabel().font),
         background: isHex(background) ? background : '',
-        blink: raw.blink === true,
+        // Sessions saved before there were several animations have only blink.
+        animation: oneOf(raw.animation, animations, raw.blink === true ? 'blink' : 'none'),
         speed: between(raw.speed, MIN_SPEED, MAX_SPEED, 1),
         ...(typeof raw.at === 'number' ? {at: between(raw.at, 0, 1, 0)} : {}),
     };

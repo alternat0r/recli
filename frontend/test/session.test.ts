@@ -42,7 +42,13 @@ test('a session with one label, as saved before, keeps it', () => {
     const [read] = saved(parse('{"pane":{"name":"build","labelPosition":"right","style":{"blink":true}}}')!);
     assert.deepEqual(read.labels.map(l => l.text), ['build', '', '']);
     assert.equal(read.labels[0].position, 'right');
-    assert.equal(read.labels[0].blink, true);
+    assert.equal(read.labels[0].animation, 'blink');
+});
+
+test('an animation is kept, and one it does not know gives a still label', () => {
+    const [read] = saved(parse('{"pane":{"labels":[{"text":"web","animation":"marquee"},{"text":"api","animation":"spin"}]}}')!);
+    assert.equal(read.labels[0].animation, 'marquee');
+    assert.equal(read.labels[1].animation, 'none');
 });
 
 test('only a session that differs from a fresh start is offered', () => {

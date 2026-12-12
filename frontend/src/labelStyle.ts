@@ -1,10 +1,14 @@
 // How one pane's label looks. No DOM code, so it can be tested alone.
 
+// The ways a label can move. A still label has nothing to animate.
+export const animations = ['none', 'blink', 'marquee', 'pulse', 'flicker'] as const;
+export type Animation = (typeof animations)[number];
+
 export interface LabelStyle {
     font: string;
     background: string; // "#rrggbb", or "" for none
-    blink: boolean;
-    speed: number; // blinks per second
+    animation: Animation;
+    speed: number; // cycles a second: flashes, pulses or passes of the marquee
 }
 
 export const fonts = [
@@ -34,7 +38,13 @@ export function emptyLabels(first: Position): Label[] {
     return places.slice(0, MAX_LABELS).map(position => ({...plainLabel(), text: '', position}));
 }
 
-export const plainLabel = (): LabelStyle => ({font: 'VT323', background: '', blink: false, speed: 1});
+export const plainLabel = (): LabelStyle => ({font: 'VT323', background: '', animation: 'none', speed: 1});
+
+// cycleSeconds is how long one turn of the animation takes. A marquee moves a
+// whole line across the label, so it needs longer than a flash.
+export function cycleSeconds(animation: Animation, speed: number): number {
+    return animation === 'marquee' ? 4 / speed : 1 / speed;
+}
 
 // textOn picks black or white, whichever reads better on the background.
 export function textOn(background: string): string {

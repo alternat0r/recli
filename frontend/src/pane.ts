@@ -22,7 +22,7 @@ import {FindBar} from './findBar';
 import {AskAIInShell, BeginAI, StopAI, InstallShell, Shells, FindPaths, OpenPath, Close, Describe, RecordCommand, Resize, Start, Write} from '../wailsjs/go/app/App';
 import {BrowserOpenURL, ClipboardGetText, ClipboardSetText} from '../wailsjs/runtime/runtime';
 import {labelPanel, type Position} from './labelPanel';
-import {emptyLabels, MAX_LENGTH, textOn} from './labelStyle';
+import {cycleSeconds, emptyLabels, MAX_LENGTH, textOn} from './labelStyle';
 import {arrange, nearest, places, preset, snap} from './labelDrag';
 import {findLinks, pasteWarning} from './paste';
 import type {SavedPane} from './session';
@@ -1123,8 +1123,16 @@ export class Pane {
         this.labels.forEach((label, at) => {
             if (!label.text || at === renaming) return;
             shown++;
-            const {font, background, blink, speed} = label;
-            const element = make('span', 'label', label.text);
+            const {font, background, animation, speed} = label;
+            const element = make('span', 'label');
+            // A marquee scrolls its text, so the text sits in a box of its own.
+            if (animation === 'marquee') {
+                const rolling = make('span', 'rolling', label.text);
+                rolling.style.animationDuration = `${cycleSeconds(animation, speed)}s`;
+                element.append(rolling);
+            } else {
+                element.textContent = label.text;
+            }
             element.dataset.label = String(at);
             tip(element, 'Drag to move, double-click to rename, right-click to change its style');
             element.addEventListener('mousedown', event => event.preventDefault()); // the keyboard stays put
@@ -1139,10 +1147,10 @@ export class Pane {
                 background,
                 color: background && textOn(background),
                 borderColor: background,
-                animationDuration: `${1 / speed}s`,
+                animationDuration: `${cycleSeconds(animation, speed)}s`,
             });
             element.classList.toggle('filled', background !== '');
-            element.classList.toggle('blink', blink);
+            if (animation !== 'none') element.classList.add(animation);
             if (free) drawn.push({element, place: label.at ?? preset[label.position]});
             else this.slots.get(label.position)!.append(element);
         });

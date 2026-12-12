@@ -1,7 +1,7 @@
 // The panel for editing one pane's label. Every change shows at once.
 
 import {tip} from './tooltip';
-import {fonts, MAX_LENGTH, MAX_SPEED, MIN_SPEED, plainLabel, type Label, type Position} from './labelStyle';
+import {fonts, MAX_LENGTH, MAX_SPEED, MIN_SPEED, plainLabel, type Animation, type Label, type Position} from './labelStyle';
 import {button, colorField, counter, make, selectField, textField} from './ui';
 
 export type {Position};
@@ -32,10 +32,10 @@ export function labelPanel(
         return element;
     };
     const rate = make('output');
-    const speed = input('range', 'Blink speed');
+    const speed = input('range', 'Animation speed');
     Object.assign(speed, {min: String(MIN_SPEED), max: String(MAX_SPEED), step: '0.5'});
     const showSpeed = () => {
-        speed.disabled = !values.blink;
+        speed.disabled = values.animation === 'none';
         rate.textContent = `${values.speed} a second`;
     };
     const change = (update: Partial<Label>) => {
@@ -64,8 +64,15 @@ export function labelPanel(
         change({background: value});
     }, () => {});
     filled.addEventListener('change', () => change({background: filled.checked ? picked : ''}));
-    const blink = input('checkbox', 'Blink');
-    blink.addEventListener('change', () => change({blink: blink.checked}));
+    const animation = selectField(
+        [
+            {value: 'none', label: 'None'},
+            {value: 'blink', label: 'Blink'},
+            {value: 'marquee', label: 'Marquee'},
+            {value: 'pulse', label: 'Pulse'},
+            {value: 'flicker', label: 'Flicker'},
+        ],
+        values.animation, value => change({animation: value as Animation}));
     speed.addEventListener('input', () => change({speed: Number(speed.value)}));
 
     const tabs = make('div', 'tabs');
@@ -82,7 +89,7 @@ export function labelPanel(
     row('Position', position.element);
     row('Font', font.element);
     row('Background', filled, background.element);
-    row('Blink', blink);
+    row('Animation', animation.element);
     row('Speed', speed, rate);
 
     const show = () => {
@@ -92,7 +99,7 @@ export function labelPanel(
         font.set(values.font);
         filled.checked = values.background !== '';
         background.set(picked);
-        blink.checked = values.blink;
+        animation.set(values.animation);
         speed.value = String(values.speed);
         showSpeed();
     };
