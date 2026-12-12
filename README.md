@@ -11,7 +11,7 @@
 **Reincarnate Command Line Interface**: a retro-looking Windows terminal with split panes, for PowerShell and Command Prompt.
 
 <a href="https://www.youtube.com/shorts/2eg57IUZSZo">
-  <img src="https://img.youtube.com/vi/2eg57IUZSZo/maxresdefault.jpg" width="70%" alt="A short video of Recli: three labelled panes running commands over a lake wallpaper, with the CRT effect on">
+  <img src="https://img.youtube.com/vi/2eg57IUZSZo/maxresdefault.jpg" width="100%" alt="A short video of Recli: three labelled panes running commands over a lake wallpaper, with the CRT effect on">
 </a>
 
 ▶ [Watch Recli in action on YouTube](https://www.youtube.com/shorts/2eg57IUZSZo)
@@ -69,7 +69,7 @@
 - Checks GitHub for new versions and installs them when you agree.
 - Optional password to close.
 
-![The appearance settings: CRT screen, wallpaper, typing effect and more](docs/screenshots/settings.png)
+<img src="docs/screenshots/settings.png" width="100%" alt="The appearance settings: CRT screen, wallpaper, typing effect and more">
 
 ## Install
 
