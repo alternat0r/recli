@@ -49,7 +49,13 @@ export function ask(options: {
     footer.append(accept, cancel);
     const box = make('div', 'box');
     const fields = inputs.map(input => (options.plain ? textField(input, 'tag') : textField(input, 'lock', revealButton(input))));
-    box.append(make('h1', '', options.title), make('p', '', options.text), ...fields, bar, message, footer);
+    // The keys that answer the question, said in its own voice.
+    const hint = make('p', 'hint');
+    const keys = options.fields.length > 0 || options.ready
+        ? [`Enter — ${options.action}`, `Esc — ${options.refuse ?? 'Cancel'}`]
+        : [`Esc — ${options.refuse ?? 'Cancel'}`];
+    hint.textContent = keys.join('   ·   ');
+    box.append(make('h1', '', options.title), make('p', '', options.text), ...fields, bar, message, footer, hint);
     overlay.append(box);
 
     return new Promise(resolve => {
@@ -114,10 +120,10 @@ let quitting: Promise<boolean> | undefined;
 export function confirmQuit(): Promise<boolean> {
     quitting ??= HasClosePassword().then(locked => ask({
         title: 'Close Recli?',
-        text: 'Everything running in its panes will end.',
+        text: 'All panes will close. What is running in them will end.',
         action: 'Close Recli',
         fields: locked ? ['Password'] : [],
-        submit: async ([password = '']) => await Quit(password) ? '' : 'Wrong password.',
+        submit: async ([password = '']) => await Quit(password) ? '' : 'Wrong password. Try again.',
     })).finally(() => quitting = undefined);
     return quitting;
 }
@@ -129,7 +135,7 @@ let restarting: Promise<boolean> | undefined;
 export function confirmRestart(shell: string, before: () => void): Promise<boolean> {
     restarting ??= HasClosePassword().then(locked => ask({
         title: 'Restart as administrator?',
-        text: 'Everything running in this window will end. Windows will ask you to agree.',
+        text: 'This window will close and what runs in it will end. Windows will ask you to agree.',
         action: 'Restart',
         fields: locked ? ['Password'] : [],
         working: 'Waiting for Windows…',
@@ -154,7 +160,7 @@ export async function editPassword(removing: boolean): Promise<string> {
     ];
     const saved = await ask({
         title: removing ? 'Remove password' : has ? 'Change password' : 'Set password',
-        text: removing ? 'Anyone will be able to close Recli.' : 'It will be needed to close Recli.',
+        text: removing ? 'Anyone can close Recli.' : 'Recli will ask for it before it closes.',
         action: removing ? 'Remove' : 'Save password',
         fields,
         submit: async values => {

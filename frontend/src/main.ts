@@ -97,8 +97,8 @@ async function installUpdate() {
     saveSession();
     await ask({
         title: `Install Recli ${newer.version}?`,
-        text: `${plainNotes(newer.notes) ? `${plainNotes(newer.notes)}\n\n` : ''}Recli will close, ending everything in its panes, ` +
-            'and the new version will take its place.',
+        text: `${plainNotes(newer.notes) ? `${plainNotes(newer.notes)}\n\n` : ''}Recli will close and what runs in its panes will end. ` +
+            'The new version then takes its place.',
         action: 'Download and install',
         fields: locked ? ['Password'] : [],
         working: 'Downloading…',
@@ -902,6 +902,14 @@ EventsOn('exit', (session: number) => {
 // A pane's own window was closed from the taskbar or by keys.
 EventsOn('popout-close', (id: number) => bringBack(id));
 
+// The loading screen from index.html goes once the window's look is ready.
+function dismissSplash() {
+    const splash = document.getElementById('splash');
+    if (!splash) return;
+    splash.classList.add('gone');
+    setTimeout(() => splash.remove(), 200);
+}
+
 // The window's X was pressed.
 EventsOn('close-requested', () => {
     CloseAsked().catch(console.error);
@@ -939,6 +947,7 @@ showLook();
 if (settings.launchMode === 'fullscreen') document.body.classList.add('fullscreen');
 // The terminal measures its character cells once, so the font must be ready.
 await document.fonts.load(`${settings.fontSize}px "${settings.font}"`).catch(console.error);
+dismissSplash();
 
 // freshLayout is one pane with the shell and colour chosen last.
 function freshLayout(): Node {

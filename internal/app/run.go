@@ -31,6 +31,10 @@ type Files struct {
 
 // Run opens the window and returns when it has closed.
 func Run(files Files) error {
+	// A window of Windows' own stands in until the page can draw its own.
+	window.StartSplash(files.Font)
+	defer window.StopSplash()
+
 	projectFile = files.Project
 	app := NewApp()
 	app.startShell = startShell(os.Args[1:])
@@ -68,6 +72,10 @@ func Run(files Files) error {
 		AlwaysOnTop:      chosen.AlwaysOnTop,
 		AssetServer:      &assetserver.Options{Assets: files.Page},
 		BackgroundColour: &options.RGBA{R: 0, G: 0, B: 0, A: 255},
+		// The page is ready, and Wails shows the window right after this.
+		OnDomReady: func(ctx context.Context) {
+			window.StopSplash()
+		},
 		OnStartup: func(ctx context.Context) {
 			app.startup(ctx)
 			go update.RemoveOld()
